@@ -1,0 +1,39 @@
+{
+  "schema_version": "lyritty-dogfood/0.1-draft",
+  "finding_id": "LYR-EXAMPLE-001",
+  "status": "TEMPLATE_NOT_RUN",
+  "source": {
+    "project": "LyriTTY",
+    "revision": null,
+    "tool": "Derivanta Engine | Assertiva | agent review",
+    "version": null,
+    "scope": null,
+    "command": null,
+    "exit_code": null,
+    "report_sha256": null
+  },
+  "claim": {
+    "expected": null,
+    "observed": null,
+    "provenance": "UNKNOWN",
+    "impact": null,
+    "confidence": null,
+    "limitations": []
+  },
+  "disposition": {
+    "classification": "UNKNOWN",
+    "owner_repo": null,
+    "cause": null,
+    "affected_requirement_ids": [],
+    "target_fix": null,
+    "tool_fix": null,
+    "negative_control": null,
+    "retest_revision": null,
+    "retest_report_sha256": null
+  },
+  "links": {
+    "source_finding": null,
+    "issue": null,
+    "pull_request": null
+  }
+}

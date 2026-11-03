@@ -128,6 +128,24 @@ Full dependencies and gates: [roadmap](docs/product/roadmap.md), [quality plan](
 - [Security, copyright, platform/API risk](docs/engineering/risks-and-compliance.md)
 - [Execution backlog and traceability](docs/engineering/backlog.md)
 - [Português: resumo do projeto](docs/pt-BR/visao-geral.md)
+- [Agent and continuous assurance integration](docs/engineering/agent-execution.md)
+
+## Derivanta / Assertiva engineering integration
+
+LyriTTY is a consumer project in the [Derivanta](https://github.com/Soturine/Derivanta) engineering ecosystem. Its product engine is **not** the Derivanta Engine: the latter is an external, read-only assurance instrument.
+
+- **[Engineering Constitution & authority](docs/governance/derivanta-adoption.md)** — which upstream owners apply, pinned discovery SHAs, scope-proportional governance and conflict precedence.
+- **[AGENTS.md](AGENTS.md)** — starting map and rules for future coding agents working through actual implementation checkpoints.
+- **[Full capability catalog](docs/product/capability-catalog.md)** — every discussed feature and its planned/evaluation/out-of-scope state, without losing deferred ambitions.
+- **[Derivanta Engine + Assertiva runbook](docs/engineering/assurance-runbook.md)** — exact documented CLI boundaries, safe evidence capture, tool output review, correction/retest loop.
+- **[Bidirectional dogfood protocol](docs/engineering/dogfood-protocol.md)** — LyriTTY defects stay local; reproducible instrument/Skill defects become separately authorized feedback to the appropriate upstream repo.
+- **[Agent checkpoint instructions](docs/engineering/agent-execution.md)** — DoR/DoD, commits, handoff, reviewer disposition, risk and release gates.
+- **[Requirements/test/evidence traceability](docs/engineering/traceability.md)** — requirement IDs to test/provenance and limitations, never confusing links with executed tests.
+- **[Integration truth table](docs/engineering/tool-integration-status.md)** — installed, declared, not-run, unknown and blocked, with the next evidence required.
+- **[Bootstrap audit](docs/audits/BOOTSTRAP_2026-11-03.md)** — ten gaps identified at the documentation baseline and remediations/unknowns, not an executable audit.
+- [Derivanta request example](examples/derivanta/evaluation-request.json), [honest static traceability seed](examples/derivanta/traceability.json), [dogfood feedback JSON template](examples/assurance/dogfood-feedback-template.json), [optional PowerShell static-run helper](tools/run-static-assurance.ps1).
+
+**Crucial evidence boundary:** the Derivanta Framework guides decisions, Derivanta Engine inspects/compares statically and **does not execute tests**, while the Assertiva Skill + CLI challenge test protection and can qualify proposed changes in isolated workspaces only with the required consent. The agent reviews results and implements authorized fixes, then retests and reports cross-project instrument gaps. There is **no completed LyriTTY test run, Derivanta Engine run, Assertiva run, mutation, CI verification or upstream dogfood submission** at bootstrap.
 
 ## Safety, permissions, and scope
 

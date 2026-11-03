@@ -1,0 +1,36 @@
+# LyriTTY — developer environments, local media and raw assurance runs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+*.log
+.local/
+.assurance/
+.pytest-tmp*/
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.mp4
+*.mov
+*.webm
+*.gif
+*.aiff
+*.aif
+*.aac
+*.m4a
+*.bak
+*.tmp
+.env
+.env.*
+!.env.example
+# Only explicitly curated and licensed tiny demo assets should be allowlisted later.

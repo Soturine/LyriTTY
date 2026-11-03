@@ -1,0 +1,132 @@
+{
+  "schema_version": "0.1",
+  "kind": "derivanta-engine/traceability-input",
+  "requirements": [
+    {
+      "id": "FR-001",
+      "statement": "Local MP3/WAV playback",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-002",
+      "statement": "Timed LRC parsing",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-003",
+      "statement": "Unicode and malformed timestamp handling",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-004",
+      "statement": "Canonical ordered cues",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-005",
+      "statement": "Audio-clock sync and pause/seek/restart",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-006",
+      "statement": "Typewriter presentation",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-007",
+      "statement": "Three theme presets",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-008",
+      "statement": "Discoverable keyboard controls",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-009",
+      "statement": "Missing lyrics/audio UX",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-010",
+      "statement": "Optional online lyrics",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-011",
+      "statement": "Word-level lyric timestamps",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-012",
+      "statement": "Timing correction",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-013",
+      "statement": "Pure deterministic frame state",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-014",
+      "statement": "MP4 rendering",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-015",
+      "statement": "Versioned projects/presets",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-016",
+      "statement": "CLI validation/diagnostics",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-017",
+      "statement": "Export cancellation/error",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-018",
+      "statement": "Desktop editor",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-019",
+      "statement": "Batch/presets/overlays",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-020",
+      "statement": "Optional ML alignment evaluation",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "FR-021",
+      "statement": "Optional compliant player connectors",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    }
+  ]
+}

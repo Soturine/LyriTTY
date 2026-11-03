@@ -1,0 +1,84 @@
+{
+  "schema_version": "0.1",
+  "kind": "derivanta-engine/evaluation-request",
+  "project": {
+    "name": "LyriTTY",
+    "objective": "Offline-first terminal lyric motion and local-audio video creator",
+    "users": {
+      "audiences": [
+        "music enthusiasts",
+        "independent musicians",
+        "short-form video creators",
+        "developers"
+      ],
+      "privileged_roles": []
+    },
+    "platform": {
+      "targets": [
+        "Windows terminal",
+        "future Windows desktop application",
+        "local rendered media"
+      ],
+      "connectivity": "offline-first",
+      "deployment_environment": "local workstation"
+    },
+    "technologies": [
+      {
+        "name": "Python",
+        "role": "proposed main application core"
+      },
+      {
+        "name": "Textual",
+        "role": "proposed terminal UI"
+      },
+      {
+        "name": "FFmpeg",
+        "role": "proposed video encoding"
+      }
+    ],
+    "data": {
+      "categories": [
+        "local user audio",
+        "local lyric files",
+        "project presets"
+      ],
+      "retention": "user-controlled local files"
+    },
+    "integrations": [
+      "optional LRCLIB lookup"
+    ],
+    "security_privacy_safety": {
+      "auth_required": false,
+      "sensitive_data": [
+        "local user media paths",
+        "private recordings"
+      ],
+      "safety_relevance": "copyright and untrusted media parsing"
+    },
+    "quality_attributes": {
+      "critical": [
+        "timeline correctness",
+        "reproducibility",
+        "privacy",
+        "media rights"
+      ],
+      "important": [
+        "usability",
+        "accessibility",
+        "Windows installation"
+      ]
+    }
+  },
+  "task": {
+    "objective": "Assess documented CP0 design and future implementation plan without claiming runtime verification",
+    "intent": "audit",
+    "risk_flags": [],
+    "acceptance_criteria": [
+      "identify missing test evidence",
+      "report source scope and unknowns",
+      "preserve offline constraints"
+    ],
+    "claims": []
+  },
+  "evidence": []
+}
