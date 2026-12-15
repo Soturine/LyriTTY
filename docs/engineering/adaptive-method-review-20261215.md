@@ -20,3 +20,7 @@ For permitted material changes inspect actual requirements, code, decisions and 
 ## Research leads (recheck at adoption)
 - https://www.w3.org/WAI/test-evaluate/
 - https://standards.ieee.org/ieee/29119-4/7500/
+
+## Worked timeline and editorial qualification (NOT_RUN)
+
+Trace the actual timebase, lyric input and output contracts before choosing changes. Use an original fictional lyric with three timestamped lines, one pause, a seek backwards and a restart; independently derive which line should be active under the documented interval semantics. A different animation or rendering may pass if synchronization, readability and controls satisfy the intended experience. Test boundary times and malformed/missing timestamps separately from a human viewing session. When export exists, reopen the actual artifact and compare timing/content rather than only process status. Compare current implementation and a minimal correction with the same fixture; record version, time source, timing tolerance and observed result. No third-party lyrics or performance claim. [W3C WAI](https://www.w3.org/WAI/test-evaluate/).
