@@ -35,6 +35,15 @@ def summary(module):
     return json.loads(runs[-1].read_text("utf-8"))
 
 
+def suite_file(folder, code):
+    """A test file for a real pytest. Its own pytest.ini makes that pytest start in this folder; otherwise it would
+    also read the folders beside it, which belong to other tests and may be deleted at that moment."""
+    (folder / "pytest.ini").write_text("[pytest]\n", "utf-8")
+    file = folder / "test_sample.py"
+    file.write_text(code, "utf-8")
+    return file
+
+
 def fail():
     raise RuntimeError("broken")
 
@@ -154,17 +163,15 @@ SUITES = {
 @pytest.mark.parametrize("suite", SUITES)
 def test_test_parts_that_prove_nothing_fail(verify, monkeypatch, tmp_path, suite):
     code, reason = SUITES[suite]
-    file = tmp_path / "test_sample.py"
-    file.write_text(code, "utf-8")
+    file = suite_file(tmp_path, code)
     use(verify, monkeypatch, [verify.tests("unit", str(file), jobs=1)])
     assert verify.main(["quick"]) == 1
     assert reason in summary(verify)["parts"][0]["note"]
 
 
 def test_a_test_part_counts_what_ran_and_accepts_an_explained_skip(verify, monkeypatch, tmp_path):
-    file = tmp_path / "test_sample.py"
     reason = verify.ALLOWED_SKIPS[0]
-    file.write_text(f"import pytest\ndef test_a(): pass\ndef test_b(): pytest.skip({reason!r})\n", "utf-8")
+    file = suite_file(tmp_path, f"import pytest\ndef test_a(): pass\ndef test_b(): pytest.skip({reason!r})\n")
     use(verify, monkeypatch, [verify.tests("unit", str(file), jobs=1)])
     assert verify.main(["quick"]) == 0
     part = summary(verify)["parts"][0]
