@@ -7,7 +7,7 @@
 **Letras que se digitam sozinhas no tempo da música.**<br>
 No terminal, num editor e em vídeos verticais prontos para postar.
 
-[Baixar](https://github.com/Soturine/LyriTTY/releases) &nbsp;|&nbsp; [Guia de uso](docs/pt-BR/guia.md) &nbsp;|&nbsp; [Como foi feito](#como-foi-feito) &nbsp;|&nbsp; [Novidades](CHANGELOG.md) (em inglês) &nbsp;|&nbsp; [English](README.md)
+**[Teste no navegador](https://soturine.github.io/LyriTTY/pt-BR/)** &nbsp;|&nbsp; [Baixar](https://github.com/Soturine/LyriTTY/releases) &nbsp;|&nbsp; [Guia de uso](docs/pt-BR/guia.md) &nbsp;|&nbsp; [Como foi feito](#como-foi-feito) &nbsp;|&nbsp; [Novidades](CHANGELOG.md) (em inglês) &nbsp;|&nbsp; [English](README.md)
 
 <img src="docs/media/studio.pt-BR.png" width="900" alt="O Studio: a letra à esquerda, a prévia do vídeo vertical no centro, a galeria de temas à direita e a fita com a onda do som embaixo">
 
@@ -63,6 +63,8 @@ São dez visuais, e todos podem ser editados, salvos e compartilhados como arqui
 <img src="docs/media/themes.png" alt="Os dez temas: Classic Terminal, Neon Typewriter, Minimal Karaoke, Amber CRT, High Contrast, Retro DOS, Paper Tape, Cold Boot, Code Desk e Late Edition">
 
 ## Comece
+
+**No navegador.** A [página](https://soturine.github.io/LyriTTY/pt-BR/) cria um vídeo simples com a sua música: escolha o arquivo, marque o tempo, escolha o visual e salve um MP4. A música e a letra ficam no seu computador. Ela só foi testada no Chrome; o programa para Windows faz mais.
 
 **Sem Python.** Baixe o zip portátil em [Releases](https://github.com/Soturine/LyriTTY/releases), descompacte e abra `LyriTTY Studio.exe`. O Windows pode avisar que o programa não é assinado. Para exportar vídeo, instale também o FFmpeg:
 

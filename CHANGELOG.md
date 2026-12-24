@@ -5,7 +5,7 @@ What changed for the people who use LyriTTY. Versions follow [Semantic Versionin
 ## Not released yet
 
 ### New
-- **A web page that also works as a small editor.** Load a song, write or open the lyrics, mark the time, choose one of the ten looks and save an MP4, all inside the browser. Nothing is uploaded. It is not published yet.
+- **A web page that also works as a small editor.** Load a song, write or open the lyrics, mark the time, choose one of the ten looks and save an MP4, all inside the browser. Nothing is uploaded. It is at [soturine.github.io/LyriTTY](https://soturine.github.io/LyriTTY/).
 
 ## 0.6.0rc1 (2026-12-24)
 

@@ -5,7 +5,7 @@ The state of the work, for whoever continues it. Update it when a checkpoint clo
 ## Where things are
 - Version 0.6.0rc1 is on `main`, through PR #3 (`feat/premium-rc`). The owner decided to merge it without an independent review, which is still open (G-19).
 - The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks `ecdf3d8`, a commit of that pull request, and the GitHub release is marked as a pre-release.
-- The web page (`web/`, [ADR-023](../architecture/decisions.md)) is ready to build and is not published. GitHub Pages is the owner's to turn on; [web/README.md](../../web/README.md) says how.
+- The web page (`web/`, [ADR-023](../architecture/decisions.md)) is published at https://soturine.github.io/LyriTTY/ since 2026-12-24, by decision of the owner. It was built from `4ea9b45`. A change on `main` does not reach it by itself: [web/README.md](../../web/README.md) says how to publish again.
 - PR #2 was merged on 2026-12-24 as `1bb1136` without an independent review, by decision of the owner.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 

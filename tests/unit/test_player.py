@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from lyritty.audio.output import silence
@@ -340,23 +340,32 @@ def test_silence_is_free_and_has_the_right_length():
         max_size=14,
     )
 )
+@example([("play", 0), ("seek", 4132), ("run", 899), ("seek", 0), ("run", 34)])
+@example([("play", 0), ("seek", 4500), ("run", 900), ("seek", 5000), ("seek", 0), ("run", 500)])
 def test_any_command_sequence_matches_a_simple_model(commands):
-    """Model: media time advances only while playing. The player may lag it by the latency plus one block."""
+    """Model: media time advances only while playing. The player may lag it by the latency plus one block.
+    Reaching the end is not a pause: seeking back from there goes on playing, unless the seek is to the end itself."""
     p, d = make(5.0)
-    model, playing, lag = 0.0, False, LAT + 11
+    model, playing, ended, lag = 0.0, False, False, LAT + 11
     for name, value in commands:
         if name == "seek":
+            closing = playing and model >= 5000 - lag  # the last sound may or may not be handed out already
             p.seek(value)
             model = min(5000, max(0, value))
+            if model < 5000:
+                playing = playing or ended
+            elif closing:
+                playing = p.state == "playing"
+            ended = False
         elif name == "run":
             d.run(value)
             if playing:
                 model += value
                 if model >= 5000 + lag:
-                    model, playing = 5000, False
+                    model, playing, ended = 5000, False, True
         elif name == "pause":
             p.pause()
-            playing = False
+            playing = ended = False
         elif model < 5000:
             p.play()
             playing = True

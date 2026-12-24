@@ -7,7 +7,7 @@
 **Lyrics that type themselves in time with the music.**<br>
 In your terminal, in a desktop editor, and in vertical videos ready to post.
 
-[Download](https://github.com/Soturine/LyriTTY/releases) &nbsp;|&nbsp; [User guide](docs/guide/user-guide.md) &nbsp;|&nbsp; [How it is built](#how-it-is-built) &nbsp;|&nbsp; [Changelog](CHANGELOG.md) &nbsp;|&nbsp; [Português](README.pt-BR.md)
+**[Try it in your browser](https://soturine.github.io/LyriTTY/)** &nbsp;|&nbsp; [Download](https://github.com/Soturine/LyriTTY/releases) &nbsp;|&nbsp; [User guide](docs/guide/user-guide.md) &nbsp;|&nbsp; [How it is built](#how-it-is-built) &nbsp;|&nbsp; [Changelog](CHANGELOG.md) &nbsp;|&nbsp; [Português](README.pt-BR.md)
 
 <img src="docs/media/studio.gif" width="900" alt="The Studio playing: the current line types itself in the vertical preview while the playhead crosses the waveform, and the look changes from neon to a printed page, an amber screen and a paper tape">
 
@@ -63,6 +63,8 @@ Ten looks come with it, and all of them can be edited, saved and shared as a fil
 <img src="docs/media/themes.png" alt="The ten themes: Classic Terminal, Neon Typewriter, Minimal Karaoke, Amber CRT, High Contrast, Retro DOS, Paper Tape, Cold Boot, Code Desk and Late Edition">
 
 ## Start
+
+**In the browser.** The [web page](https://soturine.github.io/LyriTTY/) makes a simple lyric video from your own song: load it, tap along, choose a look and save an MP4. The song and the lyrics stay on your computer. It was tested in Chrome only; the Windows program does more.
 
 **Without Python.** Download the portable zip from [Releases](https://github.com/Soturine/LyriTTY/releases), unpack it and open `LyriTTY Studio.exe`. Windows may warn that the program is not signed. Exporting video also needs FFmpeg:
 
