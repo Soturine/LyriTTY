@@ -14,7 +14,9 @@ Legend: ✓ documented focus; ~ partial/unclear from reviewed documentation; —
 | KaraokAI | — | ✓ AI-assisted | ~ | ✓ | Karaoke media pipeline |
 | music-tui | ✓ | ✓ | — | — | TUI player, spectrum, album art |
 | tiktok-terminal-lyrics | ✓ stylized script | ~ hand-authored timing | — | — | Viral typewriter effect |
-| LyriTTY | **planned** | **planned** | **planned v0.4** | **planned v0.3** | Same timeline for live TUI and reproducible video |
+| LyriTTY 0.5.0.dev0 | ✓ | ✓ / file, tapped or labelled estimate | ✓ | ✓ | Same timeline in all three; no automatic alignment and no following of other players |
+
+A search on 2026-12-24 also found `lyrics-tool` (terminal display and word-timed files, follows the system player) and `lrxed` (terminal editor). Neither description mentions video export; neither was run.
 
 ## Critical observations
 - **The trend is not a novel algorithm.** Colored typing and timed lines are trivial; engineering begins with seek, pause, clock correction, Unicode, accessibility, offline behavior and reproducible export.

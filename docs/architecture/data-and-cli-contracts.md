@@ -1,42 +1,54 @@
-# File contracts, presets, and CLI design
+# Files and commands
 
-**Proposal:** subject to prototypes and schema tests. Example is illustrative and not loadable by an existing application.
+## Project: `name.lyritty.json`
+UTF-8 JSON, times in whole milliseconds, `schema_version` 1. The exact shape is the [JSON schema](../schemas/project.schema.json), generated from the program's own definitions and checked by a test.
 
-## Project manifest
-Use JSON as portable baseline, UTF-8, milliseconds, explicit schema version and relative file paths where possible. Do not embed binary audio or protected lyrics by default.
+- `media` holds a path (relative to the project when possible), the SHA-256 and the length. The audio is never stored in the project.
+- `lyrics.cues` holds each line with its start, optional end, offset, second text and words, and says where the word times came from: `none`, `source`, `manual` or `estimated`.
+- `global_offset_ms` positive means later.
+- Unknown fields are refused, so a project from a newer version fails with a clear message instead of losing data.
+- Projects from the `0.1-draft` proposal are converted when opened.
 
-```json
-{
-  "schema_version": "0.1-draft",
-  "project_id": "example-original-track",
-  "media": {"path": "./assets/original-demo.wav", "sha256": "<fill-after-import>"},
-  "lyrics": {"path": "./assets/original-demo.lrc", "format": "lrc", "global_offset_ms": 0},
-  "preset": {"id": "neon-typewriter", "version": "0.1"},
-  "render": {"width": 1080, "height": 1920, "fps_num": 30, "fps_den": 1}
-}
-```
+Saving writes a temporary file and then swaps it in. The previous version stays as `.bak`. Unsaved work goes to a hidden `.autosave` file beside the project.
 
-Hashing imported content may serve provenance/reproducibility; it does not grant permission to publish.
+## Theme: `name.lyritheme.json`
+Data only: colours, fonts, layout, motion, effects, visualizer ([schema](../schemas/theme.schema.json)). No code, no links. Every number has limits. Fonts are named, not embedded; when one is missing, the next in the list is used.
 
-## LRC baseline
-Support `[mm:ss.xx]`, `[mm:ss.xxx]`, optional metadata tags, UTF-8 BOM, blank lines, multiple timestamps on a single lyric, timing offsets (with explicit precedence), out-of-order source entries, CRLF, accents. Do not assume every LRC supports word timestamps. Enhanced tags must be parsed only if versioned/validated; Lyricsfile interoperability needs format/implementation verification.
+## Package: `name.lyritty.zip`
+A ZIP with the project, a manifest and, only on request, the audio. Opening one checks names, sizes, links and compression ratio before anything is written, and writes only to a new or empty folder.
 
-## Preset schema
-Name, version, palette tokens, font fallback list, line alignment, active cue style, animation timeline (typewriter, cursor, highlight), accessibility defaults, output layout overrides. No JS/Python/plugin commands in imported preset data. Validate numeric bounds and reject unknown dangerous constructs.
+## Lyrics
+| Format | Read | Write | Cannot keep |
+|---|---|---|---|
+| LRC | yes | yes | word times, second text |
+| Enhanced LRC | yes | yes | second text |
+| SRT, WebVTT | yes | yes | word times |
+| ASS | text, times and karaoke tags | yes | styles and positions are ignored |
+| Plain text | yes, without times | yes | times |
 
-## CLI contract
-```text
-lyritty --help
-lyritty play <audio> --lyrics <lrc> [--theme NAME] [--offset-ms N]
-lyritty render <project> --preset <PROFILE> --output <path> [--start-ms N --end-ms N]
-lyritty doctor [--json]
-lyritty project validate <project> [--json]
-```
+A line's end is written to LRC as an empty timed line. Whatever is lost is reported. LRC's `[offset:]` counts the other way round (positive is earlier), so its sign is turned on reading. On writing, offsets are already added to the times and the tag is not used.
 
-Return exit 0 for success; 2 for user validation/usage errors; 3 for local dependency failures; 4 for permission/output failures; 5 for unexpected internal errors. Error messages include remedial instructions, and JSON mode returns stable error codes (not stack traces by default). No auto-lookup without opt-in.
+## Export manifest: `video.mp4.render.json`
+Written beside each export: settings, theme, excerpt, encoder, versions and hashes. No folder names or user names. `--no-manifest` leaves it out.
 
-## Playback and export
-Seek keyboard units should be configurable; render profiles include 1080x1920 30fps and smaller fast-preview mode. Portrait video with black/colored safe-zone backgrounds. Explicit audio loop/crop policy and final-frame duration. Honor output overwrite flag; write to temp then atomically move when possible. No shell interpolation, paths validated.
+## Commands
+`lyritty --help` lists them and is the reference. Every command accepts `--json`.
 
-## Interoperability
-An LRC file must remain usable outside LyriTTY. Project manifest export/import compatible across supported minor versions or fails with migration guidance. Presets include license and attribution fields where community sharing is permitted. Unicode grapheme-safe display.
+| Exit code | Meaning |
+|---|---|
+| 0 | done |
+| 2 | the file, option or project is not usable as given |
+| 3 | something is missing on this computer, such as FFmpeg or a sound device |
+| 4 | the result could not be written |
+| 5 | a defect in LyriTTY |
+| 130 | cancelled |
+
+With `--json`, errors carry a stable `code`. Messages may be reworded or translated; codes do not change.
+
+| Variable | Effect |
+|---|---|
+| `LYRITTY_FFMPEG` | folder with `ffmpeg` and `ffprobe` |
+| `LYRITTY_LANG` | `en` or `pt-BR` |
+| `LYRITTY_CONFIG_DIR`, `LYRITTY_CACHE_DIR` | where settings and cache go |
+| `LYRITTY_CONTACT` | page or e-mail added to lyrics searches, which LRCLIB asks for |
+| `NO_COLOR` | terminal without colours |

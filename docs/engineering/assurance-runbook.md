@@ -1,6 +1,6 @@
 # Derivanta + Engine + Assertiva: operational assurance loop
 
-**Owner:** LyriTTY engineering. **Status:** runbook prepared; **not yet executed for LyriTTY**. This is a playbook for an authorized agent on a real local checkout, not evidence that tools ran. Prefer current upstream CLI help over stale examples.
+**Owner:** LyriTTY engineering. **Status:** executed on 2026-12-24 (see the [audit](../audits/IMPLEMENTATION_2026-12-24.md)). Sentences below that say nothing has run describe the bootstrap. This is a playbook for an authorized agent on a real local checkout, not evidence that tools ran. Prefer current upstream CLI help over stale examples.
 
 ## 0. Preflight and capability check
 - Record `git rev-parse HEAD`, `git status --porcelain`, `git remote -v`, Python version, OS, CPU, artifact source and tool versions.
@@ -8,7 +8,7 @@
 - Use separate local checkouts or compatible installed wheels of Derivanta-Engine and Assertiva. The Framework is documents; it does not require installation to be applicable.
 - Inspect licenses and source safety before running downloaded third-party binaries/tests. Local virtualenv is isolation for dependencies, **not** a machine sandbox.
 - If something is not installed or allowed, mark `BLOCKED`/`NOT_RUN` with reason. Never produce synthetic success reports.
-- Tool versions observed during documentation review: Engine main `17fa564`, Assertiva main `2618d95` / release v0.10.1; do not assert those are installed.
+- Versions used on 2026-12-24: Engine 0.1.0 at `e0e9d819`, Assertiva 1.3.7. Check the current ones first.
 
 ## 1. Derivanta agent analysis (semantic)
 The agent selects applicable workflows based on user intent, risk, and task scope, not a monolithic checklist: (a) problem/DoR, (b) requirements/architecture, (c) quality threats, (d) implementation slice, (e) test/retest, (f) release. The agent checks source/version freshness, contradictions, missing requirements, overengineering, dependency fitness and UX. Write findings that tools did **not** detect too; the agent is not a passive CLI operator.
@@ -30,10 +30,10 @@ For machine-readable outputs, use a runner that preserves the process' stdout by
 
 Additional Engine capabilities, after baseline: `--format json`, `--fail-on medium --on-unknown fail`, `--exclude` with scope disclosure, `compare baseline.json current.json --triage ledger.json`, optional `--sarif`. Compare findings only with comparable targets and scope; `ABSENT` under a changed/incomplete scope is not proof of fix. Engine **never runs LyriTTY tests**. A static requirement-to-test link is no stronger than `TEST_DEFINED`.
 
-**At documentation bootstrap:** `examples/derivanta/traceability.json` has `verified_by: []` because no tests exist yet. It is an honest declared traceability seed; an Engine report must not be described as verified requirements.
+`examples/derivanta/traceability.json` links requirements to real tests, and a unit test keeps the links valid. An Engine report about it still says only that the tests exist.
 
 ## 3. Assertiva (test effectiveness; run only if authorized)
-Reference: [Assertiva v0.10.1 README](https://github.com/Soturine/Assertiva/blob/main/README.md), [Skill](https://github.com/Soturine/Assertiva/blob/main/SKILL.md). Use an installed release wheel in a separate venv, without global PATH changes. Skill needs to be installed/linked into the *agent's* skill location to be activated; repository links alone do not activate it.
+Reference: [Assertiva README](https://github.com/Soturine/Assertiva/blob/main/README.md), [Skill](https://github.com/Soturine/Assertiva/blob/main/SKILL.md). Use an installed release wheel in a separate venv, without global PATH changes. Skill needs to be installed/linked into the *agent's* skill location to be activated; repository links alone do not activate it.
 
 ```powershell
 assertiva --version
@@ -46,7 +46,7 @@ assertiva audit "C:\path\to\LyriTTY" --execute --mutate src/lyritty/domain/timel
 assertiva improve "C:\path\to\LyriTTY"
 ```
 
-Paths in mutation example are **future proposed** file names; they do not currently exist. Assertiva runs project tests in a disposable copy with `--execute`; that copy can still access local resources and must not be called a security sandbox. Runtime provisioning, container/unknown steps require separate consent. Never run project test commands directly inside working tree merely because a static audit suggested them. Do not invoke `improve --approve` without the user's explicit approval of **specific change IDs**. The project's development agent may fix product code separately under its own scoped authorization, but that is **not** an Assertiva-approved change.
+Check that the paths in the mutation example exist before using them. Assertiva runs project tests in a disposable copy with `--execute`; that copy can still access local resources and must not be called a security sandbox. Runtime provisioning, container/unknown steps require separate consent. Never run project test commands directly inside working tree merely because a static audit suggested them. Do not invoke `improve --approve` without the user's explicit approval of **specific change IDs**. The project's development agent may fix product code separately under its own scoped authorization, but that is **not** an Assertiva-approved change.
 
 When there is no source/test suite (as now), static audit might inventory docs but cannot grade the future tests. Record `NOT_APPLICABLE_YET` for runtime coverage/mutation until code arrives.
 

@@ -1,0 +1,101 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lyritty"
+description = "Terminal-first lyric animation player and local creator studio"
+readme = "README.md"
+requires-python = ">=3.12"
+dynamic = ["version"]
+authors = [{ name = "Soturine" }]
+dependencies = [
+  "miniaudio>=1.61",
+  "numpy>=2.0",
+  "platformdirs>=4.2",
+  "sounddevice>=0.5",
+  "textual>=8.0",
+  "wcwidth>=0.6",
+]
+
+[project.optional-dependencies]
+# Rendering and the desktop studio share one Qt painter, so both need this extra.
+studio = ["PySide6-Essentials>=6.8"]
+
+[project.scripts]
+lyritty = "lyritty.cli:main"
+
+[project.gui-scripts]
+lyritty-studio = "lyritty.studio.app:gui_main"
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.100",
+  "jsonschema>=4.23",
+  "mypy>=1.15",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.25",
+  "pytest-xdist>=3.6",
+  "ruff>=0.9",
+]
+package = ["build>=1.2", "pyinstaller>=6.11"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.version]
+path = "src/lyritty/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lyritty"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "README.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+# Always test the tree the tests are in, even when another copy is installed.
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers"
+faulthandler_timeout = 60
+tmp_path_retention_count = 1
+tmp_path_retention_policy = "failed"
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+markers = [
+  "ffmpeg: needs a real ffmpeg/ffprobe on this machine",
+  "qt: needs PySide6",
+  "device: opens a real audio output (opt-in: LYRITTY_TEST_DEVICE=1)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF", "PT", "PTH"]
+ignore = [
+  "RUF001", "RUF002", "RUF003", # lyrics and UI text legitimately use non-ASCII look-alikes
+  "S603", # every subprocess call is an argv list without a shell; reviewed in render/ffmpeg.py
+  "SIM108",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"src/lyritty/i18n/*_*.py" = ["E501"]
+"src/lyritty/i18n/en.py" = ["E501"]
+"src/lyritty/studio/style.py" = ["E501"]
+"tools/**" = ["S"]
+"scripts/**" = ["S"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["miniaudio.*", "sounddevice.*"]
+ignore_missing_imports = true

@@ -1,6 +1,6 @@
 # Derivanta governance applied to LyriTTY
 
-**Status**: adoption design, no engine/skill execution on LyriTTY proven. **Reviewed**: 2026-11-03. The upstream documents are normative in their own projects; this file records the LyriTTY-specific application and does **not** copy or override their rules.
+**Status**: applied during the implementation of 2026-12-24; runs and versions are in the [audit of 2026-12-24](../audits/IMPLEMENTATION_2026-12-24.md). **Pins below reviewed**: 2026-11-03. The upstream documents are normative in their own projects; this file records the LyriTTY-specific application and does **not** copy or override their rules.
 
 ## Owners and pinned discovery baseline
 

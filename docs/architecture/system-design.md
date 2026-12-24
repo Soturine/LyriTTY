@@ -1,4 +1,6 @@
-# System architecture (proposed)
+# System architecture
+
+State on 2026-12-24: as built, unless a section says otherwise.
 
 ## Core boundary
 Domain logic is presentation-agnostic: parse → normalize → evaluate absolute-time state. Terminal, desktop, and video adapters consume the same domain model. Audio playback clock is an input, not the place where lyric state is stored.
@@ -17,24 +19,29 @@ flowchart LR
   Video --> Encode[FFmpeg mux/export]
 ```
 
-## Proposed package tree, not existing code
+## Packages
 ```text
 src/lyritty/
-  domain/{cues,projects,validation,presets}.py
-  lyrics/{lrc,enhanced_lrc,lrclib}.py
-  playback/{clock,audio_backend}.py
-  motion/{evaluator,graphemes,easing}.py
-  presentation/{tui,frame,desktop}.py
-  export/{pipeline,probe}.py
-  cli.py
-tests/{unit,property,integration,system,fixtures,golden}/
+  domain/     lines, timeline, themes, projects, editing operations and undo, strict decoding
+  lyrics/     LRC, enhanced LRC, SRT, WebVTT, ASS, plain text
+  motion/     grapheme handling and the pure evaluator
+  audio/      decoding, analysis, output device, player and clock
+  render/     the painter, export profiles, FFmpeg, clip queue
+  storage/    projects, packages, theme files, atomic writes
+  providers/  LRCLIB search
+  overlay/    local page for OBS
+  tui/        terminal player
+  studio/     desktop editor
+  i18n/       English and Portuguese
+  workspace.py, settings.py, doctor.py, cli.py
 ```
+`domain`, `lyrics` and `motion` import no interface, audio or network code. The Studio, the terminal and the command line contain no lyric logic of their own.
 
 ## Layers
 1. **Import:** paths, filenames, safe length, tags/encodings, type sniffing, strict decoder response; no external network unless requested.
 2. **Lyrics:** normalized order, precision preserved, source metadata and errors; optional external provider separated by interface.
 3. **Domain:** immutable Cue(start_ms, end_ms?, text, word_segments?, source_order); Timeline; VersionedProject; ThemePreset. Define instrumental gaps, duplicate cues, simultaneous timestamps and punctuation explicitly.
-4. **Clock:** audio backend authoritative playhead, monotonic extrapolation between poll updates, drift correction, seek generation token; never blindly assume audio playback started.
+4. **Clock:** audio backend authoritative playhead, monotonic extrapolation between poll updates, no accumulated drift, blocks from before a seek forgotten; never blindly assume audio playback started.
 5. **Motion:** evaluate(project, time_ms, viewport, accessibility) returns deterministic logical render state (active cue, typed graphemes, styles). The viewport may affect layout but never which lyric is semantically current.
 6. **Adapters:** Textual TUI maps logical state to styled spans; frame renderer maps state to pixel canvas; editor adjusts same project data.
 7. **Encoder:** explicit argument-array FFmpeg subprocess with whitelisted formats/output paths, progress parsing, cancellation, temp-file atomic rename and ffprobe verification.
@@ -47,16 +54,14 @@ tests/{unit,property,integration,system,fixtures,golden}/
 - Export frame n evaluates at rational t = n * fps_den / fps_num; round only at a defined boundary.
 - Offset rules: effective cue start = original + global + per-line; clamp/signal negatives; no destructive timestamp modification without save.
 
-## Interfaces and dependencies
-AudioAdapter: open/play/pause/seek/position/duration/state. LyricsSource: query(track) / local_read(path). TimelineEvaluator: evaluate(t, viewport, preferences). Renderer: render(state). Encoder: encode(frames, audio, profile).
+## Clock in detail
+Each block handed to the sound device is remembered with the moment it will be heard and the media position it holds. The position shown is looked up in that list, so it is what is being heard and not what was queued. Seeking empties the list, and blocks prepared before a seek can never answer for the time after it. If the device stalls, the position waits.
 
-Dependencies are optional for different features: CLI import can work without FFmpeg; offline playback must work without network; FFmpeg is required for MP4 rendering; desktop is a separate extra after v0.3.
+## Threads
+Interface work stays on the main thread. Opening files, searching and exporting each run on their own thread and report back through Qt signals. An export works on a frozen copy of the project, so editing can continue. The sound callback only copies samples and takes one short lock.
 
 ## Failure design
-Typed errors (bad LRC, missing audio, seek failure, unsupported encoder, network 429, timeout, ambiguous lyrics match); safe diagnostic logs; no leaking private file contents or bearer tokens.
+Typed errors carry a stable code, a message and a hint. Each surface translates them. Exports go to a temporary folder and are checked before they take their final name; cancelling or failing leaves nothing behind.
 
-## Performance hypotheses
-Large lyrics should not cause O(n) scanning each redraw; binary search current cues, cache parsed graphemes, memoize preset state where appropriate. Profile real FFmpeg rendering before optimizing.
-
-## Design review questions
-Qt vs alternate audio backend; Textual redraw cost on Windows; exact layout parity between terminals and MP4; text shaping, glyph fallback and emoji width; codec licensing; OSC terminal capabilities. All require prototypes, not presupposed conclusions.
+## Performance
+Finding the current line is a binary search. Shaped text is cached by the painter, and unchanged frames are reused during export. Numbers are in [measurements](../engineering/measurements.md).

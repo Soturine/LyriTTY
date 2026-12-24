@@ -1,0 +1,23 @@
+LyriTTY for Windows, portable
+
+Open "LyriTTY Studio.exe" for the editor, or run lyritty.exe in Windows Terminal.
+Nothing needs to be installed. To get a Start menu shortcut, right-click install.ps1
+and choose "Run with PowerShell".
+
+Exporting video needs FFmpeg. If it is missing, run this once in a terminal:
+    winget install Gyan.FFmpeg
+
+This program is not signed. Windows may show a warning the first time.
+
+---
+
+LyriTTY para Windows, portátil
+
+Abra "LyriTTY Studio.exe" para usar o editor, ou rode lyritty.exe no Terminal do Windows.
+Não é preciso instalar nada. Para ter um atalho no menu Iniciar, clique com o botão
+direito em install.ps1 e escolha "Executar com o PowerShell".
+
+Exportar vídeo precisa do FFmpeg. Se ele faltar, rode isto uma vez num terminal:
+    winget install Gyan.FFmpeg
+
+Este programa não é assinado. O Windows pode mostrar um aviso na primeira vez.

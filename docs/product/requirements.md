@@ -1,6 +1,6 @@
 # Product requirements document (PRD)
 
-**Maturity:** draft requirements, not implemented. Priorities: P0 required for first usable vertical slice, P1 near-term, P2 deferred.
+**Maturity:** requirements agreed for the first releases. Whether each one is implemented and how it was checked is in the [traceability table](../engineering/traceability.md), not here. Priorities: P0 required for first usable vertical slice, P1 near-term, P2 deferred.
 
 ## Actors and core use cases
 - U1 Listener: choose audio and LRC; play/pause/seek; choose a theme; see correct cue.
@@ -32,6 +32,20 @@
 | FR-019 | P2 | Batch render / preset sharing / overlays / GIF | Reproducibility and input safety verified |
 | FR-020 | P2 | Optional ML alignment of user-authorized content | Evaluated with held-out licensed samples first |
 | FR-021 | P2 | Optional playback connector under platform rules | Separate legal/API review, no Spotify A/V sync |
+| FR-022 | P1 | Tap lines and words while listening, in the terminal and the Studio | Stamp equals the position heard; one undo step each |
+| FR-023 | P1 | Edit text and times: split, join, insert, delete, reorder, undo, redo | Joining a split line restores it; undo is exact |
+| FR-024 | P1 | Mark excerpts, markers and saved clips; repeat an excerpt | Loop is sample exact |
+| FR-025 | P1 | Import SRT, WebVTT, ASS and plain text; export LRC, enhanced LRC, SRT, WebVTT, ASS and text | Anything a format cannot keep is reported |
+| FR-026 | P1 | Film Mode: only the lyrics on screen, with countdown, repeat and shape | One key starts a new take; a visible way out |
+| FR-027 | P2 | Export many clips in one queue | One failure never stops the others; finished files are kept |
+| FR-028 | P2 | Visualizer driven by the audio itself, identical in preview and export | Silence is zero; a tone lights only its band |
+| FR-029 | P2 | Edit, save and load themes as data | Built-in themes are never changed |
+| FR-030 | P1 | Autosave, recovery and relinking of moved audio | Newer work is offered after a crash; changed audio is reported |
+| FR-031 | P2 | Pack a project into one file, with audio only on request | A hostile package writes nothing |
+| FR-032 | P2 | Lyrics overlay for OBS on this computer only | Refuses other hosts; stops with the program |
+| FR-033 | P2 | English and Brazilian Portuguese interface | Every message exists in both |
+| FR-034 | P1 | Safe area guides in the preview; exports carry no watermark and come with a manifest | Guides never appear in the file |
+| FR-035 | P1 | Slower playback for tapping and a manual sound delay setting | Exports are not affected |
 
 ## Nonfunctional requirements
 | ID | Requirement |
@@ -48,9 +62,13 @@
 | NFR-010 | Proper error codes, logs and reproducible incident data |
 | NFR-011 | Licenses/dependency SBOM and third-party attribution before distribution |
 | NFR-012 | Target <50ms cue-position error in controlled tests is aspirational, not achieved or guaranteed |
+| NFR-013 | Single-key shortcuts never fire while typing or pressing a focused control |
+| NFR-014 | Files are written atomically; an export is checked before it takes its final name |
+| NFR-015 | Limits on the size of every imported file, and on what a package may contain |
+| NFR-016 | One local command runs every check and says what it did not run |
 
 ## Acceptance gates
 G0: requirements linked to source fixtures and architecture. G1: parser, timeline, terminal test loop. G2: online lookup and word timing validated. G3: A/V output measured. G4: actual clean-device usability and packaging. See quality strategy and backlog.
 
 ## Open questions
-MP3 decode backend; animated typography vs TUI redraw cost; exact handling of lyric overlaps and instrumental gaps; limits for long songs and massive projects; ffmpeg distribution license; platform font dependencies; source of word timings.
+Settled on 2026-12-24 by measurement or decision (see [ADRs](../architecture/decisions.md)): decode and output backend, overlap and gap rules, size limits, font fallback, sources of word times, FFmpeg distribution. Still open: project licence, which contact LRCLIB requests should carry, code signing, and everything that needs outside users. The list with owners is in the [gap register](../engineering/gaps.md).

@@ -1,5 +1,7 @@
 # Timeline semantics and deterministic motion
 
+The rules below are implemented in `domain/timeline.py` and `motion/evaluator.py`; `test_timeline.py` and `test_motion.py` hold their exact boundaries. Settled since the proposal: among overlapping lines the latest start is in front and the others stay visible as companions; a line without an end lasts until the next later start, or until the end of the audio, or 5 s when neither exists; frame rounding is in ADR-015. The code in this page is a sketch.
+
 ## Data model sketch
 - Audio has duration_ms and verified decoder metadata.
 - Cue has `id`, `start_ms`, optional `end_ms`, `text`, `source_order`, optional WordSpan[start_ms,end_ms,text].
@@ -16,9 +18,14 @@ def evaluate(project, t_ms, viewport, accessibility):
     # illustrative pseudocode, not existing application code
     cue = project.timeline.active_at(t_ms)
     progress = clamp((t_ms - cue.start_ms) / max(1, cue.end_ms - cue.start_ms), 0, 1)
-    typed_count = grapheme_count(cue.text) if accessibility.reduced_motion else         floor(grapheme_count(cue.text) * typewriter_curve(progress))
-    return LogicalFrame(active_cue=cue.id, visible_graphemes=typed_count,
-                        progress=progress, style=project.preset.at(t_ms))
+    typed_count = (
+        grapheme_count(cue.text)
+        if accessibility.reduced_motion
+        else floor(grapheme_count(cue.text) * typewriter_curve(progress))
+    )
+    return LogicalFrame(
+        active_cue=cue.id, visible_graphemes=typed_count, progress=progress, style=project.preset.at(t_ms)
+    )
 ```
 
 Typewriter velocity must be a preset-defined timeline, not inferred by guessing from line duration in every case; for word-aligned source, use word timestamps as boundaries. Never use codepoint slicing on combining accents or emoji; use grapheme clusters.

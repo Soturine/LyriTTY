@@ -1,21 +1,17 @@
-# Tool integration state and honest capability table
+# Assurance tools: what has actually run
 
-| Integration element | At bootstrap | Evidence type | Exact next proof |
-|---|---|---|---|
-| Documentation references to Derivanta Constitution/Skill | Authored | DECLARED | Agent loads correct upstream files and records revisions |
-| Derivanta Engine executable in LyriTTY environment | Unverified | UNKNOWN | `derivanta-engine --version` + captured stdout and exit |
-| Engine inspect/evaluate executed on LyriTTY | Not run | NOT_EXECUTED | Persist source SHA, inspected scope, CLI report and exit |
-| Static Engine traceability input | Authored, unexecuted | DECLARED | Validate against versioned engine and inspect resulting state |
-| Assertiva Skill installed in Claude/Codex | Unverified | UNKNOWN | Show skill resolution and version without inventing |
-| Assertiva CLI installed and executed on LyriTTY | Not run | NOT_EXECUTED | Captured `--version`, report, exit, source SHA |
-| Assertiva live tests/mutation on LyriTTY | Not applicable yet; no code or suite | BLOCKED_BY_MISSING_PRODUCT | Implement tests, consent to isolated execution, capture results |
-| Agent synthesis/dispositions of reports | Protocol authored only | DECLARED | Per-CP ledger with confirmed/false-positive/unknown |
-| Dogfood feedback in upstream repos | None from LyriTTY | NOT_SUBMITTED | Reproduce credible upstream defect and obtain authorization |
-| GitHub Actions CI for product | Not configured / not run | NOT_EXECUTED | Workflow and actual matching SHA run status |
-| Native installer, audio/video benchmark | No program | NOT_EXECUTED | Clean Windows install + ffprobe/dynamic trace |
+State on 2026-12-24. Results and decisions are in the [audit](../audits/IMPLEMENTATION_2026-12-24.md).
 
-## Source pin comparison
-Document review pins live in [governance](../governance/derivanta-adoption.md). If upstream main or release changes, record fresh SHA and reevaluate before executing. This table is the authoritative state of tool integration, replacing overconfident statements in presentations.
+| Tool or check | State | Evidence |
+|---|---|---|
+| Derivanta Skill and Framework | Read and applied | Pin recorded by the Engine: `97a9f0a0f976` |
+| Derivanta Engine 0.1.0 (`e0e9d819`) | OBSERVED: ran before and after the implementation | `inspect` with the traceability file, exit 0 both times |
+| Assertiva 1.3.7 | OBSERVED: static audit before; static audit and isolated test run after | See the audit for exits and scope |
+| Assertiva `improve` | Not used | Nothing was approved on the owner's behalf |
+| `scripts/verify.py` | The project's own check | [Execution ledger](execution-ledger.md) |
+| GitHub Actions | NOT_CONFIGURED | No workflow exists, so there is no CI result to cite |
+| Installation on a clean computer | NOT_EXECUTED | [G-03](gaps.md) |
 
-## Safe invocation
-The [runbook](assurance-runbook.md) documents current CLI. The provided PowerShell script is static Engine-only, optional and not executed here. Never equate its produced report with test success. Execution/provisioning remains under original tool consent and authority.
+None of these tools approves its own suggestions. A finding becomes a change only after someone has checked it against the code.
+
+Commands are in the [runbook](assurance-runbook.md).

@@ -1,5 +1,12 @@
 # UX, interaction and motion specification
 
+## As built (2026-12-24)
+- **Studio:** the piece on top (lines, preview, panels) and the tape across the full width below, because timing is the work. The frame around it is neutral graphite; the only accent colour comes from the theme of the open piece and is lightened until it reads at 4.5:1.
+- **One word per thing:** a *line* of lyrics, a *piece*, the *tape*, an *excerpt*, a *clip* (a saved excerpt).
+- **Typing always wins:** single-key shortcuts pause while a text field has the focus, and Space presses the focused button.
+- **Empty and failed states say what to do next.** Nothing is lost by closing: unsaved work is offered again.
+- The keys below that differ from the program were proposals. `?` in the terminal and F1 in the Studio show the real ones.
+
 ## Intent
 Premium, restrained terminal typography rather than artificial "cyber" decoration. First impression: one obvious action, import a song. Progressive disclosure of advanced settings. Consistent spacing, transitions, monospace typography and sensible empty/error/loading states. English primary product strings at first; plan Portuguese localization (pt-BR) without squeezing UI.
 

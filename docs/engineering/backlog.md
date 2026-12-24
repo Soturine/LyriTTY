@@ -1,6 +1,6 @@
 # Executable backlog and traceability seed
 
-These are **planned tickets**, not open GitHub issues and not completed work. Convert to issues after scoping checkpoints.
+**Original plan, kept as history.** LY-002 to LY-012 are done. LY-001 waits for the licence decision. LY-013 lacks the clean computer and the demo video, LY-014 lacks the user study, and in LY-015 only the alignment evaluation is blocked. Current work is in the [roadmap](../product/roadmap.md) and the [gap register](gaps.md).
 
 | ID | CP | Deliverable | Links | Evidence to attach |
 |---|---|---|---|---|

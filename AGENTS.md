@@ -1,6 +1,6 @@
 # LyriTTY — agent operating contract
 
-> **Status: design/documentation only.** No functional application, executable tests, completed Derivanta Engine inspection or Assertiva audit has been produced for LyriTTY as of 2026-11-03. Do not infer implementation from documentation.
+> **Status (2026-12-24):** working software, version 0.5.0.dev0, never released. Read the [execution ledger](docs/engineering/execution-ledger.md) for the last checked revision and the [gap register](docs/engineering/gaps.md) for what is missing. Run `python scripts/verify.py full` before and after a change. Documentation still does not prove implementation: check the code.
 
 ## Start here (progressive disclosure)
 1. [README](README.md) — intended product, current state, document index.

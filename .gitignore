@@ -34,3 +34,7 @@ build/
 .env.*
 !.env.example
 # Only explicitly curated and licensed tiny demo assets should be allowlisted later.
+
+# Local agent skills and tooling
+.claude/
+.hypothesis/

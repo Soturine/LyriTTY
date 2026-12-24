@@ -16,7 +16,7 @@
     "platform": {
       "targets": [
         "Windows terminal",
-        "future Windows desktop application",
+        "Windows desktop application",
         "local rendered media"
       ],
       "connectivity": "offline-first",
@@ -25,15 +25,19 @@
     "technologies": [
       {
         "name": "Python",
-        "role": "proposed main application core"
+        "role": "domain, playback, export and command line"
       },
       {
         "name": "Textual",
-        "role": "proposed terminal UI"
+        "role": "terminal player"
+      },
+      {
+        "name": "PySide6",
+        "role": "desktop editor and frame painter"
       },
       {
         "name": "FFmpeg",
-        "role": "proposed video encoding"
+        "role": "video encoding and media checks"
       }
     ],
     "data": {
@@ -53,7 +57,10 @@
         "local user media paths",
         "private recordings"
       ],
-      "safety_relevance": "copyright and untrusted media parsing"
+      "safety_relevance": "possible",
+      "compliance_constraints": [
+        "Respect media rights and untrusted local media parsing boundaries."
+      ]
     },
     "quality_attributes": {
       "critical": [
@@ -70,7 +77,7 @@
     }
   },
   "task": {
-    "objective": "Assess documented CP0 design and future implementation plan without claiming runtime verification",
+    "objective": "Assess the implemented release candidate 0.5.0 without claiming more than the recorded runs show",
     "intent": "audit",
     "risk_flags": [],
     "acceptance_criteria": [
