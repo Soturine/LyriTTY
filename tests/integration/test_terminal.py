@@ -163,7 +163,8 @@ def test_no_file_asks_and_shows_the_command_for_next_time(terminal, tmp_path):
     term.type("4\r")
     term.until("Last line")
     term.type("4\r")
-    term.until("--theme neon-typewriter --start 0:12.000 --end 0:15.000")
+    # A long folder name makes the command wrap, so the rows are read as one.
+    term.until(lambda t: "--theme neon-typewriter --start 0:12.000 --end 0:15.000" in "".join(t.view.display))
     term.type("\r")
     term.until(lambda t: "\x1b[?1049h" in t.raw and "Um coração" in t.text)
     term.type(ESC)

@@ -109,7 +109,7 @@ O último mostra um endereço para usar no OBS, como fonte de navegador. Ele só
 
 ## Buscar letras
 
-Use Arquivo, Buscar letra, ou `lyritty search "título" --artist "nome"`. O serviço, lrclib.net, pede que os programas digam como falar com quem busca. Escreva uma página ou e-mail seu em **Contato para buscas**, nas Configurações, ou na variável `LYRITTY_CONTACT`. Ele vai junto em cada busca, com o título e o artista. Enquanto estiver vazio, nada é enviado.
+Use Arquivo, Buscar letra, ou `lyritty search --title "título" --artist "nome"`. O serviço, lrclib.net, pede que os programas digam como falar com quem busca. Escreva uma página ou e-mail seu em **Contato para buscas**, nas Configurações, ou na variável `LYRITTY_CONTACT`. Ele vai junto em cada busca, com o título e o artista. Enquanto estiver vazio, nada é enviado.
 
 ## Quando algo dá errado
 

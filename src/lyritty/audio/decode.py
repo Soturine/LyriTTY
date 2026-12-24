@@ -53,9 +53,7 @@ class Audio:
 def decode(path: Path) -> Audio:
     suffix = path.suffix.lower()
     if suffix not in SUFFIXES:
-        raise InputError(
-            "audio-format", f"Unsupported audio type '{path.suffix}'.", "Use one of: " + ", ".join(SUFFIXES)
-        )
+        raise InputError("audio-format", f"Unsupported audio type '{path.suffix}'.", "Use: " + ", ".join(SUFFIXES))
     try:
         size = path.stat().st_size
     except OSError as exc:

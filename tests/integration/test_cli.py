@@ -201,3 +201,10 @@ def test_vscode_tasks_are_safe_and_use_real_options():
         assert "runOptions" not in task
         args = [a.replace("${input:file}", "a & b.mp3").replace("${input:theme}", "code-desk") for a in task["args"]]
         assert _parser().parse_args(args).command == "film"
+
+
+def test_the_advice_comes_in_the_same_language_as_the_error(capsys):
+    code, _, err = run(capsys, "--lang", "pt-BR", "search", "--title", "x")
+    assert code != 0
+    assert "nenhum foi definido" in err
+    assert "Defina nas configurações" in err

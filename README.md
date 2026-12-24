@@ -132,7 +132,7 @@ Python 3.12, Qt (PySide6), Textual, NumPy, miniaudio, PortAudio and FFmpeg. The 
 python -m pip install --upgrade pip
 python -m pip install -e ".[studio]" --group dev --group package
 python scripts/verify.py quick      # style, types, unit tests
-python scripts/verify.py full       # everything above, in about a minute
+python scripts/verify.py full       # plus terminal, Studio and FFmpeg tests: about a minute
 ```
 
 | To read about | Go to |

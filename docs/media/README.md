@@ -17,6 +17,6 @@ Made on 2026-12-24 with VS Code Insiders 1.152, a new empty profile and a folder
 1. Start VS Code with `--user-data-dir` and `--extensions-dir` pointing to empty folders, so that nothing personal can appear, and with `--remote-debugging-port`.
 2. Set the page to 1100 × 740, open `night_drive.py`, hide the side bar and run the task **LyriTTY: example**.
 3. Press R for a new take and, after the countdown, capture 112 pictures, ten per second.
-4. Crop to the editor and the terminal (1044 × 702 at 52, 36) and make the GIF with FFmpeg's `palettegen` and `paletteuse`.
+4. Start the loop 26 pictures later, so that the first one already shows a line. Crop to the editor and the terminal (1044 × 702 at 52, 36) and make the GIF with FFmpeg's `palettegen` and `paletteuse`.
 
 Look at every recording before adding it here: open files, paths, notifications and names are easy to miss.

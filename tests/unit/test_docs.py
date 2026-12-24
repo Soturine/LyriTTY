@@ -32,6 +32,8 @@ def test_relative_links_in_documents_lead_somewhere():
         for target in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'src="([^"]+)"', text):
             if re.match(r"[a-z]+:|#", target):
                 continue
+            if target.startswith("src/") and not (ROOT / "src").exists():
+                continue  # these tests are also run against an installed package, with the sources taken away
             if not (page.parent / target.split("#")[0]).exists():
                 broken.append(f"{page.relative_to(ROOT).as_posix()}: {target}")
     assert broken == []

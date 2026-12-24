@@ -226,8 +226,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             _emit({"ok": False, "error": {"code": exc.code, "message": exc.message, "hint": exc.hint}})
         else:
             print(f"lyritty: {i18n.explain(exc)}", file=sys.stderr)
-            if exc.hint:
-                print(f"  {exc.hint}", file=sys.stderr)
+            if advice := i18n.hint(exc):
+                print(f"  {advice}", file=sys.stderr)
         return exc.exit_code
     except KeyboardInterrupt:
         return 130
@@ -260,7 +260,7 @@ def _theme_id(ws: Workspace, wanted: str) -> str:
         raise InputError(
             "unknown-theme",
             f"Unknown theme '{wanted}'.",
-            "Use one of: " + ", ".join(x.id for x in ws.project.all_themes()),
+            "Use: " + ", ".join(x.id for x in ws.project.all_themes()),
         )
     return wanted
 
@@ -273,7 +273,7 @@ def _range(ws: Workspace, args: argparse.Namespace) -> tuple[int, int]:
             raise InputError(
                 "unknown-clip",
                 f"This project has no clip '{args.clip}'.",
-                "Clips: " + (", ".join(c.id for c in ws.project.clips) or "none"),
+                "Use: " + (", ".join(c.id for c in ws.project.clips) or "none"),
             )
         start, end = clip.start_ms, clip.end_ms
     start = args.start if args.start is not None else start

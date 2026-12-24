@@ -111,7 +111,7 @@ Add a Browser source in OBS with the address it prints. It works on this compute
 
 ## Searching for lyrics
 
-File, Search lyrics, or `lyritty search "title" --artist "name"`. The service, lrclib.net, asks programs to say how to reach whoever is searching. Write a page or an e-mail of yours under **Contact for searches** in Settings, or in the `LYRITTY_CONTACT` variable. It is sent with each search, together with the title and the artist. While it is empty, nothing is sent.
+File, Search lyrics, or `lyritty search --title "title" --artist "name"`. The service, lrclib.net, asks programs to say how to reach whoever is searching. Write a page or an e-mail of yours under **Contact for searches** in Settings, or in the `LYRITTY_CONTACT` variable. It is sent with each search, together with the title and the artist. While it is empty, nothing is sent.
 
 ## When something is wrong
 

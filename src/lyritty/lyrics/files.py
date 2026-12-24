@@ -59,7 +59,7 @@ def load_lyrics(path: Path) -> ParsedLyrics:
         raise InputError(
             "lyrics-format",
             f"Unsupported lyric file type '{path.suffix}'.",
-            "Use one of: " + ", ".join(IMPORT_SUFFIXES),
+            "Use: " + ", ".join(IMPORT_SUFFIXES),
         )
     try:
         if path.stat().st_size > MAX_BYTES:
@@ -85,7 +85,7 @@ def export_lyrics(
             Diagnostic("info", "lost-timing", "Plain text has no timing.")
         ]
     if fmt not in EXPORT_FORMATS:
-        raise InputError("lyrics-format", f"Unknown lyric format '{fmt}'.", "Use one of: " + ", ".join(EXPORT_FORMATS))
+        raise InputError("lyrics-format", f"Unknown lyric format '{fmt}'.", "Use: " + ", ".join(EXPORT_FORMATS))
     timeline = Timeline(lyrics.cues, duration_ms, offset_ms)
     lost: list[Diagnostic] = []
     if timeline.untimed:

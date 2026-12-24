@@ -76,7 +76,7 @@ def profile(profile_id: str) -> Profile:
         if p.id == profile_id:
             return p
     raise InputError(
-        "unknown-profile", f"Unknown export profile '{profile_id}'.", "Use one of: " + ", ".join(p.id for p in PROFILES)
+        "unknown-profile", f"Unknown export profile '{profile_id}'.", "Use: " + ", ".join(p.id for p in PROFILES)
     )
 
 
