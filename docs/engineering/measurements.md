@@ -1,6 +1,6 @@
 # Measurements
 
-One computer, 2026-12-24: Windows 10 (19045), Ryzen 5 7535HS (12 threads), 32 GB, Python 3.12.6, FFmpeg 8.0.1, software encoder (libx264). Code at `04bf6cc`. These numbers describe that computer, not a promise for others.
+One computer, 2026-12-24: Windows 10 (19045), Ryzen 5 7535HS (12 threads), 32 GB, Python 3.12.6, FFmpeg 8.0.1, software encoder (libx264). Code at `400c345`. These numbers describe that computer, not a promise for others.
 
 Repeat them with `python tools/bench.py --device -o result.json`. Without `--device` no sound is played.
 
