@@ -1,6 +1,6 @@
 # Roadmap
 
-State on 2026-12-24. **Implemented** means the code exists and its tests pass on the development computer. It does not mean released: there has been no public release.
+State on 2026-12-24. **Implemented** means the code exists and its tests pass on the development computer. Version 0.6.0rc1 is a release candidate.
 
 | Checkpoint | Scope | State |
 |---|---|---|
@@ -9,7 +9,7 @@ State on 2026-12-24. **Implemented** means the code exists and its tests pass on
 | CP2 | Player and clock | Implemented |
 | CP3 | Terminal player, themes, no-colour mode | Implemented |
 | CP4 | `play`, `doctor`, example | Implemented |
-| CP5 | LRCLIB search | Implemented, tested against a simulated service; contact pending (G-08) |
+| CP5 | LRCLIB search | Implemented, tested against a simulated service; needs a contact from the user |
 | CP6 | Word times, offsets, gaps and overlaps | Implemented |
 | CP7 | Versioned projects, themes as files | Implemented |
 | CP8 | Exact frame times, one painter | Implemented |
@@ -21,13 +21,14 @@ State on 2026-12-24. **Implemented** means the code exists and its tests pass on
 | CP14 | Clip queue, theme sharing, OBS overlay | Implemented |
 | CP15 | Automatic alignment | BLOCKED (G-01) |
 | CP16 | Measurements, security and privacy review | Implemented; Windows only (G-12) |
+| RC | New Studio design, terminal Film Mode, licence, README, release candidate | Implemented; independent review open (G-19) |
 
 ## Next, in order
-1. Owner decisions: licence (G-07), LRCLIB contact (G-08), whether to publish.
-2. Clean computer test and five users. What they stumble on comes before any new feature.
-3. A session with a screen reader (G-05).
-4. Signed installer, then a first public release.
-5. Only with evidence of need: Linux and macOS, `lyricsfile` word times, a player adapter.
+1. Independent review (G-19).
+2. Clean computer test and five users (G-03, G-04). What they stumble on comes before any new feature.
+3. One take with a real phone (G-17) and a session with a screen reader (G-05).
+4. Version 0.6.0 without "rc". Signing and an installer when the owner decides to pay for a certificate (G-09, G-10).
+5. Only with evidence of need: Linux and macOS, `lyricsfile` word times, a player adapter, a VS Code extension.
 
 ## Rules that stay
 No rewrite in another language, no server, no automatic upload, no invented numbers. A new feature needs a user, an acceptance test and a stated risk.

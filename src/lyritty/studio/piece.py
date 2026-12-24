@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QLineEdit,
-    QPushButton,
     QScrollArea,
     QSpinBox,
     QVBoxLayout,
@@ -24,7 +23,7 @@ from PySide6.QtWidgets import (
 from lyritty.i18n import t
 from lyritty.render.spec import PROFILES
 from lyritty.studio.document import Document
-from lyritty.studio.widgets import muted
+from lyritty.studio.widgets import Button, muted
 
 
 class PiecePanel(QScrollArea):
@@ -50,7 +49,7 @@ class PiecePanel(QScrollArea):
         self.background = QLineEdit()
         self.background.setReadOnly(True)
         self.background.setPlaceholderText(t("st.no_background"))
-        self.b_background, self.b_clear = QPushButton(t("st.browse")), QPushButton(t("st.clear"))
+        self.b_background, self.b_clear = Button(t("st.browse")), Button(t("st.clear"))
         self.dim, self.film_dim, self.film_margin = QDoubleSpinBox(), QDoubleSpinBox(), QDoubleSpinBox()
         self.dim.setRange(0, 1)
         self.film_dim.setRange(0, 0.8)
@@ -65,7 +64,7 @@ class PiecePanel(QScrollArea):
         self.aspect = QComboBox()
         for a in ("9:16", "1:1", "16:9", "screen"):
             self.aspect.addItem(t("st.film_screen") if a == "screen" else a, a)
-        self.film = QPushButton(t("st.film_start"))
+        self.film = Button(t("st.film_start"))
 
         form = QFormLayout()
         form.addRow(t("st.title"), self.title)

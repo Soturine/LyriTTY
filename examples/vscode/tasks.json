@@ -1,0 +1,63 @@
+{
+  // LyriTTY tasks for VS Code. Copy this file to the .vscode folder of your own project to use it.
+  //
+  // Nothing here runs by itself: choose Terminal > Run Task. Each task starts the program directly, without a shell,
+  // so spaces and symbols in a file name are only a file name. In Restricted Mode, VS Code keeps tasks off.
+  //
+  // "lyritty" must be on your PATH. Otherwise write the full path of lyritty.exe in "command".
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "LyriTTY: example",
+      "detail": "Film Mode with the lyrics that come with LyriTTY, without sound",
+      "type": "process",
+      "command": "lyritty",
+      "args": ["film", "--demo", "--theme", "code-desk", "--big"],
+      "presentation": { "panel": "dedicated", "focus": true, "echo": false, "clear": true, "showReuseMessage": false },
+      "problemMatcher": []
+    },
+    {
+      "label": "LyriTTY: choose a song",
+      "detail": "Asks for the file, the theme and the excerpt",
+      "type": "process",
+      "command": "lyritty",
+      "args": ["film"],
+      "presentation": { "panel": "dedicated", "focus": true, "echo": false, "clear": true, "showReuseMessage": false },
+      "problemMatcher": []
+    },
+    {
+      "label": "LyriTTY: film a file",
+      "detail": "One file in one theme, from beginning to end",
+      "type": "process",
+      "command": "lyritty",
+      "args": ["film", "${input:file}", "--theme", "${input:theme}"],
+      "presentation": { "panel": "dedicated", "focus": true, "echo": false, "clear": true, "showReuseMessage": false },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "file",
+      "type": "promptString",
+      "description": "Song, lyrics or .lyritty.json project (full path, without quotes)"
+    },
+    {
+      "id": "theme",
+      "type": "pickString",
+      "description": "Theme",
+      "default": "code-desk",
+      "options": [
+        "classic-terminal",
+        "neon-typewriter",
+        "minimal-karaoke",
+        "amber-crt",
+        "high-contrast",
+        "retro-dos",
+        "paper-tape",
+        "cold-boot",
+        "code-desk",
+        "late-edition"
+      ]
+    }
+  ]
+}

@@ -20,7 +20,51 @@ To see the look without your own files, choose Open the example. It has lyrics o
 2. Press F11. The screen shows only the lyrics and starts after the countdown.
 3. R starts a new take. Esc leaves.
 
+Without the Studio, `lyritty film song.mp3` does the same in a terminal.
+
 For a clean recording, turn the screen brightness down a little, lock focus and exposure on the phone, and dim the room lights. If you see moving bands, change the phone's frame rate. Exporting the video gives better quality; filming gives the look of a real screen.
+
+## Lyrics in the VS Code terminal
+
+![The lyrics typing in large letters in the VS Code terminal, under a Python file](../media/vscode-terminal.gif)
+
+Open the terminal in VS Code (View, Terminal) and run:
+
+```powershell
+lyritty film --demo --big                                      # the example, without sound
+lyritty film song.mp3 --start 0:42 --end 0:57 --theme code-desk --big
+lyritty film                                                   # asks for everything
+```
+
+If VS Code does not find `lyritty`, write its full path: `.venv\Scripts\lyritty.exe` in the source folder, or `lyritty.exe` in the portable one.
+
+| Key | |
+|---|---|
+| R | new take, with countdown |
+| Space | pause, play |
+| G | large or normal letters |
+| T | next theme |
+| P, I | progress line, title |
+| Esc, Q | leave; the terminal comes back as it was |
+
+| Option | |
+|---|---|
+| `--pre-roll 3` | hear three seconds before the excerpt |
+| `--once` | stop at the end instead of repeating |
+| `--countdown 5` | more time to get to the phone |
+| `--layout full` | the shape of the video in the middle; `beside` uses the whole panel |
+
+**One click.** Copy [examples/vscode/tasks.json](../../examples/vscode/tasks.json) to the `.vscode` folder of your project and choose Terminal, Run Task. VS Code asks whether you trust the folder before it runs any task. To start again, press R; running the task a second time only shows the one that is open.
+
+**Framing.** Large letters need a panel about 72 columns wide. Ctrl+= and Ctrl+- change the size of everything; `terminal.integrated.fontSize` in your settings changes only the terminal. Hide the side bar with Ctrl+B and turn on Do Not Disturb, so no message appears in the take. Check that no private file, name or key is on the screen.
+
+**Three ways to get the video**
+
+1. **Phone.** Real screen, real desk. Keep the phone still and record its sound, or put the song back later in the editor.
+2. **Screen recorder**, such as OBS with a window capture. Sharper, with the sound of the computer. Terminals draw up to about 30 pictures per second.
+3. **`lyritty render`.** Exact timing and full quality, but it is the video itself and not your screen.
+
+If the words come before the sound, common with Bluetooth, raise the sound delay in the Studio's settings.
 
 ## Many short clips from one song
 
@@ -65,6 +109,10 @@ Add a Browser source in OBS with the address it prints. It works on this compute
 | Ctrl+E | export | t | next theme |
 | F1 | all keys | ? | all keys |
 
+## Searching for lyrics
+
+File, Search lyrics, or `lyritty search --title "title" --artist "name"`. The service, lrclib.net, asks programs to say how to reach whoever is searching. Write a page or an e-mail of yours under **Contact for searches** in Settings, or in the `LYRITTY_CONTACT` variable. It is sent with each search, together with the title and the artist. While it is empty, nothing is sent.
+
 ## When something is wrong
 
 | What you see | What to do |
@@ -74,6 +122,7 @@ Add a Browser source in OBS with the address it prints. It works on this compute
 | Lines drift further and further | The lyrics were timed for another recording of the song. Tap them again |
 | FFmpeg was not found | `winget install Gyan.FFmpeg`, then open LyriTTY again |
 | The audio file was not found | The song was moved. Choose Find the audio |
+| The search asks for a contact | See Searching for lyrics, above |
 | Accents look wrong | The lyrics file is in an old encoding. Save it as UTF-8 |
 | Playback paused and says the sound device stopped answering | Press play: it continues from there on the device that is connected now |
 | No sound, and the player says so | It keeps time without sound. Connect a device and open the song again |

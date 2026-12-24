@@ -17,6 +17,7 @@ class ManualDevice:
         self.latency = latency_s
         self.fill = None
         self.heard: list[np.ndarray] = []
+        self.at: list[float] = []  # when each block is heard
         self.stalled = False
         self.closed = False
         self.alive = True
@@ -40,6 +41,7 @@ class ManualDevice:
         while self.fill and self._next <= end + 1e-9:
             self.now = max(self.now, self._next)
             if not self.stalled:
+                self.at.append(self.now + self.latency)
                 self.heard.append(self.fill(self.block, self.now + self.latency).copy())
             self._next += self.block / RATE
         self.now = end

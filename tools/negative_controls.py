@@ -20,7 +20,8 @@ SRC = "src/lyritty/"
 UNIT = "tests/unit/"
 TIMELINE, PLAYER, EDIT = UNIT + "test_timeline.py", UNIT + "test_player.py", UNIT + "test_editing.py"
 STORAGE, LRC, NET = UNIT + "test_storage.py", UNIT + "test_lrc.py", "tests/integration/test_network.py"
-VIDEO = "tests/system/test_render.py"
+VIDEO, VERIFY = "tests/system/test_render.py", "tests/integration/test_verify.py"
+TUI, STUDIO = "tests/integration/test_tui.py", "tests/integration/test_studio.py"
 
 #: what breaks, file, right line, wrong line, tests that must notice
 # ruff: noqa: E501 - one rule per line reads better than wrapped code fragments
@@ -34,14 +35,30 @@ RULES = (
     ("the clock runs ahead of a stalled device", "audio/player.py", "min(float(best.frames), max(", "max(0.0, max(", PLAYER),
     ("a seek keeps blocks queued before it", "audio/player.py", "min(len(self._pcm), max(0, frame)))\n        self._segments.clear()", "min(len(self._pcm), max(0, frame)))", PLAYER),
     ("a lost device goes unnoticed", "audio/player.py", "return not self._output.alive or self._clock()", "return False and self._clock()", PLAYER),
-    ("a package may write outside its folder", "storage/projects.py", "if link or not expected or", "if link or", STORAGE),
-    ("a package may expand without limit", "storage/projects.py", "if total > MAX_BUNDLE_BYTES or info.file_size", "if total < 0 and info.file_size", STORAGE),
+    ("pausing jumps to the end of what was queued", "audio/player.py", '(self._state != "playing" and self._drained(now))', 'self._state != "playing"', PLAYER),
+    ("resuming forgets what is still sounding", "audio/player.py", "            elif not draining:\n", "            else:\n", PLAYER),
+    ("saving elsewhere keeps the old relative name", "storage/projects.py", "p = old.parent / p", "return raw", STORAGE),
+    ("a package may hold two files with one name", "storage/projects.py", "if same in seen:", "if False:", STORAGE),
+    ("a failed unpacking leaves its files", "storage/projects.py", "shutil.rmtree(stage, ignore_errors=True)", "pass", STORAGE),
+    ("a check with only skipped tests passes", "../../scripts/verify.py", 'if counts["passed"] < 1:', "if False:", VERIFY),
+    ("a check of a changing project passes", "../../scripts/verify.py", "changed = after != before", "changed = False", VERIFY),
+    ("a check that did not run a part passes", "../../scripts/verify.py", "missed = [name for name in asked if name not in done]", "missed: list[str] = []", VERIFY),
+    ("a package may write outside its folder", "storage/projects.py", "not (manifest or (folder == \"media\" and _portable_name(name)))", "False", STORAGE),
+    ("a package may expand without limit", "storage/projects.py", "or info.file_size > MAX_BUNDLE_RATIO", "or 0 > MAX_BUNDLE_RATIO", STORAGE),
     ("a newer project version is opened anyway", "storage/projects.py", "while version != SCHEMA_VERSION:", "while version == '0.1-draft':", STORAGE),
     ("a broken answer is cached", "providers/lrclib.py", "        fresh = True\n", "        fresh = False\n        _store(url, body)\n", NET),
     ("redirects are followed", "providers/lrclib.py", "build_opener(_NoRedirect)", "build_opener()", NET),
     ("export frames are one frame late", "render/spec.py", "Fraction(frame * 1000)", "Fraction((frame + 1) * 1000)", VIDEO),
     ("a video with missing frames is accepted", "render/pipeline.py", "or counted != frames:", "or counted < 0:", VIDEO),
     ("an existing file is replaced without asking", "render/pipeline.py", "if job.out.exists() and not job.overwrite:", "if False:", VIDEO),
+    ("a project keeps terminal commands in its text", "domain/codec.py", "return plain(value)", "return value", STORAGE),
+    ("a mixed-slash network path is followed", "storage/projects.py", r'raw[0] in "\\/" and raw[1] in "\\/"', r'raw[:2] in ("\\\\", "//")', STORAGE),
+    ("a search is sent without a contact", "providers/lrclib.py", "    if not who:\n", "    if False:\n", NET),
+    ("a single pass plays past the excerpt", "audio/player.py", "if loop and limit == loop[1] and not self._once:", "if loop and limit == loop[1]:", PLAYER),
+    ("snapping works when it is off", "studio/tape.py", "if not self.snap:", "if False:", STUDIO),
+    ("motion ignores the setting", "studio/anim.py", "return _wanted and _system_allows()", "return True", STUDIO),
+    ("the lead-in is forgotten", "tui/app.py", "self._from = max(0, self._lyrics_from - self.shown.pre_roll_ms)", "self._from = self._lyrics_from", TUI),
+    ("large letters are used for any script", "tui/letters.py", "all(_dots(g) is not None for g", "all(True for g", TUI),
 )  # fmt: skip
 
 
@@ -49,7 +66,7 @@ def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
     name, file, right, wrong, tests = rule
     with tempfile.TemporaryDirectory(prefix="lyritty-control-") as folder:
         copy = Path(folder)
-        for part in ("src", "tests"):
+        for part in ("src", "tests", "scripts"):
             shutil.copytree(ROOT / part, copy / part, ignore=shutil.ignore_patterns("__pycache__"))
         for part in ("pyproject.toml", "docs/schemas"):
             source, target = ROOT / part, copy / part
@@ -62,9 +79,11 @@ def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
         env = {**os.environ, "PYTHONPATH": str(copy / "src"), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         command = [sys.executable, "-m", "pytest", tests, "-x", "-q", "-p", "no:cacheprovider", "--tb=line"]
         code.write_text(text.replace(right, wrong), "utf-8")
-        done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=240)
+        done = subprocess.run(
+            command, cwd=copy, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+        )
         # 1 means tests failed. Anything else means they did not run, which proves nothing.
-        failed = [line for line in done.stdout.splitlines() if line.startswith("FAILED")]
+        failed = [line for line in done.stdout.splitlines() if line.startswith("FAILED tests/")]
         return done.returncode == 1 and bool(failed), f"{name}: " + (
             failed[0].split(" - ")[0].removeprefix("FAILED ")
             if failed

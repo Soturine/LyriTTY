@@ -15,10 +15,9 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFontComboBox,
     QFormLayout,
-    QGridLayout,
+    QHBoxLayout,
     QLineEdit,
     QMessageBox,
-    QPushButton,
     QScrollArea,
     QSpinBox,
     QVBoxLayout,
@@ -31,7 +30,8 @@ from lyritty.i18n import explain, t
 from lyritty.storage.themes import SUFFIX, dump_theme, load_theme
 from lyritty.studio import style
 from lyritty.studio.document import Document
-from lyritty.studio.widgets import ColorButton, muted
+from lyritty.studio.sample import ThemeGallery
+from lyritty.studio.widgets import Button, ColorButton, Section, muted
 
 
 def _options(section: str, name: str) -> tuple[str, str, tuple[str, ...]]:
@@ -71,6 +71,7 @@ INTEGERS: tuple[tuple[str, str, int, int, int], ...] = (
     ("motion", "lines_after", 0, 4, 1),
     ("visualizer", "bands", 4, 64, 2),
 )
+SECTIONS = ("palette", "type", "layout", "motion", "effects", "visualizer")
 COLORS = ("background", "background_end", "text", "accent", "dim", "cursor", "frame")
 
 
@@ -84,50 +85,57 @@ class LookPanel(QScrollArea):
         self.setWidgetResizable(True)
         body = QWidget()
         box = QVBoxLayout(body)
-        self.choice = QComboBox()
-        self.choice.setAccessibleName(t("st.theme"))
-        self.choice.activated.connect(self._chosen)
-        box.addWidget(self.choice)
-        row = QGridLayout()
+        box.setContentsMargins(12, 12, 12, 12)
+        self.gallery = ThemeGallery(doc)
+        self.gallery.chosen.connect(self._chosen)
+        box.addWidget(self.gallery)
+        row = QHBoxLayout()
         for text, action in ((t("st.theme_import"), self._import), (t("st.theme_export"), self._export)):
-            b = QPushButton(text)
+            b = Button(text)
             b.clicked.connect(action)
-            row.addWidget(b, 0, row.count())
-        self.remove = QPushButton(t("st.theme_remove"))
-        self.remove.clicked.connect(self._remove)
-        row.addWidget(self.remove, 1, 0, 1, 2)
+            row.addWidget(b, 1)
+        box.addSpacing(4)
         box.addLayout(row)
+        self.remove = Button(t("st.theme_remove"))
+        self.remove.clicked.connect(self._remove)
+        box.addWidget(self.remove)
+        box.addSpacing(8)
         self.note = muted("")
         box.addWidget(self.note)
+        self.forms: dict[str, QFormLayout] = {}
+        for name in SECTIONS:
+            inner = QWidget()
+            form = self.forms[name] = QFormLayout(inner)
+            form.setContentsMargins(4, 2, 0, 10)
+            box.addWidget(Section(t(f"st.look_{name}"), inner))
 
-        form = QFormLayout()
         self.name = QLineEdit()
         self.name.setMaxLength(60)
         self.name.editingFinished.connect(lambda: self._change(None, "name", self.name.text().strip() or "Custom"))
-        form.addRow(t("st.theme_name"), self.name)
+        self.forms["type"].addRow(t("st.theme_name"), self.name)
         self.font_box = QFontComboBox()
         self.font_box.activated.connect(self._font_chosen)
-        form.addRow(t("look.type.families"), self.font_box)
+        self.forms["type"].addRow(t("look.type.families"), self.font_box)
         for c in COLORS:
-            self._add_color(form, c)
+            self._add_color(self.forms["palette"], c)
         for section, field, options in CHOICES:
-            self._add_choice(form, section, field, options)
+            self._add_choice(self.forms[section], section, field, options)
         for section, field, lo, hi, step in NUMBERS:
-            self._add_number(form, section, field, lo, hi, step)
+            self._add_number(self.forms[section], section, field, lo, hi, step)
         for section, field, low, high, inc in INTEGERS:
-            self._add_integer(form, section, field, low, high, inc)
+            self._add_integer(self.forms[section], section, field, low, high, inc)
         self.prefix = QLineEdit()
         self.prefix.setMaxLength(8)
         self.prefix.editingFinished.connect(lambda: self._change("layout", "prefix", self.prefix.text()))
-        form.addRow(t("look.layout.prefix"), self.prefix)
+        self.forms["layout"].addRow(t("look.layout.prefix"), self.prefix)
         self.upper = QCheckBox()
         self.upper.toggled.connect(lambda on: self._change("type", "uppercase", on))
-        form.addRow(t("look.type.uppercase"), self.upper)
-        box.addLayout(form)
+        self.forms["type"].addRow(t("look.type.uppercase"), self.upper)
         box.addStretch(1)
         self.setWidget(body)
         doc.changed.connect(self.refresh)
         doc.opened.connect(self.refresh)
+        doc.selection_changed.connect(self.gallery.sync)
         self.refresh()
 
     def _add_color(self, form: QFormLayout, field: str) -> None:
@@ -165,12 +173,7 @@ class LookPanel(QScrollArea):
     def refresh(self) -> None:
         self._loading = True
         project, theme = self.doc.project, self.doc.project.theme()
-        entries = [(x.id, x.name) for x in project.all_themes()]
-        if entries != [(self.choice.itemData(i), self.choice.itemText(i)) for i in range(self.choice.count())]:
-            self.choice.clear()
-            for id_, name in entries:
-                self.choice.addItem(name, id_)
-        self.choice.setCurrentIndex(max(0, self.choice.findData(theme.id)))
+        self.gallery.sync()
         own = any(x.id == theme.id for x in project.themes)
         self.remove.setEnabled(own)
         self.note.setText(t("st.theme_own" if own else "st.theme_builtin"))
@@ -188,8 +191,10 @@ class LookPanel(QScrollArea):
         """The first of the theme's fonts that this computer has, which is the one the painter uses."""
         return next((f for f in theme.type.families if f in self._fonts), QFontInfo(style.mono(10)).family())
 
-    def _chosen(self) -> None:
-        self.doc.apply(replace(self.doc.project, theme_id=self.choice.currentData()), t("edit.theme"))
+    def _chosen(self, theme_id: str) -> None:
+        if theme_id != self.doc.project.theme().id:
+            self.doc.apply(replace(self.doc.project, theme_id=theme_id), t("edit.theme"))
+        self.gallery.sync()
 
     def _font_chosen(self) -> None:
         family = self.font_box.currentFont().family()

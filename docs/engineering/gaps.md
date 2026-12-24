@@ -10,13 +10,21 @@ What is missing, why, and what would close it. A gap leaves this list only with 
 | G-04 | Study with five first-time users | BLOCKED | Needs people | The tasks in the [UX specification](../product/ux-spec.md) |
 | G-05 | Real screen reader session | NOT_RUN | Names and roles are checked automatically, but nobody has listened to NVDA reading the Studio | One session with NVDA, start to exported video |
 | G-06 | Delay between speaker and picture | NOT_MEASURED | Needs a microphone. The even advance of the clock is measured instead | A loopback or microphone recording; until then the user can set the delay by ear |
-| G-07 | Project licence | NEEDS_OWNER | A legal decision. Options are in ADR-014 | The owner chooses |
-| G-08 | Contact in LRCLIB requests | NEEDS_OWNER | LRCLIB now requires a page or e-mail next to the program name. The repository is private and nobody chose a contact to publish | The owner chooses one. `LYRITTY_CONTACT` works today for a single user |
 | G-09 | Code signing | NEEDS_OWNER | Costs money and needs an identity | A certificate; until then Windows may warn on first run |
-| G-10 | Installer in the usual Windows format | DEFERRED | Inno Setup and NSIS are not on this computer. The zip carries a per-user install script | Build it when a public release is authorised |
+| G-10 | Installer in the usual Windows format | DEFERRED | Compared on 2026-12-24. MSIX needs a signature to install at all. Inno Setup or NSIS would add a second unsigned program that asks to be trusted, and give little beyond the per-user script in the zip | Signing first (G-09), then Inno Setup |
 | G-11 | Continuous integration | NOT_CONFIGURED | The local command covers the same checks, and billing must not be touched | The owner allows Actions; the workflow then calls `scripts/verify.py` |
 | G-12 | Linux and macOS | NOT_TESTED | Windows first. The code avoids Windows-only calls outside marked branches | A run of `verify.py full` on each |
 | G-13 | Audio longer than 90 minutes | LIMIT | The whole song stays in memory, about 11 MB per minute | Decoding in parts, if someone needs it |
 | G-14 | Slower playback without changing pitch | LIMIT | Tapping does not need it, and a good time-stretcher is a new dependency | User demand |
 | G-15 | Word times from LRCLIB's own `lyricsfile` | DEFERRED | The API now offers them; reading YAML from the network needs a safe parser | A small strict reader with tests |
 | G-16 | Themes shared in a public gallery | OUT_OF_SCOPE | Needs a service and moderation | None planned |
+| G-17 | Filmed with a real phone | NOT_RUN | Needs a phone in front of the screen. Bands, focus and exposure depend on both | One take of the Studio and one of the VS Code terminal |
+| G-18 | Windows Terminal, WSL and other terminals | NOT_TESTED | The tests use the Windows console directly, and VS Code was driven by hand | `lyritty film --demo` in each |
+| G-19 | Independent review | OPEN | The Engine asks for one at this risk level. The author cannot review their own work | A person who did not write it reads the [review packet](release-candidate-0.6.0.md#for-the-reviewer) |
+
+## Closed
+
+| ID | Gap | How it was closed |
+|---|---|---|
+| G-07 | Project licence | The owner chose Apache-2.0 on 2026-12-24 ([ADR-014](../architecture/decisions.md)). `verify.py release` compares the texts inside each package |
+| G-08 | Contact in LRCLIB requests | The person who searches sets it. Without one, no request is made; tests cover both. The real service has not been called |

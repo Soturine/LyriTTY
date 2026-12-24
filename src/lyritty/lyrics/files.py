@@ -6,6 +6,7 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
+from lyritty.domain.codec import plain
 from lyritty.domain.cues import Diagnostic, Lyrics
 from lyritty.domain.timeline import Timeline
 from lyritty.errors import InputError
@@ -17,8 +18,6 @@ MAX_CUES = 20_000
 IMPORT_SUFFIXES = (".lrc", ".elrc", ".txt", ".srt", ".vtt", ".ass", ".ssa")
 EXPORT_FORMATS = ("lrc", "elrc", "srt", "vtt", "ass", "txt")
 _ANY_TIME_TAG = re.compile(r"^\s*\[\d{1,3}:\d{1,2}", re.M)
-# C0/C1 controls would let a lyric file drive the user's terminal.
-_CONTROLS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 
 def decode_text(data: bytes) -> tuple[str, list[Diagnostic]]:
@@ -33,7 +32,7 @@ def decode_text(data: bytes) -> tuple[str, list[Diagnostic]]:
         except UnicodeDecodeError:
             text = data.decode("cp1252", errors="replace")
             diags.append(Diagnostic("warning", "encoding-guess", "Not UTF-8; read as Windows-1252. Check accents."))
-    clean = _CONTROLS.sub("", text)
+    clean = plain(text)
     if clean != text:
         diags.append(Diagnostic("warning", "control-characters", "Control characters were removed."))
     return clean, diags
@@ -59,7 +58,7 @@ def load_lyrics(path: Path) -> ParsedLyrics:
         raise InputError(
             "lyrics-format",
             f"Unsupported lyric file type '{path.suffix}'.",
-            "Use one of: " + ", ".join(IMPORT_SUFFIXES),
+            "Use: " + ", ".join(IMPORT_SUFFIXES),
         )
     try:
         if path.stat().st_size > MAX_BYTES:
@@ -85,7 +84,7 @@ def export_lyrics(
             Diagnostic("info", "lost-timing", "Plain text has no timing.")
         ]
     if fmt not in EXPORT_FORMATS:
-        raise InputError("lyrics-format", f"Unknown lyric format '{fmt}'.", "Use one of: " + ", ".join(EXPORT_FORMATS))
+        raise InputError("lyrics-format", f"Unknown lyric format '{fmt}'.", "Use: " + ", ".join(EXPORT_FORMATS))
     timeline = Timeline(lyrics.cues, duration_ms, offset_ms)
     lost: list[Diagnostic] = []
     if timeline.untimed:

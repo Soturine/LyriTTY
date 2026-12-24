@@ -41,6 +41,25 @@ def test_every_coded_message_is_translated():
     assert wanted - set(PT_BR) == set()
 
 
+def test_every_fixed_hint_is_translated():
+    """Hints made of data (a list of names, what FFmpeg said) or of a command are the same in every language."""
+    missing = set()
+    for file in SRC.rglob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text("utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id.endswith("Error")
+                and len(node.args) > 2
+                and isinstance(node.args[0], ast.Constant)
+                and not isinstance(node.args[2], ast.BinOp | ast.Subscript | ast.Call)
+                and not str(getattr(node.args[2], "value", "")).startswith("pip install")
+                and f"hint.{node.args[0].value}" not in PT_BR
+            ):
+                missing.add(node.args[0].value)
+    assert missing == set()
+
+
 def test_every_literal_key_used_in_the_code_exists():
     used = set()
     for file in SRC.rglob("*.py"):

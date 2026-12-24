@@ -4,10 +4,12 @@ import http.client
 import json
 import socket
 import time
+from dataclasses import replace
 from email.message import Message
 
 import pytest
 
+from lyritty import settings
 from lyritty.domain.cues import Cue
 from lyritty.domain.theme import builtin
 from lyritty.domain.timeline import Timeline
@@ -61,7 +63,7 @@ def test_same_length_and_synced_results_come_first():
     assert server.urls == ["https://lrclib.net/api/search?track_name=Song&artist_name=A"]
 
 
-def test_the_client_names_itself_and_adds_only_the_contact_the_user_set(monkeypatch):
+def test_nothing_is_sent_without_a_contact_and_only_that_contact_with_it(monkeypatch):
     import urllib.request
 
     from lyritty.providers import lrclib
@@ -74,13 +76,23 @@ def test_the_client_names_itself_and_adds_only_the_contact_the_user_set(monkeypa
             raise OSError("no network in tests")
 
     monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Opener())
-    for contact in ("", "https://example.org/me", "bad\r\nX-Evil: 1"):
+    url = "https://lrclib.net/api/search?track_name=x"
+    for contact in ("", "  ", "bad\r\nX-Evil: 1", "não-ascii"):
         monkeypatch.setenv("LYRITTY_CONTACT", contact)
-        with pytest.raises(OSError, match="no network"):
-            lrclib._http_get("https://lrclib.net/api/search?track_name=x")
-    agents = [h["User-agent"] for h in seen]
-    assert agents[0].startswith("LyriTTY/")
-    assert agents == [agents[0], f"{agents[0]} (https://example.org/me)", agents[0]]
+        with refused("no-contact"):
+            lrclib._http_get(url)
+    assert seen == []
+    monkeypatch.setenv("LYRITTY_CONTACT", "https://example.org/me")
+    with pytest.raises(OSError, match="no network"):
+        lrclib._http_get(url)
+    monkeypatch.delenv("LYRITTY_CONTACT")
+    settings.save(replace(settings.load(), contact="me@example.org"))
+    with pytest.raises(OSError, match="no network"):
+        lrclib._http_get(url)
+    assert [h["User-agent"] for h in seen] == [
+        f"{lrclib.AGENT} (https://example.org/me)",
+        f"{lrclib.AGENT} (me@example.org)",
+    ]
     assert all(set(h) == {"User-agent", "Accept"} for h in seen)
 
 
@@ -112,6 +124,7 @@ def test_the_real_client_against_a_real_server_on_this_computer(monkeypatch):
 
     server = HTTPServer(("127.0.0.1", 0), Handler)
     Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+    monkeypatch.setenv("LYRITTY_CONTACT", "test@example.org")
     monkeypatch.setattr(lrclib, "URL", f"http://127.0.0.1:{server.server_port}/api/search")
     try:
         waits = []
@@ -124,7 +137,10 @@ def test_the_real_client_against_a_real_server_on_this_computer(monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
-    assert asked[0] == ("/api/search?track_name=Can%C3%A7%C3%A3o&artist_name=%C3%89", lrclib.AGENT)
+    assert asked[0] == (
+        "/api/search?track_name=Can%C3%A7%C3%A3o&artist_name=%C3%89",
+        f"{lrclib.AGENT} (test@example.org)",
+    )
     assert [path for path, _ in asked[2:]] == ["/api/search?track_name=moved", "/api/search?track_name=cut"]
 
 
@@ -230,3 +246,9 @@ def test_overlay_stops_listening_when_closed():
     with socket.socket() as s:
         s.settimeout(1)
         assert s.connect_ex(("127.0.0.1", o.port)) != 0
+
+
+def test_lyrics_from_the_service_cannot_drive_the_terminal():
+    row = {"trackName": "a\x1b[2J", "syncedLyrics": "[00:01.00]x\x1b[2Jy", "duration": 5}
+    found = search(Query("one"), lambda url: (200, Message(), json.dumps([row]).encode()))
+    assert (found[0].title, found[0].text) == ("a[2J", "[00:01.00]x[2Jy")

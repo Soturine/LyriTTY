@@ -33,7 +33,10 @@ build/
 .env
 .env.*
 !.env.example
-# Only explicitly curated and licensed tiny demo assets should be allowlisted later.
+# Only these recordings of the program itself, made as docs/media/README.md says.
+!docs/media/studio.gif
+!docs/media/vertical.gif
+!docs/media/vscode-terminal.gif
 
 # Local agent skills and tooling
 .claude/

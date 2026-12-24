@@ -1,5 +1,18 @@
 PT_BR: dict[str, str] = {
     # player no terminal
+    "ask.hello": "Algumas perguntas e depois a letra. Enter aceita a sugestão, Ctrl+C desiste.",
+    "ask.file": "Música, letra ou projeto (arraste o arquivo para cá): ",
+    "ask.lyrics": "Não há letra ao lado dela. Arquivo da letra (arraste para cá, Enter para escolher outra música): ",
+    "ask.no_lyrics": "Ainda não há letra para mostrar.",
+    "ask.theme": "Número do tema (Enter: o marcado): ",
+    "ask.first": "Primeira linha do trecho (Enter: do início): ",
+    "ask.last": "Última linha (Enter: até o fim): ",
+    "ask.number": "Use um número de 1 a {n}, a primeira não depois da última.",
+    "ask.again": "Da próxima vez, sem perguntas:",
+    "ask.ready": "Enter para começar. Espaço pausa, r recomeça, Esc sai. ",
+    "tui.film_only": "Espaço pausa, r recomeça, Esc sai.",
+    "err.no-terminal": "Este comando desenha em um terminal, e aqui não há nenhum.",
+    "err.missing-file": "Diga qual arquivo filmar.",
     "tui.line": "linha",
     "tui.silent": "PRÉVIA SEM SOM",
     "tui.silent_fallback": "Continuando sem som.",
@@ -38,6 +51,9 @@ Trecho e filmagem
   a  b             marca início e fim e repete o trecho
   l                limpa a repetição
   f                modo de filmagem: só a letra, após a contagem
+  g                na filmagem: letras grandes
+  i  p  c          na filmagem: título, linha de progresso, forma
+  page up / down   linha anterior / próxima
   esc              sai da filmagem ou da sincronização
 
 Sincronização
@@ -54,7 +70,6 @@ Sincronização
     "edit.tap": "Marcar linha",
     "edit.tap_word": "Marcar palavra",
     "edit.offset": "Ajuste geral",
-    "edit.save": "Salvar",
     # Studio
     "edit.clear_words": "Remover tempos das palavras",
     "edit.clip": "Editar trecho salvo",
@@ -73,6 +88,37 @@ Sincronização
     "edit.text": "Editar texto",
     "edit.theme_edit": "Editar tema",
     "edit.word": "Mudar tempo da palavra",
+    "st.contact": "Contato para buscas",
+    "st.contact_hint": "Uma página ou e-mail seu",
+    "st.contact_note": "A busca de letras (lrclib.net) pede um jeito de falar com quem usa. Isto vai junto em cada busca. Se ficar vazio, nada é enviado.",
+    "err.no-contact": "O LRCLIB pede uma página ou e-mail para falar com quem busca, e nenhum foi definido.",
+    "hint.no-contact": "Defina nas configurações do Studio ou em LYRITTY_CONTACT. Ele vai ao lrclib.net em cada busca.",
+    "hint.no-terminal": "Rode direto numa janela de terminal. Para criar um arquivo de vídeo, use: lyritty render",
+    "hint.missing-file": "Por exemplo: lyritty film musica.mp3",
+    "st.contrast": "Contraste",
+    "st.contrast_auto": "Igual ao Windows",
+    "st.contrast_on": "Alto",
+    "st.contrast_off": "Normal",
+    "st.next_time": "Isso muda na próxima vez que o LyriTTY abrir.",
+    "st.count": "{n} linhas",
+    "st.count_untimed": "{n} linhas, {left} sem tempo",
+    "st.drop": "Solte para abrir",
+    "st.focus": "Só o vídeo e a fita",
+    "st.look_effects": "Efeitos",
+    "st.look_layout": "Posição",
+    "st.look_motion": "Movimento",
+    "st.look_palette": "Cores",
+    "st.look_type": "Texto",
+    "st.look_visualizer": "Barras de som",
+    "st.lyrics": "Letra",
+    "st.more_options": "Mais opções",
+    "st.sample_line": "Sua letra aqui",
+    "st.snap": "Encaixar em linhas, marcadores e cursor",
+    "st.state_saved": "Salvo",
+    "st.state_unsaved": "Alterações não salvas",
+    "st.zoom_fit": "Mostrar a fita inteira",
+    "st.zoom_in": "Aproximar a fita",
+    "st.zoom_out": "Afastar a fita",
     "st.about": "Sobre o LyriTTY",
     "st.about_text": "Tudo roda neste computador. O LyriTTY não envia nada para lugar nenhum, a não ser quando você usa a busca de letras.\n\nQt e PySide6 são usados sob a LGPL. O FFmpeg é um programa separado, que você instala.",
     "st.all_earlier": "Mostrar tudo 50 ms antes",
@@ -474,6 +520,15 @@ Sincronização
     "hint.audio-device": "Confira se há fone ou caixa de som conectado.",
     "hint.ffmpeg-missing": "Instale o FFmpeg e abra o LyriTTY de novo. No Windows: winget install Gyan.FFmpeg",
     "hint.lookup-offline": "O resto funciona sem internet; você pode importar um arquivo de letra.",
-    "hint.output-exists": "Escolha outro nome ou permita substituir.",
+    "hint.output-exists": "Escolha outro nome ou permita substituir (no terminal, --overwrite).",
+    "hint.media-different": "Localize o áudio certo, ou aceite este (no terminal, --accept-different) e confira o tempo.",
+    "hint.bundle-open": "lyritty project unbundle ARQUIVO PASTA",
+    "hint.audio-corrupt": "Ele pode estar danificado ou protegido. Tente exportar de novo em WAV ou MP3.",
+    "hint.no-clips": "Crie um: lyritty project clip ARQUIVO --start --end",
+    "hint.encoder-missing": "Instale um FFmpeg completo. No Windows: winget install Gyan.FFmpeg",
+    "hint.image-unreadable": "Use um arquivo PNG ou JPEG.",
+    "hint.gif-too-long": "Use MP4.",
+    "hint.write-failed": "Confira o espaço livre, as permissões e se outro programa está com o arquivo aberto.",
+    "hint.project-version": "Se ele veio de uma versão mais nova, atualize o LyriTTY. Se não, o arquivo pode estar danificado.",
     "hint.gif-too-big": "Use MP4 para vídeos maiores.",
 }

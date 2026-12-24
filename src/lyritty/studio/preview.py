@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QKeyEvent, QPainter, QPaintEvent, QResizeEvent
+from PySide6.QtGui import QColor, QKeyEvent, QPainter, QPaintEvent, QPen, QResizeEvent
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from lyritty.errors import LyrittyError
@@ -24,8 +24,8 @@ class FrameView(QWidget):
         self.doc = doc
         self.theme_id = ""
         self.size_hint = (1080, 1920)
-        self.margin = 12
-        self.surround = QColor(style.CANVAS)
+        self.margin = 18
+        self.surround = QColor(style.STAGE)
         self.guides = False
         self.problem = ""
         self._painter: FramePainter | None = None
@@ -137,6 +137,9 @@ class Preview(FrameView):
             self.rebuild()
 
     def paint_over(self, p: QPainter, rect: QRectF) -> None:
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor(style.LINE), 1))
+        p.drawRect(rect.adjusted(-0.5, -0.5, 0.5, 0.5))
         note = self.problem
         if not note and not self.doc.project.lyrics.cues:
             note = t("st.no_lyrics")
@@ -174,7 +177,7 @@ class FilmWindow(FrameView):
         start, end = doc.range_ms or (0, doc.player.duration_ms)
         self._start = start
         doc.player.pause()
-        doc.player.set_loop(*((start, end) if film.loop else (None, None)))
+        doc.player.set_loop(start, end, once=not film.loop)
 
     def begin(self) -> None:
         self.showFullScreen()
@@ -186,7 +189,7 @@ class FilmWindow(FrameView):
         return super().frame_rect()
 
     def take(self) -> None:
-        self.doc.player.pause()
+        self.doc.player.stop()  # pausing does nothing after the end, and seeking there would start the sound
         self.doc.player.seek(self._start)
         self._count = self.doc.project.film.countdown_s
         if self._count == 0:

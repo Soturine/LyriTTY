@@ -46,7 +46,8 @@ def licence(dist: metadata.Distribution) -> str:
 def write(folder: Path) -> list[Path]:
     dists = closure()
     parts = [
-        "LyriTTY uses the packages below. Each keeps its own licence, reproduced here as the package ships it.",
+        "LyriTTY itself is under the Apache License 2.0 (LICENSE.txt). It uses the packages below. "
+        "Each keeps its own licence, reproduced here as the package ships it.",
         "Qt and PySide6 are used unmodified under the LGPL-3.0; their libraries are separate files that you may "
         "replace. Qt source: https://download.qt.io/official_releases/qt/",
         "FFmpeg is not included. LyriTTY runs the copy installed on the computer.",

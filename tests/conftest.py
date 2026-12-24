@@ -38,6 +38,7 @@ def _private_dirs(tmp_path_factory, monkeypatch):
     root = tmp_path_factory.mktemp("user")
     monkeypatch.setenv("LYRITTY_CACHE_DIR", str(root / "cache"))
     monkeypatch.setenv("LYRITTY_CONFIG_DIR", str(root / "config"))
+    monkeypatch.delenv("LYRITTY_CONTACT", raising=False)  # with it, a search would really be sent
     monkeypatch.setenv("LYRITTY_LANG", "en")
 
 

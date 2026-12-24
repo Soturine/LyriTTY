@@ -5,9 +5,10 @@ from __future__ import annotations
 import threading
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
-from PySide6.QtCore import Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QCloseEvent, QDesktopServices
+from PySide6.QtCore import QRectF, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QCloseEvent, QColor, QDesktopServices, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -17,18 +18,21 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QProgressBar,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from lyritty.errors import Cancelled, LyrittyError
 from lyritty.i18n import explain, hint, t
+from lyritty.motion.evaluator import evaluate
 from lyritty.render.batch import safe_name
+from lyritty.render.painter import FramePainter
 from lyritty.render.pipeline import Job, Result, render
 from lyritty.render.spec import PROFILES, RATES, SUFFIX, RenderSpec, customize, profile
+from lyritty.studio import style
 from lyritty.studio.document import Document
-from lyritty.studio.widgets import TimeSpin, human_size, muted, primary
+from lyritty.studio.icons import icon
+from lyritty.studio.widgets import Button, TimeSpin, human_size, muted, primary
 from lyritty.workspace import background_path
 
 
@@ -55,6 +59,55 @@ class RenderThread(QThread):
             self.progress.emit(done, total, elapsed)
 
 
+class FramePicture(QWidget):
+    """One frame of the video being made: first the moment it starts from, then the one being written."""
+
+    def __init__(self, doc: Document) -> None:
+        super().__init__()
+        self.doc = doc
+        self._frame, self._at = (1080, 1920), 0
+        self._painter: FramePainter | None = None
+        self.setFixedWidth(250)
+        self.setMinimumHeight(420)
+        self.setAccessibleName(t("st.preview"))
+
+    def shape(self, width: int, height: int) -> None:
+        if (width, height) != self._frame:
+            self._frame, self._painter = (width, height), None
+            self.update()
+
+    def show_moment(self, t_ms: int) -> None:
+        self._at = t_ms
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        doc, project = self.doc, self.doc.project
+        p = QPainter(self)
+        scale = min(self.width() / self._frame[0], self.height() / self._frame[1])
+        rect = QRectF(0, 0, self._frame[0] * scale, self._frame[1] * scale)
+        rect.moveCenter(QRectF(self.rect()).center())
+        ratio = self.devicePixelRatioF()
+        w, h = round(rect.width() * ratio), round(rect.height() * ratio)
+        if self._painter is None or (self._painter.width, self._painter.height) != (w, h):
+            title = " - ".join(filter(None, (project.artist, project.title)))
+            extra: dict[str, Any] = {"title": title, "credit": project.render.credit}
+            try:
+                self._painter = FramePainter(
+                    project.theme(), w, h, reduced_motion=doc.settings.reduced_motion,
+                    background=background_path(doc.workspace), background_dim=project.render.background_dim, **extra
+                )  # fmt: skip
+            except LyrittyError:  # the export itself will say what is wrong with the picture
+                self._painter = FramePainter(project.theme(), w, h, **extra)
+        look = self._painter.theme
+        state = evaluate(doc.timeline, look.motion, self._at, reduced_motion=doc.settings.reduced_motion)
+        analysis = doc.workspace.analysis()
+        p.translate(rect.topLeft())
+        p.scale(1 / ratio, 1 / ratio)
+        self._painter.paint(p, state, analysis.bands_at(self._at, look.visualizer.bands) if analysis else None)
+        p.setPen(QPen(QColor(style.LINE), ratio))
+        p.drawRect(0, 0, w - 1, h - 1)
+
+
 class ExportDialog(QDialog):
     def __init__(self, doc: Document, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -62,12 +115,13 @@ class ExportDialog(QDialog):
         self.thread_: RenderThread | None = None
         self.result_: Result | None = None
         self.setWindowTitle(t("st.export"))
-        self.setMinimumWidth(480)
+        self.setMinimumWidth(760)
         start, end = doc.range_ms or (0, doc.workspace.duration_ms)
         self.start, self.end = TimeSpin(t("st.start")), TimeSpin(t("st.end"))
         self.start.setValue(start)
         self.end.setValue(end)
         self.length = muted("")
+        self.length.setWordWrap(False)
         self.profile = QComboBox()
         for p in PROFILES:
             self.profile.addItem(t(f"prof.{p.id}"), p.id)
@@ -85,52 +139,68 @@ class ExportDialog(QDialog):
         self.sound.setEnabled(doc.workspace.audio is not None)
         self.name = QLineEdit()
         self.name.setAccessibleName(t("st.file"))
-        self.b_browse = QPushButton(t("st.browse"))
+        self.b_browse = Button(t("st.browse"))
         self.overwrite = QCheckBox(t("st.overwrite"))
         self.message = muted("")
         self.bar = QProgressBar()
         self.bar.setVisible(False)
-        self.b_go, self.b_cancel = primary(t("st.export_go")), QPushButton(t("st.close"))
-        self.b_open, self.b_folder = QPushButton(t("st.open_result")), QPushButton(t("st.open_folder"))
+        self.b_go, self.b_cancel = primary(t("st.export_go")), Button(t("st.close"))
+        self.b_open, self.b_folder = Button(t("st.open_result")), Button(t("st.open_folder"))
         for b in (self.b_open, self.b_folder):
             b.setVisible(False)
 
-        form = QFormLayout()
+        self.picture = FramePicture(doc)
+        self.b_more = Button(t("st.more_options"))
+        self.b_more.setProperty("section", True)
+        self.b_more.setCheckable(True)
+        form = self.rows = QFormLayout()
         span = QHBoxLayout()
         span.addWidget(self.start)
         span.addWidget(self.end)
         span.addWidget(self.length, 1)
         form.addRow(t("st.excerpt"), span)
         form.addRow(t("st.profile"), self.profile)
-        form.addRow(t("st.size"), self.frame)
-        form.addRow(t("st.fps"), self.fps)
         form.addRow(t("st.format"), self.format)
-        form.addRow(t("st.quality"), self.quality)
-        fades = QHBoxLayout()
-        fades.addWidget(self.fade_in)
-        fades.addWidget(self.fade_out)
-        form.addRow(t("st.fades"), fades)
         form.addRow("", self.sound)
         where = QHBoxLayout()
         where.addWidget(self.name, 1)
         where.addWidget(self.b_browse)
         form.addRow(t("st.file"), where)
         form.addRow("", self.overwrite)
+        form.addRow(self.b_more)
+        first = form.rowCount()
+        form.addRow(t("st.size"), self.frame)
+        form.addRow(t("st.fps"), self.fps)
+        form.addRow(t("st.quality"), self.quality)
+        fades = QHBoxLayout()
+        fades.addWidget(self.fade_in)
+        fades.addWidget(self.fade_out)
+        form.addRow(t("st.fades"), fades)
+        self._extra = range(first, form.rowCount())
         self.form = QWidget()
         self.form.setLayout(form)
-        box = QVBoxLayout(self)
-        box.addWidget(self.form)
-        box.addWidget(muted(t("st.rights")))
-        box.addWidget(self.bar)
-        box.addWidget(self.message)
+        side = QVBoxLayout()
+        side.addWidget(self.form)
+        side.addStretch(1)
+        side.addWidget(muted(t("st.rights")))
+        side.addWidget(self.bar)
+        side.addWidget(self.message)
         row = QHBoxLayout()
         row.addWidget(self.b_folder)
         row.addWidget(self.b_open)
         row.addStretch(1)
         row.addWidget(self.b_cancel)
         row.addWidget(self.b_go)
-        box.addLayout(row)
+        side.addLayout(row)
+        box = QHBoxLayout(self)
+        box.setContentsMargins(16, 16, 16, 16)
+        box.setSpacing(20)
+        box.addWidget(self.picture)
+        box.addLayout(side, 1)
 
+        self.b_more.toggled.connect(self._show_more)
+        self.frame.textChanged.connect(self._show_shape)
+        self._show_more(False)
         self.profile.activated.connect(self._profile_chosen)
         self.format.activated.connect(self._fix_suffix)
         for s in (self.start, self.end):
@@ -142,6 +212,8 @@ class ExportDialog(QDialog):
         self.b_folder.clicked.connect(lambda: self._open(folder=True))
         self._profile_chosen()
         self._show_length()
+        now = doc.player.position_ms()
+        self.picture.show_moment(now if start <= now < end else start + min(2500, (end - start) // 2))
         folder = (
             Path(doc.settings.output_folder)
             if doc.settings.output_folder
@@ -172,6 +244,18 @@ class ExportDialog(QDialog):
             path = Path(text)
             stem = path.with_suffix("") if path.suffix.lower() in SUFFIX.values() else path
             self.name.setText(str(stem) + SUFFIX[self.format.currentData()])
+
+    def _show_more(self, on: bool) -> None:
+        self.b_more.setIcon(icon("chevron_down" if on else "chevron", style.MUTED))
+        for row in self._extra:
+            self.rows.setRowVisible(row, on)
+
+    def _show_shape(self) -> None:
+        try:
+            spec = self.spec()
+        except LyrittyError:
+            return  # still typing; begin() explains a size that stays wrong
+        self.picture.shape(spec.width, spec.height)
 
     def _show_length(self) -> None:
         self.length.setText(f"{max(0, self.end.value() - self.start.value()) / 1000:.2f} s")
@@ -236,6 +320,9 @@ class ExportDialog(QDialog):
         self.message.style().polish(self.message)
 
     def _progress(self, done: int, total: int, elapsed: float) -> None:
+        if self.thread_ is not None:
+            job = self.thread_.job
+            self.picture.show_moment(job.spec.time_of(min(done, total - 1), job.start_ms))
         self.bar.setRange(0, total)
         self.bar.setValue(done)
         left = elapsed / done * (total - done)
@@ -259,6 +346,8 @@ class ExportDialog(QDialog):
 
     def _fail(self, exc: LyrittyError) -> None:
         self._idle()
+        if exc.code in ("bad-size", "bad-fps", "gif-too-big"):
+            self.b_more.setChecked(True)  # the field to correct must be in sight
         if isinstance(exc, Cancelled):
             self._say(t("st.cancelled"))
         else:

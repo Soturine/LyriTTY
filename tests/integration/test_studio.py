@@ -13,19 +13,20 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QAccessible, QColor, QImage, QMouseEvent
+from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QAccessible, QColor, QDragEnterEvent, QDragLeaveEvent, QImage, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QMessageBox, QPushButton, QWidget
 
 from lyritty import i18n, settings
 from lyritty.audio.output import SilentOutput
 from lyritty.domain.theme import BUILTIN
+from lyritty.errors import OutputError
 from lyritty.motion.evaluator import evaluate
 from lyritty.render.painter import FramePainter
 from lyritty.storage import projects
 from lyritty.storage.themes import dump_theme
-from lyritty.studio import style
+from lyritty.studio import anim, style
 from lyritty.studio.dialogs import SearchDialog
 from lyritty.studio.document import untitled_path
 from lyritty.studio.export import ExportDialog
@@ -44,6 +45,12 @@ def until(condition, ms=8000):
     while not condition():
         assert time.monotonic() < ends, "timed out"
         QTest.qWait(10)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def real_look(_qt_application):
+    """The sizes that matter are those of the real stylesheet."""
+    style.apply(_qt_application, "off")
 
 
 @pytest.fixture
@@ -519,6 +526,39 @@ def test_save_reopen_and_dirty_mark(piece, tmp_path, monkeypatch):
     assert open_path(file).project.global_offset_ms == 50
 
 
+def test_save_as_elsewhere_still_finds_the_song_after_undo_and_reopen(window, song, tmp_path, monkeypatch):
+    """LY-AUD-001: relative names belong to the old project file, not to the new one."""
+    first, second = song.with_name("one.lyritty.json"), tmp_path / "outra pasta ção" / "two.lyritty.json"
+    second.parent.mkdir()
+    window.doc.open(open_path(song))
+    window.use_text("One\nTwo\n")
+    assert window._save_to(first)
+    assert window.doc.project.media.path == song.name
+    sha = window.doc.project.media.sha256
+    window.shift_all(50)
+    before = first.read_bytes()
+    monkeypatch.setattr("lyritty.storage.projects.write_atomic", _no_space)
+    assert not window._save_to(second)
+    assert window.doc.workspace.project_file == first  # a failed save moves nothing
+    assert window.doc.dirty
+    monkeypatch.undo()
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: None)
+    assert window._save_to(second)
+    assert not window.doc.dirty
+    assert first.read_bytes() == before
+    window.doc.history.undo()
+    window.doc.history.undo()
+    assert window._save_to(second)  # an old state must not bring the old name back
+    for file in (first, second):
+        ws = open_path(file)
+        assert ws.diagnostics == []
+        assert (ws.audio.duration_ms, ws.project.media.sha256) == (12_000, sha)
+
+
+def _no_space(path, data):
+    raise OutputError("write-failed", "Cannot write.")
+
+
 def test_failed_save_is_reported_and_stays_dirty(piece, tmp_path):
     piece.shift_all(50)
     blocked = tmp_path / "folder.lyritty.json"
@@ -769,9 +809,10 @@ def test_smallest_window_cuts_nothing_off(piece):
                 cut = [
                     b.text()
                     for b in w.findChildren(QPushButton)
-                    if b.isVisible() and b.width() < b.fontMetrics().horizontalAdvance(b.text())
+                    if b.isVisible() and (b.width(), b.height()) < (b.minimumSizeHint().width(), 0)
                 ]
                 assert cut == [], (lang, i)
+                assert (w.width(), w.height()) == (1000, 600), (lang, i)
                 page = w.tabs.widget(i)
                 assert page.widget().width() <= page.viewport().width() + 1, (lang, i)
         finally:
@@ -807,3 +848,213 @@ def test_app_starts_from_the_command_line(tmp_path):
     done = subprocess.run([sys.executable, "-c", code, str(DEMO)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     assert "Traceback" not in done.stderr
+
+
+# -- the look of the tool itself -------------------------------------------------------------------------------
+
+
+def ratio(a, b):
+    hi, lo = sorted((style.luminance(QColor(a)), style.luminance(QColor(b))), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+@pytest.mark.parametrize("tokens", [style.GRAPHITE, style.CONTRAST], ids=["normal", "high"])
+def test_colors_of_the_tool_are_readable(tokens):
+    strong = 7 if tokens is style.CONTRAST else 4.5
+    for surface in ("STAGE", "CANVAS", "PANEL", "RAISED"):
+        for ink in ("TEXT", "MUTED", "ACCENT", "WARN", "ERROR"):
+            assert ratio(tokens[ink], tokens[surface]) >= strong, (ink, surface)
+    assert ratio(tokens["ON_ACCENT"], tokens["ACCENT"]) >= strong
+    if tokens is style.CONTRAST:
+        assert ratio(tokens["LINE"], tokens["PANEL"]) >= 3
+
+
+def test_contrast_follows_the_setting(monkeypatch):
+    app = QApplication.instance()
+    monkeypatch.setattr(style, "system_contrast", lambda: True)
+    try:
+        for asked, expected in (
+            ("off", style.GRAPHITE),
+            ("on", style.CONTRAST),
+            ("auto", style.CONTRAST),
+        ):
+            style.apply(app, asked)
+            assert expected["ACCENT"] == style.ACCENT, asked
+            assert expected["ACCENT"] in app.styleSheet()
+    finally:
+        style.apply(app, "off")
+
+
+@pytest.fixture
+def motion(monkeypatch):
+    """Animations on, whatever this computer is set to."""
+    monkeypatch.setattr(anim, "_system_allows", lambda: True)
+    anim.set_enabled(True)
+    yield
+    anim.set_enabled(True)
+
+
+def veils(widget):
+    return [v for v in widget.findChildren(anim._Veil) if v.isVisible()]
+
+
+def test_state_changes_at_once_and_the_dissolve_cleans_up(piece, motion):
+    for _ in range(4):  # faster than the animation lasts
+        piece.a_focus.trigger()
+        assert piece.left.isVisible() is not piece.a_focus.isChecked()
+        assert piece.tabs.isVisible() is not piece.a_focus.isChecked()
+        assert len(veils(piece.pages)) == 1  # never a pile of old pictures
+    until(lambda: not piece.pages.findChildren(anim._Veil), 2000)
+
+
+def test_reduced_motion_removes_only_the_motion(piece, motion):
+    anim.set_enabled(False)
+    piece.a_focus.trigger()
+    assert not piece.left.isVisible()
+    assert not veils(piece.pages)
+    seen = []
+    anim.run(piece, seen.append, done=lambda: seen.append("done"))
+    assert seen == [1.0, "done"]
+
+
+def test_a_new_run_replaces_the_one_in_progress(piece, motion):
+    first, second, ended = [], [], []
+    anim.run(piece, first.append, ms=2000, done=lambda: ended.append("first"))
+    QTest.qWait(40)
+    anim.run(piece, second.append, ms=40, done=lambda: ended.append("second"))
+    count = len(first)
+    until(lambda: ended == ["second"], 2000)
+    assert len(first) == count
+    assert second[-1] == 1.0
+
+
+def test_gallery_shows_every_theme_and_chooses(piece):
+    piece.tabs.setCurrentIndex(1)
+    gallery = piece.look.gallery
+    assert [c.sample.theme for c in gallery.cards] == list(piece.doc.project.all_themes())
+    card = next(c for c in gallery.cards if c.sample.theme.id == "late-edition")
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    assert piece.doc.project.theme_id == "late-edition"
+    assert [c.sample.theme.id for c in gallery.cards if c.isChecked()] == ["late-edition"]
+    piece.a_undo.trigger()
+    assert [c.sample.theme.id for c in gallery.cards if c.isChecked()] == ["classic-terminal"]
+    other = gallery.cards[2]
+    until(other.isVisible)
+    other.setFocus()
+    QTest.keyClick(other, Key.Key_Space)
+    assert piece.doc.project.theme_id == other.sample.theme.id
+
+
+def test_gallery_uses_the_words_of_the_piece(piece):
+    piece.tabs.setCurrentIndex(1)
+    piece.doc.select([piece.doc.project.lyrics.cues[1].id])
+    words = {tuple(r.cue.text for r in c.sample.timeline.cues) for c in piece.look.gallery.cards}
+    assert words == {("Second line", "Third")}
+
+
+def test_stage_changes_the_shape_of_the_video(piece):
+    wide = next(b for b in piece.stage.shapes.buttons() if b.text() == "16:9")
+    QTest.mouseClick(wide, Qt.MouseButton.LeftButton)
+    assert piece.doc.project.render.profile == "landscape-1080"
+    rect = piece.preview.frame_rect()
+    assert rect.width() / rect.height() == pytest.approx(16 / 9, rel=0.01)
+    piece.a_undo.trigger()
+    assert not wide.isChecked()
+
+
+def test_snapping_is_a_choice_and_lands_exactly(piece):
+    tape = piece.tape
+    cue = piece.doc.project.lyrics.cues[2]
+    target = piece.doc.timeline.cues[0].end_ms  # where line 1 ends (line 2 starts here too)
+
+    def move_near():
+        at = box_of(piece, 2).center()
+        drag(tape, at, at + QPointF((target + 60 - cue.start_ms) * tape._scale, 0))
+        got = piece.doc.project.lyrics.get(cue.id).start_ms
+        piece.a_undo.trigger()
+        return got
+
+    assert not piece.a_snap.isChecked()
+    free = move_near()
+    assert free != target
+    assert abs(free - target) * tape._scale < 8
+    piece.a_snap.trigger()
+    assert piece.doc.settings.snap
+    assert move_near() == target
+    assert tape._snapped is None  # the guide goes away with the drag
+
+
+def test_top_bar_says_whether_the_work_is_safe(piece, tmp_path):
+    state = piece.top.piece
+    assert "Unsaved" not in state.accessibleName()
+    piece.doc.apply(replace(piece.doc.project, title="Other"), "x")
+    assert "Unsaved changes" in state.accessibleName()
+    piece.doc.save(tmp_path / "safe.lyritty.json")
+    assert state.accessibleName().endswith("Saved")
+
+
+def test_layout_is_remembered_and_damage_is_ignored(piece):
+    piece.resize(1000, 700)  # what fits the screen of the offscreen platform
+    piece.middle.setSizes([260, 340, 400])
+    piece.a_focus.setChecked(True)  # closing in the quick view must not lose the side panels
+    piece._keep_layout()
+    kept = piece.doc.settings
+    again = Window(kept)
+    again.show_editor(True)
+    again.show()
+    try:
+        QTest.qWait(20)
+        assert (again.width(), again.height()) == (1000, 700)
+        assert again.left.isVisible()
+        assert again.middle.sizes() == piece.middle.sizes()
+    finally:
+        again.close()
+    broken = Window(replace(kept, window="!!", dividers=("AAAA", "%")))
+    broken.close()
+
+
+def test_export_dialog_keeps_rare_options_out_of_the_way(piece, tmp_path):
+    piece.doc.set_range(4000, 6000)
+    d = ExportDialog(piece.doc, piece)
+    d.show()
+    try:
+        assert not d.quality.isVisible()
+        QTest.mouseClick(d.b_more, Qt.MouseButton.LeftButton)
+        assert d.quality.isVisible()
+        d.b_more.setChecked(False)
+        d.frame.setText("12x12")
+        d.name.setText(str(tmp_path / "x.mp4"))
+        d.begin()
+        assert d.message.text()
+        assert d.frame.isVisible()  # the field to correct came into sight
+        d.frame.setText("1920x1080")
+        d.picture.grab()
+        assert d.picture._painter.width > d.picture._painter.height
+    finally:
+        d.close()
+
+
+def test_dropping_hint_comes_and_goes(piece, song):
+    data = QMimeData()
+    data.setUrls([QUrl.fromLocalFile(str(song))])
+    args = (QPoint(5, 5), Qt.DropAction.CopyAction, data, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+    piece.dragEnterEvent(QDragEnterEvent(*args))
+    assert piece.drop_hint.isVisible()
+    piece.dragLeaveEvent(QDragLeaveEvent())
+    assert not piece.drop_hint.isVisible()
+
+
+def test_filming_without_repeat_stops_at_the_end_of_the_excerpt(piece):
+    piece.doc.apply(replace(piece.doc.project, film=replace(piece.doc.project.film, loop=False, countdown_s=0)), "x")
+    piece.doc.set_range(4000, 4600)
+    film = FilmWindow(piece.doc)
+    try:
+        film.show()
+        film.take()
+        until(lambda: piece.doc.player.state == "ended")
+        assert piece.doc.player.position_ms() == 4600
+        piece.doc.apply(replace(piece.doc.project, film=replace(piece.doc.project.film, countdown_s=3)), "x")
+        QTest.keyClick(film, Key.Key_R)
+        assert (piece.doc.player.state, piece.doc.player.position_ms()) == ("stopped", 4000)  # counting, in silence
+    finally:
+        film.close()

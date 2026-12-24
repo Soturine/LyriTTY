@@ -1,5 +1,16 @@
 EN: dict[str, str] = {
     # terminal player
+    "ask.hello": "A few questions, then the lyrics. Enter takes the suggestion, Ctrl+C gives up.",
+    "ask.file": "Song, lyrics or project (drag the file here): ",
+    "ask.lyrics": "No lyrics next to it. Lyrics file (drag it here, Enter to choose another song): ",
+    "ask.no_lyrics": "There are no lyrics to show yet.",
+    "ask.theme": "Theme number (Enter: the one marked): ",
+    "ask.first": "First line of the excerpt (Enter: from the start): ",
+    "ask.last": "Last line (Enter: to the end): ",
+    "ask.number": "Use a number from 1 to {n}, the first not after the last.",
+    "ask.again": "Next time, without questions:",
+    "ask.ready": "Enter to begin. Space pauses, r starts again, Esc leaves. ",
+    "tui.film_only": "Space pauses, r starts again, Esc leaves.",
     "tui.line": "line",
     "tui.silent": "SILENT PREVIEW",
     "tui.silent_fallback": "Continuing without sound.",
@@ -38,6 +49,9 @@ Excerpt and Film Mode
   a  b             set start and end, loop between them
   l                clear the loop
   f                Film Mode: only the lyrics, after a countdown
+  g                in Film Mode: large letters
+  i  p  c          in Film Mode: title, progress line, text shape
+  page up / down   previous / next line
   esc              leave Film Mode or sync
 
 Sync
@@ -54,7 +68,6 @@ Sync
     "edit.tap": "Tap line",
     "edit.tap_word": "Tap word",
     "edit.offset": "Global offset",
-    "edit.save": "Save",
     # Studio
     "edit.clear_words": "Remove word times",
     "edit.clip": "Edit clip",
@@ -73,6 +86,33 @@ Sync
     "edit.text": "Edit text",
     "edit.theme_edit": "Edit theme",
     "edit.word": "Change word time",
+    "st.contact": "Contact for searches",
+    "st.contact_hint": "A page or e-mail of yours",
+    "st.contact_note": "The lyrics search (lrclib.net) asks for a way to reach whoever uses it. This goes with each search. Leave it empty and nothing is ever sent.",
+    "st.contrast": "Contrast",
+    "st.contrast_auto": "Same as Windows",
+    "st.contrast_on": "High",
+    "st.contrast_off": "Normal",
+    "st.next_time": "This changes the next time LyriTTY opens.",
+    "st.count": "{n} lines",
+    "st.count_untimed": "{n} lines, {left} without time",
+    "st.drop": "Drop to open",
+    "st.focus": "Only video and tape",
+    "st.look_effects": "Effects",
+    "st.look_layout": "Position",
+    "st.look_motion": "Motion",
+    "st.look_palette": "Colors",
+    "st.look_type": "Text",
+    "st.look_visualizer": "Sound bars",
+    "st.lyrics": "Lyrics",
+    "st.more_options": "More options",
+    "st.sample_line": "Your lyrics here",
+    "st.snap": "Snap to lines, markers and playhead",
+    "st.state_saved": "Saved",
+    "st.state_unsaved": "Unsaved changes",
+    "st.zoom_fit": "Show the whole tape",
+    "st.zoom_in": "Zoom in on the tape",
+    "st.zoom_out": "Zoom out of the tape",
     "st.about": "About LyriTTY",
     "st.about_text": "Everything runs on this computer. LyriTTY sends nothing anywhere unless you use the lyrics search.\n\nQt and PySide6 are used under the LGPL. FFmpeg is a separate program that you install.",
     "st.all_earlier": "Show everything 50 ms earlier",

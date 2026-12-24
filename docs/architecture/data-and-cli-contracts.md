@@ -50,5 +50,5 @@ With `--json`, errors carry a stable `code`. Messages may be reworded or transla
 | `LYRITTY_FFMPEG` | folder with `ffmpeg` and `ffprobe` |
 | `LYRITTY_LANG` | `en` or `pt-BR` |
 | `LYRITTY_CONFIG_DIR`, `LYRITTY_CACHE_DIR` | where settings and cache go |
-| `LYRITTY_CONTACT` | page or e-mail added to lyrics searches, which LRCLIB asks for |
+| `LYRITTY_CONTACT` | page or e-mail sent with lyrics searches, which LRCLIB asks for; replaces the one in the settings. Without either, a search fails with `no-contact` and nothing is sent |
 | `NO_COLOR` | terminal without colours |

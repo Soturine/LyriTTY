@@ -332,6 +332,52 @@
       ]
     },
     {
+      "id": "FR-036",
+      "statement": "Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_terminal.py::test_every_way_out_gives_the_terminal_back",
+        "tests/integration/test_terminal.py::test_excerpt_from_a_path_with_spaces_and_accents",
+        "tests/integration/test_terminal.py::test_resizing_while_it_plays_redraws_cleanly"
+      ]
+    },
+    {
+      "id": "FR-037",
+      "statement": "Large letters in the terminal for filming",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_tui.py::test_large_letters_cover_english_and_portuguese",
+        "tests/integration/test_tui.py::test_text_that_does_not_fit_in_large_letters_stays_whole_in_small_ones"
+      ]
+    },
+    {
+      "id": "FR-038",
+      "statement": "A tutorial in the Studio that follows the first video",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_tutorial_follows_a_first_video_from_song_to_excerpt",
+        "tests/integration/test_studio.py::test_tutorial_skips_what_the_opened_files_already_have",
+        "tests/integration/test_studio.py::test_tutorial_can_be_read_without_a_piece_and_closed"
+      ]
+    },
+    {
+      "id": "FR-039",
+      "statement": "Theme gallery that shows each look with the words of the piece",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_gallery_shows_every_theme_and_chooses",
+        "tests/integration/test_studio.py::test_gallery_uses_the_words_of_the_piece"
+      ]
+    },
+    {
+      "id": "FR-040",
+      "statement": "Optional snapping on the tape",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_snapping_is_a_choice_and_lands_exactly"
+      ]
+    },
+    {
       "id": "NFR-001",
       "statement": "Offline local use; optional lookups do not block normal workflow",
       "source": "docs/product/requirements.md",
@@ -399,7 +445,7 @@
       "source": "docs/product/requirements.md",
       "verified_by": [
         "tests/system/test_render.py::test_manifest_describes_the_file_without_any_path",
-        "tests/integration/test_network.py::test_the_client_names_itself_and_adds_only_the_contact_the_user_set"
+        "tests/integration/test_network.py::test_nothing_is_sent_without_a_contact_and_only_that_contact_with_it"
       ]
     },
     {
@@ -461,6 +507,32 @@
     {
       "id": "NFR-016",
       "statement": "One local command runs every check and says what it did not run",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_verify.py::test_every_part_must_pass_and_later_stages_wait",
+        "tests/integration/test_verify.py::test_a_real_partial_run_says_it_is_partial"
+      ]
+    },
+    {
+      "id": "NFR-017",
+      "statement": "Interface motion explains a change, never delays the action, and disappears with reduced motion or the Windows setting",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_reduced_motion_removes_only_the_motion",
+        "tests/integration/test_studio.py::test_state_changes_at_once_and_the_dissolve_cleans_up"
+      ]
+    },
+    {
+      "id": "NFR-018",
+      "statement": "Nothing is cut off in the smallest window, in both languages; high contrast on request",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_contrast_follows_the_setting"
+      ]
+    },
+    {
+      "id": "NFR-019",
+      "statement": "Pictures in the documents come from the real program, with material that may be published",
       "source": "docs/product/requirements.md",
       "verified_by": []
     }

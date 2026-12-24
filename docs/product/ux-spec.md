@@ -1,7 +1,10 @@
 # UX, interaction and motion specification
 
 ## As built (2026-12-24)
-- **Studio:** the piece on top (lines, preview, panels) and the tape across the full width below, because timing is the work. The frame around it is neutral graphite; the only accent colour comes from the theme of the open piece and is lightened until it reads at 4.5:1.
+- **Studio:** the piece on top (lines, preview, panels) and the tape across the full width below, because timing is the work. The frame around it is graphite with one mint accent; the colours of the theme stay on the piece ([ADR-019](../architecture/decisions.md)).
+- **The gallery shows, it does not describe:** each theme plays with the words of the open piece.
+- **Motion** shows what changed and never delays it (ADR-020).
+- **Filming** has its own command and its own window: only the lyrics, one key for a new take, one to leave.
 - **One word per thing:** a *line* of lyrics, a *piece*, the *tape*, an *excerpt*, a *clip* (a saved excerpt).
 - **Typing always wins:** single-key shortcuts pause while a text field has the focus, and Space presses the focused button.
 - **Empty and failed states say what to do next.** Nothing is lost by closing: unsaved work is offered again.

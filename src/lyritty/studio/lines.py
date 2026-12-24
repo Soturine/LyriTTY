@@ -10,10 +10,11 @@ from PySide6.QtCore import (
     QItemSelectionModel,
     QModelIndex,
     QPersistentModelIndex,
+    QRect,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -21,8 +22,9 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHeaderView,
     QLineEdit,
-    QPushButton,
     QSpinBox,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableView,
     QTableWidget,
     QTableWidgetItem,
@@ -37,7 +39,7 @@ from lyritty.i18n import explain, t
 from lyritty.motion import graphemes
 from lyritty.studio import style
 from lyritty.studio.document import Document
-from lyritty.studio.widgets import TimeSpin, muted, parse_timecode, timecode
+from lyritty.studio.widgets import Button, TimeSpin, muted, parse_timecode, timecode
 
 Index = QModelIndex | QPersistentModelIndex
 ROOT = QModelIndex()
@@ -63,6 +65,9 @@ class LinesModel(QAbstractTableModel):
             old, self._cues = self._cues, cues
             rows = [i for i, (a, b) in enumerate(zip(old, cues, strict=True)) if a != b]
             self.dataChanged.emit(self.index(rows[0], 0), self.index(rows[-1], 1))
+
+    def is_heard(self, row: int) -> bool:
+        return self._cues[row].id in self._heard
 
     def set_heard(self, ids: set[str]) -> None:
         if ids != self._heard:
@@ -122,6 +127,17 @@ class LinesModel(QAbstractTableModel):
         return True
 
 
+class HeardBar(QStyledItemDelegate):
+    """Marks the line being heard with a bar in the color of the piece."""
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
+        super().paint(painter, option, index)
+        model = index.model()
+        if index.column() == 0 and isinstance(model, LinesModel) and model.is_heard(index.row()):
+            rect: QRect = option.rect
+            painter.fillRect(QRect(rect.left(), rect.top() + 3, 3, rect.height() - 6), QColor(model.accent))
+
+
 class LinesView(QTableView):
     #: One line was chosen here by the user (not by undo, tapping or the tape).
     picked = Signal(str)
@@ -139,8 +155,10 @@ class LinesView(QTableView):
         self.setTabKeyNavigation(False)
         self.setWordWrap(False)
         self.verticalHeader().hide()
-        self.verticalHeader().setDefaultSectionSize(28)
+        self.verticalHeader().setDefaultSectionSize(32)
+        self.setItemDelegate(HeardBar(self))
         header = self.horizontalHeader()
+        header.hide()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         header.setHighlightSections(False)
@@ -200,9 +218,9 @@ class LineInspector(QWidget):
         self.words.setAccessibleName(t("st.words"))
         self.words.setMinimumHeight(110)
         self.words_note = muted("")
-        self.b_split, self.b_merge = QPushButton(t("st.split")), QPushButton(t("st.merge"))
+        self.b_split, self.b_merge = Button(t("st.split")), Button(t("st.merge"))
         self.b_split.setToolTip(t("st.split_hint"))
-        self.b_estimate, self.b_clear = QPushButton(t("st.estimate")), QPushButton(t("st.clear_words"))
+        self.b_estimate, self.b_clear = Button(t("st.estimate")), Button(t("st.clear_words"))
         self.b_estimate.setToolTip(t("st.estimate_hint"))
 
         form = QFormLayout()

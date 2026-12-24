@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 from collections.abc import Callable
 from dataclasses import replace
@@ -9,14 +10,13 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QByteArray, QEvent, QObject, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QAction,
     QCloseEvent,
     QDragEnterEvent,
+    QDragLeaveEvent,
     QDropEvent,
-    QFont,
-    QFontDatabase,
     QKeyEvent,
     QKeySequence,
 )
@@ -31,17 +31,16 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMenu,
     QMessageBox,
     QPlainTextEdit,
-    QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSlider,
     QSplitter,
     QStackedWidget,
+    QStyle,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -60,87 +59,21 @@ from lyritty.render.pipeline import Job, still
 from lyritty.render.spec import profile
 from lyritty.storage import projects
 from lyritty.storage.files import write_atomic
-from lyritty.studio import style
+from lyritty.studio import anim, style
+from lyritty.studio.chrome import DEMO, Stage, StartPage, TopBar
 from lyritty.studio.clips import ClipsPanel
 from lyritty.studio.dialogs import PasteDialog, SearchDialog, SettingsDialog
 from lyritty.studio.document import Document, Task, untitled_path
 from lyritty.studio.export import ExportDialog
+from lyritty.studio.icons import icon
 from lyritty.studio.lines import LineInspector, LinesView
 from lyritty.studio.look import LookPanel
 from lyritty.studio.piece import PiecePanel
-from lyritty.studio.preview import FilmWindow, Preview
+from lyritty.studio.preview import FilmWindow
 from lyritty.studio.tape import Tape
 from lyritty.studio.tutorial import Tutorial
-from lyritty.studio.widgets import muted, primary, timecode
+from lyritty.studio.widgets import Button, heading, muted, primary, quiet, timecode
 from lyritty.workspace import Workspace, background_path, open_path
-
-DEMO = Path(__file__).parent.parent / "assets" / "signal.elrc"
-
-
-class StartPage(QWidget):
-    """Empty state. One sentence, the ways in, and what was open before."""
-
-    def __init__(self, window: Window) -> None:
-        super().__init__()
-        self.window_ = window
-        head = QLabel(t("st.start_title"))
-        font = QFont()
-        font.setFamilies(
-            ["Cascadia Mono", "Consolas", QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()]
-        )
-        font.setPixelSize(34)
-        head.setFont(font)
-        head.setStyleSheet("font-size: 34px;")
-        head.setWordWrap(True)
-        self.b_open, b_paste, b_demo, b_tutorial = (
-            primary(t("st.start_open")),
-            QPushButton(t("st.paste")),
-            QPushButton(t("st.demo")),
-            QPushButton(t("st.tutorial")),
-        )
-        self.b_open.clicked.connect(window.choose_file)
-        b_paste.clicked.connect(window.paste_lyrics)
-        b_demo.clicked.connect(lambda: window.open_file(DEMO))
-        b_tutorial.clicked.connect(lambda: window.tutorial.begin())
-        self.b_recover = QPushButton(t("st.recover_untitled"))
-        self.b_recover.clicked.connect(window.recover_untitled)
-        self.recent = QListWidget()
-        self.recent.setAccessibleName(t("st.recent"))
-        self.recent.itemActivated.connect(lambda i: window.open_file(Path(i.data(Qt.ItemDataRole.UserRole))))
-        self.recent.itemClicked.connect(lambda i: window.open_file(Path(i.data(Qt.ItemDataRole.UserRole))))
-        self.recent_label = muted(t("st.recent"))
-        row = QHBoxLayout()
-        for b in (self.b_open, b_paste, b_demo, b_tutorial, self.b_recover):
-            row.addWidget(b)
-        row.addStretch(1)
-        inner = QWidget()
-        inner.setMaximumWidth(720)
-        box = QVBoxLayout(inner)
-        box.addStretch(2)
-        box.addWidget(head)
-        box.addWidget(muted(t("st.start_body")))
-        box.addSpacing(16)
-        box.addLayout(row)
-        box.addSpacing(24)
-        box.addWidget(self.recent_label)
-        box.addWidget(self.recent)
-        box.addStretch(3)
-        outer = QHBoxLayout(self)
-        outer.addStretch(1)
-        outer.addWidget(inner, 6)
-        outer.addStretch(1)
-        self.refresh()
-
-    def refresh(self) -> None:
-        self.recent.clear()
-        for path in self.window_.doc.settings.recent:
-            item = QListWidgetItem(f"{Path(path).name}\n{Path(path).parent}")
-            item.setData(Qt.ItemDataRole.UserRole, path)
-            self.recent.addItem(item)
-        self.recent.setFixedHeight(min(5, max(1, self.recent.count())) * 40 + 8)
-        self.recent.setVisible(self.recent.count() > 0)
-        self.recent_label.setVisible(self.recent.count() > 0)
-        self.b_recover.setVisible(projects.recoverable(untitled_path()) is not None)
 
 
 class Window(QMainWindow):
@@ -153,11 +86,13 @@ class Window(QMainWindow):
         self.resize(1320, 860)
         self.setMinimumSize(1000, 600)
         self._accent = ""
+        anim.set_enabled(not settings.reduced_motion)
 
         self.lines, self.inspector = LinesView(self.doc), LineInspector(self.doc)
-        self.preview, self.tape = Preview(self.doc), Tape(self.doc)
+        self.tape = Tape(self.doc)
         self.look, self.clips, self.piece = LookPanel(self.doc), ClipsPanel(self.doc), PiecePanel(self.doc)
         self.tabs = QTabWidget()
+        pages: list[QScrollArea] = []
         for widget, name in (
             (self.inspector, "tab_line"),
             (self.look, "tab_look"),
@@ -177,32 +112,46 @@ class Window(QMainWindow):
                 combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
                 combo.setMinimumContentsLength(8)
             self.tabs.addTab(page, t(f"st.{name}"))
-        self.tabs.setMinimumWidth(330)
+            pages.append(page)
+        bar = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent)
+        self.tabs.setMinimumWidth(
+            max(340, *(w.minimumSizeHint().width() + bar + 2 for p in pages if (w := p.widget())))
+        )
+        self._tab = 0
+        self.tabs.currentChanged.connect(self._tab_changed)
         self.lines.setMinimumWidth(240)
 
+        self.top = TopBar()
+        self.setMenuWidget(self.top)
         self._build_actions()
+        self._fill_top()
+        self.stage = Stage(self.doc, [self._icon(self.a_guides, "guides"), self._icon(self.a_focus, "focus")])
+        self.preview = self.stage.preview
+        self.left = self._lines_side()
         self.middle = QSplitter()
-        for widget_, stretch in ((self._lines_side(), 5), (self.preview, 4), (self.tabs, 4)):
+        self.middle.setHandleWidth(1)
+        for widget_, stretch in ((self.left, 3), (self.stage, 5), (self.tabs, 3)):
             self.middle.addWidget(widget_)
             self.middle.setStretchFactor(self.middle.count() - 1, stretch)
             self.middle.setCollapsible(self.middle.count() - 1, False)
-        self.middle.setSizes([480, 420, 400])
+        self.middle.setSizes([330, 600, 360])
         lower = QWidget()
         low = QVBoxLayout(lower)
         low.setContentsMargins(0, 0, 0, 0)
-        low.setSpacing(6)
+        low.setSpacing(0)
         low.addLayout(self._transport())
         low.addWidget(self.tape, 1)
         self.vertical = QSplitter(Qt.Orientation.Vertical)
+        self.vertical.setHandleWidth(1)
         self.vertical.addWidget(self.middle)
         self.vertical.addWidget(lower)
         self.vertical.setStretchFactor(0, 3)
         self.vertical.setStretchFactor(1, 1)
         self.vertical.setChildrenCollapsible(False)
-        self.vertical.setSizes([600, 220])
+        self.vertical.setSizes([560, 230])
         editor = QWidget()
         box = QVBoxLayout(editor)
-        box.setContentsMargins(8, 6, 8, 4)
+        box.setContentsMargins(0, 0, 0, 0)
         box.addWidget(self.vertical)
         self.start = StartPage(self)
         self.pages = QStackedWidget()
@@ -216,6 +165,11 @@ class Window(QMainWindow):
         stack.addWidget(self.tutorial)
         stack.addWidget(self.pages, 1)
         self.setCentralWidget(central)
+        self.drop_hint = QLabel(t("st.drop"), self)
+        self.drop_hint.setObjectName("drop")
+        self.drop_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.drop_hint.hide()
+        self._restore_layout()
         self.statusBar().setSizeGripEnabled(False)
 
         self.doc.changed.connect(self._refresh)
@@ -262,7 +216,7 @@ class Window(QMainWindow):
 
     def _build_actions(self) -> None:
         self._needs_piece: list[QAction] = []
-        bar = self.menuBar()
+        bar = self.top.menu
         m = bar.addMenu(t("st.m_file"))
         self._act(m, "open", self.choose_file, "Ctrl+O", piece=False)
         self.m_recent = m.addMenu(t("st.recent"))
@@ -299,7 +253,7 @@ class Window(QMainWindow):
 
         m = bar.addMenu(t("st.m_play"))
         self.a_play = self._act(m, "play", self.doc.play_pause, "Space")
-        self._act(m, "to_start", self.to_start, "Home")
+        self.a_start = self._act(m, "to_start", self.to_start, "Home")
         self._act(m, "back", lambda: self.doc.player.seek_by(-100), ",")
         self._act(m, "forward", lambda: self.doc.player.seek_by(100), ".")
         m.addSeparator()
@@ -314,19 +268,36 @@ class Window(QMainWindow):
 
         m = bar.addMenu(t("st.m_view"))
         self.a_guides = self._act(m, "guides", self._set_guides, "G", check=True)
+        self.a_focus = self._act(m, "focus", self._set_focus, "F", check=True)
         self.a_film = self._act(m, "film", self.film_mode, "F11")
+        m.addSeparator()
+        self.a_snap = self._act(m, "snap", self._set_snap, "S", check=True)
+        self._zoom = [
+            self._act(m, "zoom_out", lambda: self.tape.zoom(1 / 1.4), "Ctrl+-"),
+            self._act(m, "zoom_fit", self.tape.fit, "Ctrl+0"),
+            self._act(m, "zoom_in", lambda: self.tape.zoom(1.4), ["Ctrl+=", "Ctrl++"]),
+        ]
         m = bar.addMenu(t("st.m_export"))
         self._act(m, "export_video", self.export_video, "Ctrl+E")
         self._act(m, "export_still", self.export_still)
         self._act(m, "export_clips", lambda: self.tabs.setCurrentIndex(2))
         m = bar.addMenu(t("st.m_help"))
-        self._act(m, "tutorial", self.tutorial_from_menu, piece=False)
+        self._act(m, "tutorial", self.start_tutorial, piece=False)
         self._act(m, "keys", self.show_keys, "F1", piece=False)
         self._act(m, "about", self.about, piece=False)
 
-    def _button(self, action: QAction, text: str = "") -> QPushButton:
+    def _button(self, action: QAction, text: str = "") -> Button:
         """A button that is its action: same state, same check mark, tooltip with the shortcut."""
-        b = QPushButton(text or action.text())
+        b = Button(text or action.text())
+        self._follow(b, action)
+        return b
+
+    def _icon(self, action: QAction, name: str) -> Button:
+        b = quiet(name, action.text())
+        self._follow(b, action)
+        return b
+
+    def _follow(self, b: Button, action: QAction) -> None:
         b.setCheckable(action.isCheckable())
         b.clicked.connect(action.trigger)
 
@@ -338,32 +309,62 @@ class Window(QMainWindow):
 
         action.changed.connect(sync)
         sync()
-        return b
+
+    def _fill_top(self) -> None:
+        film = self._button(self.a_film, t("st.film_button"))
+        film.setIcon(icon("film"))
+        self.b_export = primary(t("st.export"))
+        self.b_export.setIcon(icon("export", style.ON_ACCENT))
+        self.b_export.setToolTip(f"{t('st.export_video')} (Ctrl+E)")
+        self.b_export.clicked.connect(self.export_video)
+        self._top_buttons = (self._icon(self.a_undo, "undo"), self._icon(self.a_redo, "redo"), film, self.b_export)
+        for b in self._top_buttons:
+            b.setIconSize(QSize(18, 18))
+            self.top.row.addWidget(b)
 
     def _lines_side(self) -> QWidget:
         side = QWidget()
+        side.setObjectName("lines")
+        side.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         box = QVBoxLayout(side)
         box.setContentsMargins(0, 0, 0, 0)
-        row = QHBoxLayout()
-        row.addWidget(self._button(self.a_sync))
-        self.b_tap, self.b_word = self._button(self.a_tap), self._button(self.a_tap_word)
-        row.addWidget(self.b_tap)
-        row.addWidget(self.b_word)
-        row.addStretch(1)
+        box.setSpacing(0)
+        head = QHBoxLayout()
+        head.setContentsMargins(12, 8, 8, 6)
+        head.setSpacing(10)
+        head.addWidget(heading(t("st.lyrics")))
+        self.count = muted("")
+        self.count.setWordWrap(False)
+        self.count.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        head.addWidget(self.count, 1)
+        head.addWidget(self._button(self.a_sync))
+        self.sync_bar = QWidget()
+        tap = QVBoxLayout(self.sync_bar)
+        tap.setContentsMargins(12, 0, 8, 8)
         self.sync_hint = muted(t("st.sync_hint"))
-        box.addLayout(row)
-        box.addWidget(self.sync_hint)
+        row = QHBoxLayout()
+        self.b_tap, self.b_word = self._button(self.a_tap), self._button(self.a_tap_word)
+        row.addWidget(self.b_tap, 1)
+        row.addWidget(self.b_word, 1)
+        tap.addWidget(self.sync_hint)
+        tap.addLayout(row)
+        box.addLayout(head)
+        box.addWidget(self.sync_bar)
         box.addWidget(self.lines, 1)
         return side
 
     def _transport(self) -> QHBoxLayout:
         row = QHBoxLayout()
+        row.setContentsMargins(10, 6, 10, 6)
+        row.setSpacing(6)
         self.b_play = self._button(self.a_play)
-        self.b_play.setMinimumWidth(88)
+        self.b_play.setMinimumWidth(96)
+        self.b_play.setIconSize(QSize(18, 18))
+        self._playing: bool | None = None
         self.time = QLabel("0:00.000")
-        self.time.setStyleSheet("font-size: 20px;")
+        self.time.setStyleSheet("font-size: 15pt;")
         self.time.setFont(style.mono(15))
-        self.time.setMinimumWidth(120)
+        self.time.setMinimumWidth(118)
         self.total = muted("")
         self.total.setWordWrap(False)
         self.speed = QComboBox()
@@ -376,35 +377,66 @@ class Window(QMainWindow):
         self.volume = QSlider(Qt.Orientation.Horizontal)
         self.volume.setRange(0, 100)
         self.volume.setValue(100)
-        self.volume.setFixedWidth(80)
+        self.volume.setFixedWidth(72)
         self.volume.setAccessibleName(t("st.volume"))
         self.volume.setToolTip(t("st.volume"))
         self.volume.valueChanged.connect(lambda v: self.doc.player.set_volume(v / 100))
+        loud = QLabel()
+        loud.setPixmap(icon("volume", style.MUTED).pixmap(QSize(18, 18)))
         self.range_label = muted("")
         self.range_label.setWordWrap(False)
-        self.b_export = primary(t("st.export"))
-        self.b_export.clicked.connect(self.export_video)
+        row.addWidget(self._icon(self.a_start, "to_start"))
         row.addWidget(self.b_play)
+        row.addSpacing(4)
         row.addWidget(self.time)
         row.addWidget(self.total)
-        row.addSpacing(12)
-        for a in (self.a_in, self.a_out, self.a_loop):
+        row.addSpacing(10)
+        for a in (self.a_in, self.a_out):
             row.addWidget(self._button(a))
+        row.addWidget(self._icon(self.a_loop, "loop"))
         row.addWidget(self.range_label)
         row.addStretch(1)
         row.addWidget(self.speed)
+        row.addWidget(loud)
         row.addWidget(self.volume)
-        row.addSpacing(12)
-        row.addWidget(self._button(self.a_film, t("st.film_button")))
-        row.addWidget(self.b_export)
+        row.addSpacing(8)
+        row.addWidget(self._icon(self.a_snap, "snap"))
+        for a, name in zip(self._zoom, ("zoom_out", "fit", "zoom_in"), strict=True):
+            row.addWidget(self._icon(a, name))
         return row
+
+    def _restore_layout(self) -> None:
+        """Window place and dividers from last time. Qt ignores values that no longer fit the screen."""
+        s = self.doc.settings
+        for target, saved in zip((self.middle, self.vertical), s.dividers, strict=False):
+            with contextlib.suppress(ValueError):
+                target.restoreState(QByteArray(base64.b64decode(saved, validate=True)))
+                target.setHandleWidth(1)
+        with contextlib.suppress(ValueError):
+            if s.window:
+                self.restoreGeometry(QByteArray(base64.b64decode(s.window, validate=True)))
+        self.a_snap.setChecked(s.snap)
+
+    def _keep_layout(self) -> None:
+        def text(data: QByteArray) -> str:
+            return base64.b64encode(bytes(data.data())).decode()
+
+        self.a_focus.setChecked(False)  # hidden panels are a view of the moment, not a layout
+        self.doc.settings = replace(
+            self.doc.settings,
+            window=text(self.saveGeometry()),
+            dividers=(text(self.middle.saveState()), text(self.vertical.saveState())),
+        )
 
     # -- state to view ---------------------------------------------------------------------------------------
 
     def show_editor(self, on: bool) -> None:
-        self.pages.setCurrentIndex(1 if on else 0)
+        if self.pages.currentIndex() != int(on):
+            anim.crossfade(self.pages, lambda: self.pages.setCurrentIndex(int(on)))
         for a in self._needs_piece:
             a.setEnabled(on)
+        for b in self._top_buttons:
+            b.setVisible(on)
         if on:
             self._refresh()
             self._sync_changed(self.a_sync.isChecked())
@@ -421,6 +453,12 @@ class Window(QMainWindow):
         name = self.doc.workspace.project_file.name if self.doc.workspace.project_file else self.doc.workspace.title
         self.setWindowTitle(f"{name}[*] - LyriTTY" if self.editing else "LyriTTY Studio")
         self.setWindowModified(self.editing and self.doc.dirty)
+        on_disk = self.doc.workspace.project_file is not None
+        self.top.piece.show_piece(name if self.editing else "", unsaved=self.doc.dirty, on_disk=on_disk)
+        cues = p.lyrics.cues
+        untimed = sum(not c.is_timed for c in cues)
+        self.count.setText(t("st.count_untimed", n=len(cues), left=untimed) if untimed else t("st.count", n=len(cues)))
+        self.count.setToolTip(self.count.text())
         self.a_undo.setEnabled(self.editing and h.undo_label is not None)
         self.a_redo.setEnabled(self.editing and h.redo_label is not None)
         self.a_undo.setText(f"{t('st.undo')}: {h.undo_label}" if h.undo_label else t("st.undo"))
@@ -428,7 +466,8 @@ class Window(QMainWindow):
         accent = style.readable_accent(p.theme().palette.accent)
         if accent != self._accent:
             self._accent = self.lines.lines.accent = self.tape.accent = accent
-            self.setStyleSheet(style.sheet(accent))
+            self.lines.viewport().update()
+            self.tape.update()
         self.total.setText(f"/ {timecode(self.doc.player.duration_ms).split('.')[0]}")
 
     def _refresh_range(self) -> None:
@@ -454,7 +493,10 @@ class Window(QMainWindow):
         now = self.doc.player.position_ms()
         self.time.setText(timecode(now))
         playing = self.doc.player.state == "playing"
-        self.b_play.setText(t("st.pause") if playing else t("st.play"))
+        if playing != self._playing:
+            self._playing = playing
+            self.b_play.setText(t("st.pause") if playing else t("st.play"))
+            self.b_play.setIcon(icon("pause" if playing else "play"))
         heard = {r.cue.id for r in self.doc.timeline.active_at(now)}
         self.lines.lines.set_heard(heard)
 
@@ -559,8 +601,15 @@ class Window(QMainWindow):
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls() and any(u.isLocalFile() for u in event.mimeData().urls()):
             event.acceptProposedAction()
+            self.drop_hint.setGeometry(self.rect().adjusted(24, 24, -24, -24))
+            self.drop_hint.show()
+            self.drop_hint.raise_()
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        self.drop_hint.hide()
 
     def dropEvent(self, event: QDropEvent) -> None:
+        self.drop_hint.hide()
         paths = [Path(u.toLocalFile()) for u in event.mimeData().urls() if u.isLocalFile()]
         event.acceptProposedAction()
         self.drop(paths)
@@ -825,8 +874,7 @@ class Window(QMainWindow):
     def _sync_changed(self, on: bool) -> None:
         for a in (self.a_tap, self.a_tap_word):
             a.setEnabled(on and self.editing)
-        for w in (self.b_tap, self.b_word, self.sync_hint):
-            w.setVisible(on)
+        self.sync_bar.setVisible(on)
         if on and self.editing and not self.doc.selection:
             cues = self.doc.project.lyrics.cues
             first = next((c for c in cues if not c.is_timed), cues[0] if cues else None)
@@ -878,6 +926,25 @@ class Window(QMainWindow):
         self.preview.guides = on
         self.preview.update()
 
+    def _set_focus(self, on: bool) -> None:
+        """Only the video and the tape."""
+
+        def change() -> None:
+            self.left.setVisible(not on)
+            self.tabs.setVisible(not on)
+
+        anim.crossfade(self.pages, change)
+
+    def _set_snap(self, on: bool) -> None:
+        self.tape.snap = on
+        self.doc.settings = replace(self.doc.settings, snap=on)
+
+    def _tab_changed(self, index: int) -> None:
+        before, self._tab = self.tabs.widget(self._tab), index
+        page = self.tabs.widget(index)
+        if before is not None and page is not None and before is not page:
+            anim.dissolve_from(page, before)
+
     def film_mode(self) -> None:
         self.film = FilmWindow(self.doc)
         self.film.destroyed.connect(self._film_closed)
@@ -923,16 +990,17 @@ class Window(QMainWindow):
         dialog = SettingsDialog(self.doc.settings, self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        language = self.doc.settings.language
+        language, contrast = self.doc.settings.language, self.doc.settings.contrast
         self.doc.settings = dialog.settings()
         self.doc.player.latency_ms = self.doc.settings.latency_ms
         prefs.save(self.doc.settings)
+        anim.set_enabled(not self.doc.settings.reduced_motion)
         self.preview.rebuild()
-        if self.doc.settings.language != language:
-            self.say(t("st.language_hint"), 8000)
+        if (self.doc.settings.language, self.doc.settings.contrast) != (language, contrast):
+            self.say(t("st.next_time"), 8000)
 
-    def tutorial_from_menu(self) -> None:
-        self.tutorial.begin()
+    def start_tutorial(self) -> None:
+        anim.crossfade(self.pages, self.tutorial.begin)
 
     def show_keys(self) -> None:
         rows = [
@@ -967,6 +1035,7 @@ class Window(QMainWindow):
             self._task.wait(10_000)
         if self.editing:
             self.doc.discard_autosave()
+        self._keep_layout()
         prefs.save(self.doc.settings)
         with contextlib.suppress(LyrittyError):
             self.doc.close()

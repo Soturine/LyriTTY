@@ -20,12 +20,14 @@ from email.message import Message
 from typing import Any
 
 from lyritty import __version__
+from lyritty.domain.codec import plain
 from lyritty.errors import DependencyError, InputError
+from lyritty.settings import load
 from lyritty.storage.files import cache_dir, write_atomic
 
 URL = "https://lrclib.net/api/search"
-#: LRCLIB asks clients for a name, a version and a page or e-mail. The page is a publishing decision that has not been
-#: made (the repository is private), so until then only LYRITTY_CONTACT, set by the user, can fill it in.
+#: LRCLIB asks clients for a name, a version and a page or e-mail. LyriTTY has no public page to give, and will not
+#: make one up, so the person who searches says how to be reached. Without that, nothing is sent.
 AGENT = f"LyriTTY/{__version__}"
 TIMEOUT_S = 10
 MAX_BYTES = 5 * 1024 * 1024
@@ -69,9 +71,21 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def contact() -> str:
+    """From LYRITTY_CONTACT or the settings. Only characters that are safe in a header."""
+    text = (os.environ.get("LYRITTY_CONTACT") or load().contact).strip()
+    return text if text.isascii() and text.isprintable() else ""
+
+
 def _http_get(url: str) -> tuple[int, Message, bytes]:
-    contact = os.environ.get("LYRITTY_CONTACT", "").strip()
-    agent = f"{AGENT} ({contact})" if contact.isascii() and contact.isprintable() and contact else AGENT
+    who = contact()
+    if not who:
+        raise InputError(
+            "no-contact",
+            "LRCLIB asks for a page or e-mail to reach whoever searches, and none is set.",
+            "Set one in the Studio's settings or in LYRITTY_CONTACT. It is sent to lrclib.net with each search.",
+        )
+    agent = f"{AGENT} ({who})"
     request = urllib.request.Request(url, headers={"User-Agent": agent, "Accept": "application/json"})  # noqa: S310
     opener = urllib.request.build_opener(_NoRedirect)
     try:
@@ -141,8 +155,8 @@ def _retry_after(headers: Message) -> float:
 def _match(row: Any, wanted_ms: int | None) -> Match | None:
     if not isinstance(row, dict):
         return None
-    synced, plain = row.get("syncedLyrics"), row.get("plainLyrics")
-    text = synced if isinstance(synced, str) and synced.strip() else plain
+    synced, untimed = row.get("syncedLyrics"), row.get("plainLyrics")
+    text = synced if isinstance(synced, str) and synced.strip() else untimed
     if not isinstance(text, str) or not text.strip():
         return None
     seconds = row.get("duration")
@@ -158,7 +172,7 @@ def _match(row: Any, wanted_ms: int | None) -> Match | None:
         name("albumName"),
         ms,
         text is synced,
-        text,
+        plain(text),
         ms - wanted_ms if wanted_ms is not None and ms else None,
     )
 

@@ -77,7 +77,7 @@
     }
   },
   "task": {
-    "objective": "Assess the implemented release candidate 0.5.0 without claiming more than the recorded runs show",
+    "objective": "Assess the implemented release candidate 0.6.0 without claiming more than the recorded runs show",
     "intent": "audit",
     "risk_flags": [],
     "acceptance_criteria": [

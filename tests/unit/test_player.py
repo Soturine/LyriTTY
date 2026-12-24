@@ -107,6 +107,114 @@ def test_pause_holds_and_resume_continues_without_losing_or_repeating_audio():
     assert np.count_nonzero(steps != 1) <= RATE // 200 + 1  # only the resume ramp differs
 
 
+def heard_ms(d):
+    """What the ear got, from the device's own log: the source position of the sample sounding now."""
+    index = (d.now - d.at[0]) * RATE
+    blocks = np.concatenate([decode(b) for b in d.heard])
+    return blocks[min(len(blocks) - 1, int(index))] * 1000 / RATE if index >= 0 else 0.0
+
+
+@pytest.mark.parametrize("block", [128, 480, 4800])
+@pytest.mark.parametrize("latency", [0, 20, 100, 200, 500])
+def test_pause_never_jumps_and_rests_where_the_sound_stops(latency, block):
+    p, d = make(block=block, latency_s=latency / 1000)
+    p.play()
+    d.run(2000)
+    seen = [p.position_ms()]
+    assert seen[0] == pytest.approx(heard_ms(d), abs=1)
+    p.pause()
+    seen.append(p.position_ms())
+    assert seen[1] == seen[0]  # the moment of the pause itself changes nothing
+    handed_out = sum(len(b) for b in d.heard) * 1000 / RATE
+    for _ in range(80):
+        d.run(10)
+        seen.append(p.position_ms())
+        if seen[-1] < handed_out - 1:
+            assert seen[-1] == pytest.approx(heard_ms(d), abs=1)  # what the device still holds is still heard
+    steps = np.diff(seen)
+    assert steps.min() >= 0
+    assert steps.max() <= 11
+    assert seen[-1] == pytest.approx(handed_out, abs=1)
+    p.play()
+    d.run(latency + 1000)
+    assert p.position_ms() == pytest.approx(heard_ms(d), abs=1)
+
+
+@pytest.mark.parametrize("gap", [0, 5, 60, 150, 199, 400])
+def test_resuming_while_the_device_still_plays_loses_and_repeats_nothing(gap):
+    p, d = make(latency_s=0.2)
+    p.play()
+    d.run(1000)
+    seen = []
+    for _ in range(4):
+        p.pause()
+        for ms in (gap, 300):
+            d.run(ms)
+            seen.append(p.position_ms())
+            p.play()
+            assert p.position_ms() == seen[-1]  # pressing play changes nothing by itself either
+    d.run(600)
+    seen.append(p.position_ms())
+    assert np.diff(seen).min() >= 0
+    ends = [decode(b)[-1] for b in d.heard if b.any()]  # past the 5 ms fade, every sample names itself
+    assert set(np.diff(ends)) == {d.block}
+
+
+def test_pause_then_seek_loop_speed_and_calibration():
+    p, d = make(latency_s=0.2)
+    p.play()
+    d.run(1000)
+    p.pause()
+    d.run(50)
+    p.seek(5000)
+    assert p.position_ms() == 5000  # a seek drops what was still queued
+    d.run(500)
+    assert p.position_ms() == 5000
+    p.set_loop(5000, 5400)
+    p.play()
+    for _ in range(300):
+        d.run(7)
+        assert 5000 <= p.position_ms() <= 5400
+    p.pause()
+    d.run(400)
+    assert 5000 <= p.position_ms() <= 5400
+    p.set_loop(None)
+    p.seek(1000)
+    p.set_speed(0.5)
+    p.latency_ms = 300
+    p.play()
+    d.run(2000)
+    at = p.position_ms()
+    assert at == pytest.approx(1000 + (2000 - 200 - 300) / 2, abs=6)
+    p.pause()
+    assert p.position_ms() == at
+    d.run(1000)
+    assert p.position_ms() == pytest.approx(at + 500 / 2, abs=6)
+
+
+def test_calibration_larger_than_the_old_memory_still_reads_the_right_block():
+    p, d = make(block=128, latency_s=0.2)  # 1.2 s of 2.7 ms blocks between the newest and the one being heard
+    p.latency_ms = 1000
+    p.play()
+    d.run(4000)
+    assert p.position_ms() == pytest.approx(4000 - 200 - 1000, abs=1)
+    d.run(5000)
+    assert len(p._segments) < 3000  # forgotten in time
+
+
+def test_pausing_during_the_last_sounds_and_resuming_finishes_instead_of_restarting():
+    p, d = make(1.0, latency_s=0.2)
+    p.play()
+    d.run(1050)
+    p.pause()
+    d.run(50)
+    at = p.position_ms()
+    p.play()
+    assert p.position_ms() >= at
+    d.run(150)
+    assert (p.state, p.position_ms()) == ("ended", 1000)
+
+
 def test_seek_is_immediate_and_stale_blocks_never_win():
     p, d = make()
     p.play()
@@ -302,3 +410,20 @@ def test_a_device_plugged_in_later_is_found_on_the_second_look(monkeypatch):
     with pytest.raises(DependencyError) as err:
         SoundDeviceOutput().start(lambda n, at: None)
     assert err.value.code == "audio-device"
+
+
+def test_single_pass_ends_where_the_excerpt_ends_and_starts_again_from_its_start():
+    device = ManualDevice()
+    player = Player(np.zeros((10 * RATE, 2), np.int16), device, device.clock)
+    player.set_loop(2000, 3000, once=True)
+    player.seek(2000)
+    player.play()
+    device.run(1500)
+    assert (player.state, player.position_ms()) == ("ended", 3000)
+    player.play()
+    device.run(500)
+    assert player.state == "playing"
+    assert 2400 <= player.position_ms() <= 2500
+    player.set_loop(2000, 3000)  # repeating again
+    device.run(1500)
+    assert player.state == "playing"
