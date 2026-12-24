@@ -129,7 +129,7 @@ def test_doctor_notices_a_library_that_is_installed_but_does_not_load(monkeypatc
 
 
 def test_listings_doctor_and_cache(capsys):
-    assert len(run_json(capsys, "themes")[1]["themes"]) == 8
+    assert len(run_json(capsys, "themes")[1]["themes"]) == 10
     assert run_json(capsys, "profiles")[1]["profiles"][0]["id"] == "vertical-1080"
     code, report = run_json(capsys, "doctor")
     assert code == 0

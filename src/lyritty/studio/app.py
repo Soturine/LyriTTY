@@ -28,8 +28,7 @@ def run(path: Path | None = None) -> int:
     QLocale.setDefault(QLocale("pt_BR" if i18n.language() == "pt-BR" else "en_US"))
     app.setApplicationName("LyriTTY")
     app.setWindowIcon(QIcon(str(Path(__file__).parent.parent / "assets" / "icon.png")))
-    app.setStyle("Fusion")
-    app.setPalette(style.palette())
+    style.apply(app, prefs.contrast)
     window = Window(prefs)
     window.show()
     if path is not None:

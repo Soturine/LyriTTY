@@ -174,6 +174,24 @@ BUILTIN: tuple[Theme, ...] = (
         effects=Effects(glow=0.35, scanlines=0.15, vignette=0.3),
         visualizer=Visualizer(kind="bars"),
     ),
+    Theme(
+        id="code-desk",
+        name="Code Desk",
+        palette=Palette("#1C2130", "#1C2130", "#D8DEEC", "#7C88A5", "#8FB8FF", "#FFC777", "#46506B"),
+        type=Typography(size=8.2, line_height=1.45),
+        layout=Layout(align="left", chrome="window"),
+        motion=Motion(ms_per_char=34, cursor="bar", highlight="word", lines_before=2, lines_after=1),
+    ),
+    Theme(
+        id="late-edition",
+        name="Late Edition",
+        palette=Palette("#173A34", "#0C211E", "#F5ECDB", "#8FAAA1", "#FFB07C", "#FFB07C", "#3D635B"),
+        type=Typography(
+            families=("Georgia", "Noto Serif", "DejaVu Serif", "Times New Roman"), size=11.5, line_height=1.2
+        ),
+        layout=Layout(align="left", vertical="bottom", margin=9),
+        motion=Motion(reveal="word", highlight="none", cursor="none", exit_ms=160),
+    ),
 )
 
 

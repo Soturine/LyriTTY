@@ -10,11 +10,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPaintEvent
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
 from lyritty.i18n import t
-from lyritty.studio.widgets import muted
+from lyritty.studio import anim, style
+from lyritty.studio.widgets import Button, muted
 
 if TYPE_CHECKING:
     from lyritty.studio.window import Window
@@ -37,6 +39,7 @@ class Tutorial(QFrame):
         self.exported = False
         self.at = 0
         self._was_done = False
+        self._line = 0.0
         has_lines = lambda: w.editing and bool(w.doc.project.lyrics.cues)  # noqa: E731
         self.steps = (
             Step("song", lambda: w.editing and w.doc.workspace.audio is not None, "tut.song_do", self._song),
@@ -55,8 +58,8 @@ class Tutorial(QFrame):
         self.title.setStyleSheet("font-size: 12pt; font-weight: 600;")
         self.body = QLabel()
         self.body.setWordWrap(True)
-        self.b_do, self.b_back = QPushButton(), QPushButton(t("tut.back"))
-        self.b_next, self.b_close = QPushButton(), QPushButton(t("tut.close"))
+        self.b_do, self.b_back = Button(), Button(t("tut.back"))
+        self.b_next, self.b_close = Button(), Button(t("tut.close"))
         head = QHBoxLayout()
         head.setSpacing(12)
         head.addWidget(self.title)
@@ -75,7 +78,7 @@ class Tutorial(QFrame):
             (self.b_do, self._do),
             (self.b_back, lambda: self.go(self.at - 1)),
             (self.b_next, self._next),
-            (self.b_close, self.hide),
+            (self.b_close, self._leave),
         ):
             # Reachable with Tab, but a click leaves Space and Enter to playing and tapping.
             b.setFocusPolicy(Qt.FocusPolicy.TabFocus)
@@ -93,6 +96,7 @@ class Tutorial(QFrame):
 
     def go(self, at: int) -> None:
         self.at = max(0, min(at, len(self.steps) - 1))
+        anim.run(self, self._advance, start=self._line, end=(self.at + 1) / len(self.steps))
         self._was_done = self._done(self.at)
         self._show()
 
@@ -109,6 +113,14 @@ class Tutorial(QFrame):
             return
         self._was_done = done
         self._show()
+
+    def _advance(self, value: float) -> None:
+        self._line = value
+        self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        QPainter(self).fillRect(QRectF(0, self.height() - 2, self.width() * self._line, 2), QColor(style.ACCENT))
 
     def _show(self) -> None:
         step, done, last = self.steps[self.at], self._done(self.at), self.at == len(self.steps) - 1
@@ -137,9 +149,12 @@ class Tutorial(QFrame):
 
     def _next(self) -> None:
         if self.at == len(self.steps) - 1:
-            self.hide()
+            self._leave()
         else:
             self.go(self.at + 1)
+
+    def _leave(self) -> None:
+        anim.crossfade(self.window_.pages, self.hide)
 
     # -- what the steps do and watch -------------------------------------------------------------------------
 

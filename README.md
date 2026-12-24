@@ -13,7 +13,7 @@ Lyrics that appear in time with the music: in the terminal, in a desktop editor,
 - **Plays** MP3, WAV, FLAC and OGG with synchronized lyrics. Reads LRC, word-timed LRC, SRT, WebVTT, ASS and plain text.
 - **Times lyrics by ear.** Play the song and press Enter as each line starts; press W for each word. Everything can be undone.
 - **Edits on a tape.** Drag lines over the waveform, split and join them, mark excerpts, add translations.
-- **Shows it your way.** Eight themes, from phosphor terminal to clean karaoke, all editable. The visualizer follows the real sound.
+- **Shows it your way.** Ten themes, from phosphor terminal to a printed page, all editable. The visualizer follows the real sound.
 - **Films well.** Film Mode fills the screen with the lyrics only, after a countdown, so you can record it with a phone.
 - **Exports** vertical, square, landscape or custom sizes as MP4, WebM, GIF, PNG frames or transparent video, with or without sound and with no watermark. A queue exports many clips at once.
 - **Works for scripts too.** Every step has a command, stable exit codes and `--json`.

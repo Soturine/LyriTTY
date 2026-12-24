@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QPlainTextEdit,
-    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -27,13 +26,13 @@ from lyritty.i18n import explain, t
 from lyritty.providers import lrclib
 from lyritty.settings import Settings
 from lyritty.studio.document import Task
-from lyritty.studio.widgets import muted, primary, timecode
+from lyritty.studio.widgets import Button, muted, primary, timecode
 
 
 def _buttons(dialog: QDialog, accept: str) -> QDialogButtonBox:
     box = QDialogButtonBox()
     box.addButton(primary(accept), QDialogButtonBox.ButtonRole.AcceptRole)
-    box.addButton(QPushButton(t("st.cancel")), QDialogButtonBox.ButtonRole.RejectRole)
+    box.addButton(Button(t("st.cancel")), QDialogButtonBox.ButtonRole.RejectRole)
     box.accepted.connect(dialog.accept)
     box.rejected.connect(dialog.reject)
     return box
@@ -73,7 +72,7 @@ class SearchDialog(QDialog):
         self.matches: list[lrclib.Match] = []
         self.chosen: lrclib.Match | None = None
         self.title, self.artist = QLineEdit(title), QLineEdit(artist)
-        self.go = QPushButton(t("st.search_go"))
+        self.go = Button(t("st.search_go"))
         self.go.setDefault(True)
         self.list = QListWidget()
         self.list.setAccessibleName(t("st.search_results"))
@@ -147,6 +146,10 @@ class SettingsDialog(QDialog):
         self.language.setCurrentIndex(self.language.findData(settings.language))
         self.calm = QCheckBox(t("st.calm"))
         self.calm.setChecked(settings.reduced_motion)
+        self.contrast = QComboBox()
+        for value in ("auto", "on", "off"):
+            self.contrast.addItem(t(f"st.contrast_{value}"), value)
+        self.contrast.setCurrentIndex(self.contrast.findData(settings.contrast))
         self.latency = QSpinBox()
         self.latency.setRange(-1000, 1000)
         self.latency.setSingleStep(5)
@@ -157,6 +160,7 @@ class SettingsDialog(QDialog):
         form.addRow(t("st.language"), self.language)
         form.addRow("", muted(t("st.language_hint")))
         form.addRow("", self.calm)
+        form.addRow(t("st.contrast"), self.contrast)
         form.addRow(t("st.latency"), self.latency)
         form.addRow("", muted(t("st.latency_hint")))
         for name, share in (
@@ -181,6 +185,7 @@ class SettingsDialog(QDialog):
             self._settings,
             language=self.language.currentData(),
             reduced_motion=self.calm.isChecked(),
+            contrast=self.contrast.currentData(),
             latency_ms=self.latency.value(),
             safe_top=top,
             safe_bottom=bottom,

@@ -26,6 +26,11 @@ class Settings:
     safe_bottom: float = spec(20.0, lo=0, hi=45)
     safe_side: float = spec(6.0, lo=0, hi=45)
     lyrics_lookup: bool = False
+    contrast: Literal["auto", "on", "off"] = "auto"
+    snap: bool = False
+    #: Where the Studio's window and its dividers were, as Qt wrote them (base64).
+    window: str = spec("", max_len=2000)
+    dividers: tuple[str, ...] = spec((), max_len=4)
 
 
 def _path() -> Path:

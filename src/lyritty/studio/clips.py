@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QProgressBar,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -30,7 +29,7 @@ from lyritty.i18n import explain, t
 from lyritty.render import batch
 from lyritty.render.spec import PROFILES
 from lyritty.studio.document import Document
-from lyritty.studio.widgets import TimeSpin, muted, primary, timecode
+from lyritty.studio.widgets import Button, TimeSpin, muted, primary, timecode
 from lyritty.workspace import background_path
 
 
@@ -56,7 +55,7 @@ class ClipsPanel(QWidget):
         self._queue: QueueThread | None = None
         self.items: list[batch.Item] = []
         self.hint = muted(t("st.clips_empty"))
-        self.b_add = QPushButton(t("st.clip_add"))
+        self.b_add = Button(t("st.clip_add"))
         self.list = QListWidget()
         self.list.setAccessibleName(t("st.clips"))
         self.name = QLineEdit()
@@ -70,10 +69,10 @@ class ClipsPanel(QWidget):
         self.profile.addItem(t("st.project_default"), "")
         for p in PROFILES:
             self.profile.addItem(t(f"prof.{p.id}"), p.id)
-        self.b_remove = QPushButton(t("st.clip_remove"))
+        self.b_remove = Button(t("st.clip_remove"))
         self.overwrite = QCheckBox(t("st.overwrite"))
         self.b_export = primary(t("st.clips_export"))
-        self.b_cancel = QPushButton(t("st.cancel"))
+        self.b_cancel = Button(t("st.cancel"))
         self.progress = QProgressBar()
         self.progress.setRange(0, 1000)
         self.result = muted("")

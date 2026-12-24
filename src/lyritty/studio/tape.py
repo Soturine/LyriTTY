@@ -17,6 +17,7 @@ from PySide6.QtGui import (
     QPaintEvent,
     QPen,
     QPixmap,
+    QPolygonF,
     QResizeEvent,
     QWheelEvent,
 )
@@ -33,6 +34,7 @@ from lyritty.studio.widgets import timecode
 RULER = 24
 LANE = 28
 EDGE = 6
+SNAP = 8  # pixels
 STEPS = (100, 200, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 300_000, 600_000)
 
 
@@ -55,6 +57,8 @@ class Tape(QWidget):
         self._origin = 0.0  # ms at the left edge
         self._scale = 0.05  # pixels per ms
         self._fit = True
+        self.snap = False
+        self._snapped: float | None = None
         self._drag: _Drag | None = None
         self._lanes = 1
         self._wave: QPixmap | None = None
@@ -96,6 +100,25 @@ class Tape(QWidget):
         self._fit = True
         self._wave_key = None
         self._fit_all()
+
+    def fit(self) -> None:
+        self._fit = True
+        self._fit_all()
+
+    def _pull(self, ms: float, moving: tuple[str, ...] = (), *, playhead: bool = True) -> float:
+        """With snapping on, the nearest interesting moment within a few pixels; otherwise `ms` itself."""
+        self._snapped = None
+        if not self.snap:
+            return ms
+        marks: list[float] = [m.t_ms for m in self.doc.project.markers]
+        marks += [v for r in self.doc.timeline.cues if r.cue.id not in moving for v in (r.start_ms, r.end_ms)]
+        if playhead:
+            marks.append(self.doc.player.position_ms())
+        best = min(marks, key=lambda v: abs(v - ms), default=ms)
+        if abs(best - ms) * self._scale > SNAP:
+            return ms
+        self._snapped = best
+        return best
 
     def _fit_all(self) -> None:
         self._origin, self._scale = 0.0, max(1e-4, self.width() / self._duration)
@@ -159,24 +182,35 @@ class Tape(QWidget):
         accent = QColor(self.accent)
         if self.doc.range_ms:
             a, b = (self._x(v) for v in self.doc.range_ms)
-            shade = QColor(0, 0, 0, 120)
+            shade = QColor(style.STAGE)
+            shade.setAlphaF(0.62)
+            mint = QColor(style.ACCENT)
             p.fillRect(QRectF(0, RULER, max(0.0, a), self.height() - RULER), shade)
             p.fillRect(QRectF(b, RULER, max(0.0, self.width() - b), self.height() - RULER), shade)
-            p.fillRect(QRectF(a, 0, b - a, 5), accent)
-            for x in (a, b):
-                p.fillRect(QRectF(x - 1, 0, 2, self.height()), accent)
+            band = QColor(mint)
+            band.setAlphaF(0.2)
+            p.fillRect(QRectF(a, 0, b - a, RULER), band)
+            for x, side in ((a, 0), (b, -5)):
+                p.fillRect(QRectF(x - 1, 0, 2, self.height()), mint)
+                p.fillRect(QRectF(x + side, 0, 5, RULER), mint)
         for m in self.doc.project.markers:
             x = self._x(m.t_ms)
             if -200 < x < self.width():
-                p.setPen(QPen(QColor(style.MUTED), 1, Qt.PenStyle.DotLine))
+                p.setPen(QPen(QColor(style.WARN), 1, Qt.PenStyle.DotLine))
                 p.drawLine(QPointF(x, RULER), QPointF(x, self.height()))
                 p.drawText(QPointF(x + 4, RULER + 14), m.name or timecode(m.t_ms))
+        now = self.doc.player.position_ms()
+        heard = {r.cue.id for r in self.doc.timeline.active_at(now)}
         metrics = QFontMetricsF(self.font())
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         for cue_id, rect, text, words in self._boxes():
             chosen = cue_id in self.doc.selection
-            p.setPen(QPen(accent if chosen else QColor(style.LINE), 1))
-            p.setBrush(QColor(style.LINE) if chosen else QColor(style.RAISED))
+            body = QColor(accent)
+            body.setAlphaF(0.34 if chosen else 0.22 if cue_id in heard else 0.09)
+            p.setPen(QPen(accent, 1.4) if chosen else Qt.PenStyle.NoPen)
+            p.setBrush(body)
             p.drawRoundedRect(rect, 3, 3)
+            p.fillRect(QRectF(rect.left(), rect.top() + 1, min(2.0, rect.width()), rect.height() - 2), accent)
             p.setPen(QPen(accent, 1))
             for w in words[1:]:
                 x = self._x(w)
@@ -184,16 +218,23 @@ class Tape(QWidget):
             left = max(rect.left(), 0.0) + 6
             room = rect.right() - left - 4
             if room > 14:
-                p.setPen(QColor(style.TEXT))
+                p.setPen(QColor(style.TEXT if chosen or cue_id in heard else style.MUTED))
                 p.drawText(
                     QRectF(left, rect.top(), room, rect.height()),
                     Qt.AlignmentFlag.AlignVCenter,
                     metrics.elidedText(text, Qt.TextElideMode.ElideRight, room),
                 )
-        x = self._x(self.doc.player.position_ms())
+        if self._snapped is not None:
+            p.setPen(QPen(QColor(style.ACCENT), 1, Qt.PenStyle.DashLine))
+            p.drawLine(QPointF(self._x(self._snapped), 0), QPointF(self._x(self._snapped), self.height()))
+        x = self._x(now)
         p.fillRect(QRectF(x - 0.75, 0, 1.5, self.height()), QColor(style.TEXT))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(style.TEXT))
+        corners = ((-6, 0), (6, 0), (6, 5), (0, 12), (-6, 5))
+        p.drawPolygon(QPolygonF([QPointF(x + dx, y) for dx, y in corners]))
         if self.hasFocus():
-            p.setPen(QPen(accent, 1))
+            p.setPen(QPen(QColor(style.ACCENT), 1))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawRect(self.rect().adjusted(0, 0, -1, -1))
 
@@ -297,13 +338,17 @@ class Tape(QWidget):
         if drag.kind == "scrub":
             self.doc.player.seek(int(ms))
         elif drag.kind == "range":
+            ms = self._pull(ms)
             self.doc.set_range(int(min(ms, drag.grab_ms)), int(max(ms, drag.grab_ms)))
         elif drag.kind in ("in", "out") and self.doc.range_ms:
             a, b = self.doc.range_ms
+            ms = self._pull(ms)
             a, b = (min(int(ms), b - 100), b) if drag.kind == "in" else (a, max(int(ms), a + 100))
             self.doc.set_range(a, b)
             self.status.emit(f"{timecode(a)}  {timecode(b)}  ({(b - a) / 1000:.2f} s)")
         elif drag.kind == "cue":
+            start = drag.origin.lyrics.get(drag.cue_id).start_ms + drag.origin.global_offset_ms  # type: ignore[attr-defined]
+            delta = round(self._pull(start + delta, self.doc.selection) - start)
             project = editing.nudge(drag.origin, self.doc.selection, delta)  # type: ignore[arg-type]
             self.doc.apply(project, t("edit.move"), "drag")
             self.status.emit(f"{delta:+d} ms")
@@ -314,7 +359,7 @@ class Tape(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        drag, self._drag = self._drag, None
+        drag, self._drag, self._snapped = self._drag, None, None
         if drag is None:
             return
         self.doc.history.seal()
@@ -360,7 +405,6 @@ class Tape(QWidget):
         elif key == Qt.Key.Key_Minus:
             self.zoom(1 / 1.4)
         elif key == Qt.Key.Key_0:
-            self._fit = True
-            self._fit_all()
+            self.fit()
         else:
             super().keyPressEvent(event)
