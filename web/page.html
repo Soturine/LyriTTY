@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>$title</title>
+<meta name="description" content="$description">
+<link rel="canonical" href="$here">
+<link rel="alternate" hreflang="en" href="$address">
+<link rel="alternate" hreflang="pt-BR" href="${address}pt-BR/">
+<meta property="og:title" content="$title">
+<meta property="og:description" content="$description">
+<meta property="og:type" content="website">
+<meta property="og:url" content="$here">
+<meta property="og:image" content="${address}media/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="${up}media/icon.png">
+<link rel="stylesheet" href="${up}style.css">
+<script defer src="${up}data.js"></script>
+<script defer src="${up}engine.js"></script>
+<script defer src="${up}painter.js"></script>
+<script defer src="${up}sound.js"></script>
+<script defer src="${up}film.js"></script>
+<script defer src="${up}page.js"></script>
+</head>
+<body>
+<a class="skip" href="#tool">$skip</a>
+<header class="top">
+  <a class="brand" href="#">LyriTTY<i aria-hidden="true"></i></a>
+  <nav aria-label="$nav_label">
+    <a href="#windows">$nav_windows</a>
+    <a href="$repo">$nav_code</a>
+    <a href="$other_page" lang="$other" hreflang="$other">$other_name</a>
+  </nav>
+</header>
+
+<main>
+<section class="hello">
+  <h1>$headline</h1>
+  <div>
+    <p>$lead</p>
+    <p class="go">
+      <button class="main" type="button" data-do="make">$make</button>
+      <a class="button" href="$repo/releases">$download</a>
+    </p>
+  </div>
+</section>
+
+<section id="tool" aria-label="$tool_label" tabindex="-1">
+  <div class="bar">
+    <p class="brand" aria-hidden="true">LyriTTY<i></i></p>
+    <ol class="steps" aria-label="$steps_label">
+      <li><button type="button" data-step="song">$step_song</button></li>
+      <li><button type="button" data-step="lyrics">$step_lyrics</button></li>
+      <li><button type="button" data-step="timing">$step_timing</button></li>
+      <li><button type="button" data-step="look">$step_look</button></li>
+      <li><button type="button" data-step="video">$step_video</button></li>
+    </ol>
+    <button type="button" class="quiet" data-do="close">$close</button>
+  </div>
+
+  <div class="panel">
+    <div class="step" data-panel="song">
+      <h2>$song_title</h2>
+      <label class="drop">
+        <input type="file" id="song-file" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,.aac">
+        <span class="drop-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <strong id="song-name">$song_drop</strong>
+        <span id="song-note">$song_formats</span>
+      </label>
+      <p class="note">$song_private</p>
+      <p class="row"><button type="button" data-do="example">$song_example</button></p>
+      <p class="next"><button type="button" class="main" data-step="lyrics">$next_lyrics</button></p>
+    </div>
+
+    <div class="step" data-panel="lyrics">
+      <h2>$lyrics_title</h2>
+      <label class="field" for="words">$lyrics_label</label>
+      <textarea id="words" spellcheck="false" placeholder="$lyrics_placeholder"></textarea>
+      <p class="row"><output id="words-count"></output>
+        <label class="button file">$lyrics_open<input type="file" id="lyrics-file" accept=".lrc,.elrc,.srt,.vtt,.txt,text/plain"></label></p>
+      <p class="note">$lyrics_note</p>
+      <p class="next"><button type="button" class="main" data-step="timing">$next_timing</button></p>
+    </div>
+
+    <div class="step" data-panel="timing">
+      <h2>$timing_title</h2>
+      <button type="button" class="tap" data-do="tap"><span id="tap-do"></span><strong id="tap-line"></strong><i aria-hidden="true"></i></button>
+      <p class="note">$timing_note</p>
+      <p class="row">
+        <button type="button" data-do="back">$timing_back</button>
+        <button type="button" data-do="blank" title="$timing_blank_help">$timing_blank</button>
+        <button type="button" data-do="over">$timing_over</button>
+      </p>
+      <ol class="lines" id="lines" aria-label="$lines_label"></ol>
+      <p class="row shift"><span>$shift_all</span>
+        <button type="button" data-do="earlier" aria-label="$earlier">−</button><output id="shift">0 ms</output><button type="button" data-do="later" aria-label="$later">+</button></p>
+      <p class="next"><button type="button" class="main" data-step="look">$next_look</button></p>
+    </div>
+
+    <div class="step" data-panel="look">
+      <h2>$look_title</h2>
+      <div data-home="panel"></div>
+      <p class="next"><button type="button" class="main" data-step="video">$next_video</button></p>
+    </div>
+
+    <div class="step" data-panel="video">
+      <h2>$video_title</h2>
+      <fieldset class="shapes"><legend>$shape</legend>
+        <label><input type="radio" name="shape" value="9:16" checked><span><i></i>9:16</span></label>
+        <label><input type="radio" name="shape" value="1:1"><span><i></i>1:1</span></label>
+        <label><input type="radio" name="shape" value="16:9"><span><i></i>16:9</span></label>
+      </fieldset>
+      <div class="excerpt">
+        <label for="from">$from</label><input id="from" inputmode="decimal" autocomplete="off"><button type="button" data-do="from">$here_now</button>
+        <label for="to">$to</label><input id="to" inputmode="decimal" autocomplete="off"><button type="button" data-do="to">$here_now</button>
+      </div>
+      <p><button type="button" class="main record" data-do="record"><i aria-hidden="true"></i><span id="record-text">$record</span></button></p>
+      <p class="note" id="record-note">$record_note</p>
+      <div id="result" hidden>
+        <a class="button main" id="film-link">$save_video</a>
+        <video id="film" controls playsinline></video>
+      </div>
+      <p class="row"><button type="button" data-do="lrc">$save_lrc</button></p>
+      <p class="note">$rights_short</p>
+    </div>
+  </div>
+
+  <div class="stage"><canvas id="stage" role="img" aria-label="$stage_label"></canvas></div>
+
+  <div class="transport">
+    <button type="button" class="play" data-do="play" aria-label="$play"><i aria-hidden="true"></i></button>
+    <output id="clock" aria-label="$clock_label">0:00.000</output>
+    <button type="button" class="sound" data-do="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b></i><span id="sound-text">$sound_on</span></button>
+    <span class="editing">
+      <button type="button" data-do="undo" disabled>$undo</button><button type="button" data-do="redo" disabled>$redo</button>
+      <button type="button" data-do="wider" aria-label="$zoom_out">−</button><button type="button" data-do="closer" aria-label="$zoom_in">+</button>
+    </span>
+  </div>
+
+  <div class="tape" id="tape">
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <div class="blocks" id="blocks"></div>
+    <button type="button" class="edge" data-edge="0" aria-label="$edge_from"></button>
+    <button type="button" class="edge" data-edge="1" aria-label="$edge_to"></button>
+    <input type="range" class="head" id="head" min="0" max="20000" step="10" value="0" aria-label="$head_label">
+    <p class="empty">$tape_empty</p>
+  </div>
+
+  <div data-home="page"><fieldset class="looks" id="looks"><legend>$looks_legend</legend></fieldset></div>
+</section>
+<noscript><p class="wide">$noscript</p></noscript>
+
+<section class="wide question">
+  <div>
+    <h2>$ask_title</h2>
+    <p>$ask_text</p>
+    <p>$ask_same</p>
+    <p><a href="$readme#$built_anchor">$ask_more</a></p>
+  </div>
+  <pre id="answer" aria-label="$answer_label"></pre>
+</section>
+
+<section class="wide" id="windows">
+  <h2>$win_title</h2>
+  <p class="intro">$win_text</p>
+  <figure class="film"><img src="${up}media/studio.png" data-gif="${up}media/studio.gif" width="1180" height="700" loading="lazy" alt="$studio_alt"><button type="button" data-do="film">$film_play</button></figure>
+  <dl class="gains">
+    <div><dt>$gain1</dt><dd>$gain1_text</dd></div>
+    <div><dt>$gain2</dt><dd>$gain2_text</dd></div>
+    <div><dt>$gain3</dt><dd>$gain3_text</dd></div>
+    <div><dt>$gain4</dt><dd>$gain4_text</dd></div>
+  </dl>
+</section>
+
+<section class="wide split">
+  <figure class="film"><img src="${up}media/vscode-terminal.png" data-gif="${up}media/vscode-terminal.gif" width="1044" height="702" loading="lazy" alt="$vscode_alt"><button type="button" data-do="film">$film_play</button></figure>
+  <div>
+    <h2>$term_title</h2>
+    <p>$term_text</p>
+    <p><code>lyritty film --demo --big</code></p>
+  </div>
+</section>
+
+<section class="wide get">
+  <h2>$get_title</h2>
+  <p class="intro">$get_text</p>
+  <p class="go"><a class="button main" href="$repo/releases">$get_button</a><a class="button" href="$guide">$get_guide</a><button type="button" data-do="make">$make</button></p>
+  <p class="note">$get_state</p>
+</section>
+</main>
+
+<footer class="wide">
+  <p>$foot_rights</p>
+  <p>$foot_privacy</p>
+  <p>LyriTTY $version. <a href="$repo/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
+</footer>
+
+<div id="toast" role="status"><span></span><button type="button" hidden>$undo</button></div>
+<script type="application/json" id="said">$said</script>
+</body>
+</html>

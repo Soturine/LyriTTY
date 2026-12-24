@@ -2,6 +2,11 @@
 
 What changed for the people who use LyriTTY. Versions follow [Semantic Versioning](https://semver.org); before 1.0, a minor version may change files or commands, and says so here.
 
+## Not released yet
+
+### New
+- **A web page that also works as a small editor.** Load a song, write or open the lyrics, mark the time, choose one of the ten looks and save an MP4, all inside the browser. Nothing is uploaded. It is not published yet.
+
 ## 0.6.0rc1 (2026-12-24)
 
 The first version with a download. It is a release candidate: it has only been tried on the computer where it was made.

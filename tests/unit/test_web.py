@@ -1,0 +1,184 @@
+"""The web page: its engine must answer exactly as the program does, and it must keep what it promises."""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+from dataclasses import asdict
+from pathlib import Path
+
+import pytest
+from tools import build_site
+
+from lyritty.domain.cues import Cue, Word
+from lyritty.domain.theme import BUILTIN
+from lyritty.domain.timeline import Timeline
+from lyritty.lyrics.files import parse_text
+from lyritty.lyrics.lrc import write_lrc
+from lyritty.motion.evaluator import evaluate
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "web"
+
+LYRICS = {
+    "words": ("[00:01.000]<00:01.000>Night <00:01.500>turns <00:02.000>into <00:02.400>color<00:03.200>\n"
+              "[00:04.00]Chasing every little light\n[00:07.5]\n[00:09.000]Um coração de néon acorda\n", ".lrc"),
+    "messy": ("\ufeff[ti:Name]\n[offset:-250]\r\n[00:01.50][00:09.50]<00:01.50>twice <00:02.00>sung\n[00:61.00]late\n"
+              "[1:2:30]colon\n[00:04.00]<00:05.00>back<00:04.00>wards\n[0x:1]odd\nno time\n[00:06.00]a <00:06.50>b\n"
+              "[00:07.00]<00:07.10>one<00:07.20> two  <00:07.30>  three <00:07.90>\n\n[00:08.00]<00:99>x\n", ".lrc"),
+    "srt": ("1\n00:00:01,000 --> 00:00:03,500\n<i>First</i> line\nsecond row\n\n2\n00:00:03,000 --> 00:00:05,000\n"
+            "Overlaps\n\n3\n00:00:09,000 --> 00:00:08,000\nWrong\n", ".srt"),
+    "vtt": ("WEBVTT\n\n00:01.000 --> 00:02.000\nYou &amp; me\n", ".vtt"),
+    "plain": ("First line\n\n  Second line \nThird", ".txt"),
+}  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def js():
+    qml = pytest.importorskip("PySide6.QtQml")
+    from PySide6.QtCore import QCoreApplication
+
+    app = QCoreApplication.instance() or QCoreApplication([])
+    engine = qml.QJSEngine()
+
+    def run(code: str) -> object:
+        value = engine.evaluate(code)
+        assert not value.isError(), f"{value.toString()} at line {value.property('lineNumber').toInt()}"
+        text = value.toString()
+        return None if text == "undefined" else json.loads(text)
+
+    run((WEB / "engine.js").read_text("utf-8") + "\nundefined")
+    yield run
+    del app
+
+
+def as_js(cues: tuple[Cue, ...]) -> list[dict[str, object]]:
+    return [
+        {"id": c.id, "text": c.text, "start": c.start_ms, "end": c.end_ms, "order": c.source_order,
+         "words": [{"text": w.text, "start": w.start_ms, "end": w.end_ms} for w in c.words]}
+        for c in cues
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize("name", LYRICS)
+def test_the_page_reads_lyrics_as_the_program_does(js, name):
+    text, suffix = LYRICS[name]
+    here = parse_text(text, suffix)
+    there = js(f"JSON.stringify(Engine.read({json.dumps(text)}, {json.dumps(suffix)}))")
+    assert there["cues"] == as_js(here.lyrics.cues)
+    assert there["offset"] == here.offset_ms
+    errors = {d.line for d in here.diagnostics if d.level == "error"}
+    assert set(there["problems"]) == errors
+
+
+def random_cues(rng: random.Random) -> tuple[Cue, ...]:
+    cues, at = [], 0
+    for i in range(rng.randint(1, 12)):
+        at += rng.choice((0, 300, 1700, 4000))
+        text = rng.choice(("", "One", "We follow the signal home", "Um coração de néon acorda", "a b c d e f g"))
+        words, moment = [], at + rng.choice((0, 0, 200))
+        if text and rng.random() < 0.5:
+            for piece in re.findall(r"\S+\s*", text):
+                words.append(Word(piece, moment, moment + 150 if rng.random() < 0.3 else None))
+                moment += rng.randint(150, 700)
+        start = None if rng.random() < 0.1 and not words else at
+        end = at + rng.randint(1, 5000) if start is not None and rng.random() < 0.3 else None
+        cues.append(Cue(f"c{i + 1:04d}", text, start, end, i, tuple(words), "source" if words else "none"))
+    return tuple(cues)
+
+
+def test_at_every_moment_the_page_shows_what_the_program_shows(js):
+    rng = random.Random(20261224)
+    for case in range(60):
+        cues, theme = random_cues(rng), BUILTIN[case % len(BUILTIN)]
+        duration, offset, calm = rng.choice((None, 30_000)), rng.choice((0, -900, 450)), case % 7 == 0
+        moments = [rng.randint(-500, 34_000) for _ in range(60)]
+        moments += [m for c in cues if c.start_ms is not None for m in (c.start_ms + offset, c.start_ms + offset - 1)]
+        timeline = Timeline(cues, duration, offset)
+        wanted = []
+        for t in moments:
+            s = evaluate(timeline, theme.motion, t, reduced_motion=calm)
+            wanted.append([
+                s.status, s.line.cue_id if s.line else None, s.line.text if s.line else "", s.visible, s.total, s.sung,
+                s.word_timing != "none", s.cursor, [x.text for x in s.companions], [x.text for x in s.before],
+                [x.text for x in s.after], *(round(v * 1e6) for v in (s.opacity, s.slide, s.pulse, s.glitch)),
+            ])  # fmt: skip
+        got = js(f"""(() => {{
+          const tl = Engine.timeline({json.dumps(as_js(cues))}, {json.dumps(duration)}, {offset});
+          return JSON.stringify({json.dumps(moments)}.map((t) => {{
+            const s = Engine.evaluate(tl, {json.dumps(asdict(theme.motion))}, t, {json.dumps(calm)});
+            return [s.status, s.id, s.text, s.visible, s.total, s.sung, s.words, s.cursor, s.also, s.before, s.after,
+              ...[s.opacity, s.slide, s.pulse, s.glitch].map((v) => Math.round(v * 1e6))];
+          }}));
+        }})()""")
+        for t, a, b in zip(moments, wanted, got, strict=True):
+            a[11:], b[11:] = [], [x - y for x, y in zip(a[11:], b[11:], strict=True)]
+            assert (a, max(map(abs, b[11:]), default=0) <= 1) == (b[:11], True), f"case {case}, {theme.id}, {t} ms"
+
+
+def test_the_page_saves_a_file_the_program_reads_back(js):
+    for name in ("words", "srt"):
+        cues = parse_text(*LYRICS[name]).lyrics
+        saved = js(f"JSON.stringify(Engine.write({json.dumps(as_js(cues.cues))}, 40))")
+        assert saved == write_lrc(cues, enhanced=True, offset_ms=40)[0]
+
+
+# -- the finished page -----------------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    out = tmp_path_factory.mktemp("site")
+    build_site.build(out)
+    return out
+
+
+@pytest.mark.parametrize("name", ["index.html", "pt-BR/index.html"])
+def test_the_page_loads_only_its_own_files(site, name):
+    page = (site / name).read_text("utf-8")
+    assert "$" not in page
+    loaded = re.findall(r'<(?:script|img|link rel="(?:icon|stylesheet)")[^>]*?(?:src|href)="([^"]+)"', page)
+    loaded += re.findall(r'data-gif="([^"]+)"', page)
+    assert len(loaded) >= 10
+    made_by_qt = {"studio.png", "vscode-terminal.png"}
+    for target in loaded:
+        assert not re.match(r"\w+:|//", target), target
+        assert ((site / name).parent / target).is_file() or Path(target).name in made_by_qt, target
+    policy = re.search(r'Content-Security-Policy" content="([^"]+)"', page)[1]
+    assert policy.startswith("default-src 'none'")  # so the page has no way to send a song or lyrics anywhere
+    assert "connect-src" not in policy
+    assert "http" not in policy
+    assert " style=" not in page, "the policy blocks styles written inside the page"
+
+
+def test_no_script_of_the_page_talks_to_the_network():
+    for script in WEB.glob("*.js"):
+        code = script.read_text("utf-8")
+        found = re.findall(
+            r"\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|innerHTML|\beval\(", code
+        )
+        assert found == [], script.name
+
+
+def test_both_languages_say_the_same_things():
+    en, pt = (json.loads((WEB / f"text.{x}.json").read_text("utf-8")) for x in ("en", "pt-BR"))
+    assert list(en) == list(pt)
+    assert set(en["said"]) == set(pt["said"])
+    for key, text in en["said"].items():
+        assert set(re.findall(r"\{\w+\}", text)) == set(re.findall(r"\{\w+\}", pt["said"][key])), key
+    code = (WEB / "page.js").read_text("utf-8") + (WEB / "sound.js").read_text("utf-8")
+    unused = [k for k in en["said"] if f'"{k}"' not in code]
+    assert unused == []
+    page = (WEB / "page.html").read_text("utf-8")
+    assert [k for k in en if k != "said" and f"${k}" not in page and f"${{{k}}}" not in page] == []
+
+
+@pytest.mark.parametrize("theme", BUILTIN, ids=lambda t: t.id)
+def test_the_page_can_be_read_in_every_look(theme):
+    c = build_site.dress(theme)
+    for back in (c["bg"], c["bg-end"]):
+        assert build_site.contrast(c["text"], back) >= 7
+        assert build_site.contrast(c["muted"], back) >= 4.5
+        assert build_site.contrast(c["accent"], back) >= 3  # edges and marks, never small text
+    assert build_site.contrast(c["on-accent"], c["accent"]) >= 4.5
