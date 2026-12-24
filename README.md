@@ -129,6 +129,8 @@ Full dependencies and gates: [roadmap](docs/product/roadmap.md), [quality plan](
 - [Execution backlog and traceability](docs/engineering/backlog.md)
 - [Português: resumo do projeto](docs/pt-BR/visao-geral.md)
 - [Agent and continuous assurance integration](docs/engineering/agent-execution.md)
+- [Adaptive engineering review (December 2026)](docs/engineering/adaptive-method-review-20261215.md)
+- [Autonomous implementation master plan (December 2026)](docs/engineering/implementation-master-plan-20261224.md) — research refresh, Film Mode, Clip Lab, full roadmap execution and updated assurance/dogfood handoff; planned, not shipped.
 
 ## Derivanta / Assertiva engineering integration
 
