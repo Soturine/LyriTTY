@@ -19,7 +19,7 @@ from lyritty import __version__, i18n
 from lyritty import settings as prefs
 from lyritty.domain.cues import Diagnostic
 from lyritty.errors import InputError, LyrittyError, OutputError
-from lyritty.workspace import Workspace, open_path
+from lyritty.workspace import Workspace, background_path, open_path
 
 
 def parse_time(text: str) -> int:
@@ -334,19 +334,6 @@ def _render(args: argparse.Namespace) -> int:
             f"rendered in {result.elapsed_s:.1f} s"
         )
     return 0
-
-
-def background_path(ws: Workspace) -> Path | None:
-    raw = ws.project.render.background
-    if not raw:
-        return None
-    if raw.startswith(("\\\\", "//")):
-        raise InputError("media-network-path", "Pictures on a network path must be chosen again.")
-    p = Path(raw)
-    p = p if p.is_absolute() or ws.project_file is None else ws.project_file.parent / p
-    if not p.is_file():
-        raise InputError("background-missing", "The background picture was not found.")
-    return p
 
 
 def _cancel_on_ctrl_c() -> threading.Event:

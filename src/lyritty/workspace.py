@@ -15,6 +15,7 @@ from lyritty.domain.cues import Diagnostic
 from lyritty.domain.project import Project
 from lyritty.errors import DependencyError, InputError
 from lyritty.lyrics.files import IMPORT_SUFFIXES, load_lyrics
+from lyritty.lyrics.lrc import ParsedLyrics
 from lyritty.storage import projects
 
 SIDECARS = (".elrc", ".lrc", ".srt", ".vtt", ".ass", ".txt")
@@ -57,7 +58,9 @@ class Workspace:
         return same
 
     def attach_lyrics(self, path: Path) -> None:
-        parsed = load_lyrics(path)
+        self.use_lyrics(load_lyrics(path))
+
+    def use_lyrics(self, parsed: ParsedLyrics) -> None:
         meta = {k.lower(): v for k, v in parsed.lyrics.metadata}
         self.project = replace(
             self.project,
@@ -138,3 +141,17 @@ def make_player(ws: Workspace, *, silent: bool = False, latency_ms: int = 0) -> 
     player = Player(ws.audio.pcm, output)
     player.latency_ms = latency_ms
     return player
+
+
+def background_path(ws: Workspace) -> Path | None:
+    """The project's background picture, resolved like the audio: only read, never from a network path."""
+    raw = ws.project.render.background
+    if not raw:
+        return None
+    if raw.startswith(("\\\\", "//")):
+        raise InputError("media-network-path", "Pictures on a network path must be chosen again.")
+    p = Path(raw)
+    p = p if p.is_absolute() or ws.project_file is None else ws.project_file.parent / p
+    if not p.is_file():
+        raise InputError("background-missing", "The background picture was not found.")
+    return p

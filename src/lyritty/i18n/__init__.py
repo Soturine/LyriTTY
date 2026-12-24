@@ -49,3 +49,7 @@ def explain(error: LyrittyError) -> str:
 
 def explain_code(code: str, message: str) -> str:
     return _current.get(f"diag.{code}") or message
+
+
+def hint(error: LyrittyError) -> str:
+    return _current.get(f"hint.{error.code}") or error.hint

@@ -49,8 +49,13 @@ class Loopback:
         self.chunks: list[tuple[float, np.ndarray]] = []
         self.adc_lag: list[float] = []
         self.stream = self.pa.open(
-            format=pa.paFloat32, channels=self.channels, rate=self.rate, input=True,
-            input_device_index=dev["index"], frames_per_buffer=480, stream_callback=self._cb,
+            format=pa.paFloat32,
+            channels=self.channels,
+            rate=self.rate,
+            input=True,
+            input_device_index=dev["index"],
+            frames_per_buffer=480,
+            stream_callback=self._cb,
         )
         self._cont = pa.paContinue
 
@@ -112,8 +117,9 @@ def play_miniaudio(pcm: np.ndarray, log: list, stop: threading.Event) -> None:
             pos += need
             need = yield chunk.tobytes()
 
-    dev = miniaudio.PlaybackDevice(output_format=miniaudio.SampleFormat.SIGNED16, nchannels=2, sample_rate=RATE,
-                                   buffersize_msec=buf_ms)
+    dev = miniaudio.PlaybackDevice(
+        output_format=miniaudio.SampleFormat.SIGNED16, nchannels=2, sample_rate=RATE, buffersize_msec=buf_ms
+    )
     g = gen()
     next(g)
     dev.start(g)
@@ -142,8 +148,15 @@ def play_sounddevice(pcm: np.ndarray, log: list, stop: threading.Event) -> None:
 
     api = next(i for i, a in enumerate(sd.query_hostapis()) if "WASAPI" in a["name"])
     device = sd.query_hostapis(api)["default_output_device"]
-    with sd.OutputStream(samplerate=RATE, channels=2, dtype="float32", callback=cb, device=device, latency="low",
-                         extra_settings=sd.WasapiSettings(auto_convert=True)) as s:
+    with sd.OutputStream(
+        samplerate=RATE,
+        channels=2,
+        dtype="float32",
+        callback=cb,
+        device=device,
+        latency="low",
+        extra_settings=sd.WasapiSettings(auto_convert=True),
+    ) as s:
         print("latency", s.latency, file=sys.stderr)
         while not stop.is_set():
             a = anchor[0]
@@ -206,12 +219,21 @@ def main() -> int:
         reported = float(np.interp(wall, t, p))
         errors.append((reported - (FIRST + k * EVERY)) * 1000)
     e = np.array(errors)
-    res = {"backend": backend, "device": cap.name, "bursts": len(e),
-           "capture_adc_lag_ms": float(np.median(cap.adc_lag)) * 1000 if cap.adc_lag else None}
+    res = {
+        "backend": backend,
+        "device": cap.name,
+        "bursts": len(e),
+        "capture_adc_lag_ms": float(np.median(cap.adc_lag)) * 1000 if cap.adc_lag else None,
+    }
     if len(e):
         a = np.abs(e)
-        res |= {"mean_ms": e.mean(), "p50_abs": np.percentile(a, 50), "p95_abs": np.percentile(a, 95),
-                "max_abs": a.max(), "std_ms": e.std()}
+        res |= {
+            "mean_ms": e.mean(),
+            "p50_abs": np.percentile(a, 50),
+            "p95_abs": np.percentile(a, 95),
+            "max_abs": a.max(),
+            "std_ms": e.std(),
+        }
     print(json.dumps({k: round(v, 2) if isinstance(v, float) else v for k, v in res.items()}))
     return 0
 

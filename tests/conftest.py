@@ -12,7 +12,24 @@ if "PYTEST_DEBUG_TEMPROOT" not in os.environ:
     _root.mkdir(parents=True, exist_ok=True)
     os.environ["PYTEST_DEBUG_TEMPROOT"] = str(_root)
 
-os.environ.setdefault("QT_QPA_PLATFORM", "windows" if os.name == "nt" else "offscreen")
+# No windows on the developer's screen. On Windows the offscreen platform needs to be told where the fonts are.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+if os.name == "nt":
+    os.environ.setdefault("QT_QPA_FONTDIR", str(Path(os.environ["WINDIR"]) / "Fonts"))
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _qt_application():
+    """Rendering alone would create a windowless application, and a process can only have one."""
+    try:
+        from PySide6.QtWidgets import QApplication
+    except ImportError:
+        yield None
+        return
+    app = QApplication.instance() or QApplication(["lyritty-tests"])
+    app.setStyle("Fusion")
+    app.setQuitOnLastWindowClosed(False)
+    yield app
 
 
 @pytest.fixture(autouse=True)

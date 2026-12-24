@@ -56,6 +56,7 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra --strict-markers"
+faulthandler_timeout = 60
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 markers = [
   "ffmpeg: needs a real ffmpeg/ffprobe on this machine",
@@ -78,6 +79,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S"]
+"src/lyritty/i18n/*_*.py" = ["E501"]
+"src/lyritty/i18n/en.py" = ["E501"]
+"src/lyritty/studio/style.py" = ["E501"]
 "tools/**" = ["S"]
 
 [tool.mypy]

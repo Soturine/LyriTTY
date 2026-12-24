@@ -352,6 +352,15 @@ class History:
         self._notify()
         return True
 
+    def rewrite(self, change: Callable[[Project], Project]) -> None:
+        """Apply a fact about the file system (where the audio is) to every state, so undo never brings back a lie."""
+        saved = change(self._saved)
+        self._past = [replace(e, project=change(e.project)) for e in self._past]
+        self._future = [replace(e, project=change(e.project)) for e in self._future]
+        self._now = replace(self._now, project=change(self._now.project))
+        self._saved = saved
+        self._notify()
+
     def mark_saved(self) -> None:
         self._saved = self._now.project
         self._notify()

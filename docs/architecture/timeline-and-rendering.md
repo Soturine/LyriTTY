@@ -16,9 +16,14 @@ def evaluate(project, t_ms, viewport, accessibility):
     # illustrative pseudocode, not existing application code
     cue = project.timeline.active_at(t_ms)
     progress = clamp((t_ms - cue.start_ms) / max(1, cue.end_ms - cue.start_ms), 0, 1)
-    typed_count = grapheme_count(cue.text) if accessibility.reduced_motion else         floor(grapheme_count(cue.text) * typewriter_curve(progress))
-    return LogicalFrame(active_cue=cue.id, visible_graphemes=typed_count,
-                        progress=progress, style=project.preset.at(t_ms))
+    typed_count = (
+        grapheme_count(cue.text)
+        if accessibility.reduced_motion
+        else floor(grapheme_count(cue.text) * typewriter_curve(progress))
+    )
+    return LogicalFrame(
+        active_cue=cue.id, visible_graphemes=typed_count, progress=progress, style=project.preset.at(t_ms)
+    )
 ```
 
 Typewriter velocity must be a preset-defined timeline, not inferred by guessing from line duration in every case; for word-aligned source, use word timestamps as boundaries. Never use codepoint slicing on combining accents or emoji; use grapheme clusters.
