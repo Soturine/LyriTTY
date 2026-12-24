@@ -26,7 +26,9 @@ O `doctor` diz o que funciona no seu computador. A interface aparece em portugu�
 6. Marque o trecho: I no início, O no fim.
 7. Clique em Exportar. O LyriTTY mostra onde ficou o arquivo.
 
-Para ver tudo isso sem usar seus arquivos, escolha Abrir o exemplo.
+O **Tutorial**, na tela inicial e no menu Ajuda, acompanha esses passos dentro do Studio e avança conforme você termina cada um.
+
+Para ver o visual sem usar seus arquivos, escolha Abrir o exemplo. Ele tem só a letra, sem som.
 
 ## Gravar a tela com o celular
 

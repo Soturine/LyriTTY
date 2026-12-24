@@ -107,6 +107,7 @@ def sheet(accent: str) -> str:
     QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {accent}; }}
     QTabBar::tab:focus {{ color: {accent}; }}
     QScrollArea {{ border: none; }}
+    QFrame#tutorial {{ background: {CANVAS}; border: none; border-bottom: 1px solid {LINE}; }}
     QSplitter::handle {{ background: {PANEL}; }}
     QSplitter::handle:hover {{ background: {accent}; }}
     QProgressBar {{ background: {CANVAS}; border: 1px solid {LINE}; border-radius: 4px; text-align: center; min-height: 16px; }}

@@ -10,7 +10,9 @@
 6. Mark the excerpt: press I at the start and O at the end.
 7. Press Export. LyriTTY says where the file is when it is done.
 
-To see all this without your own files, choose Open the example.
+**Tutorial**, on the start page and in the Help menu, follows these steps inside the Studio and moves on as you finish each one.
+
+To see the look without your own files, choose Open the example. It has lyrics only, no sound.
 
 ## Recording the screen with a phone
 

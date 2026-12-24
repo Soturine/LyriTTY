@@ -9,7 +9,7 @@ The state of the work, for whoever continues it. Update it when a checkpoint clo
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 
 ## Checks on the last revision
-Commit `cdf65e3`, Windows 10 (19045), Python 3.12.6, FFmpeg 8.0.1, no uncommitted changes. Later commits only change documents. After the merge, `python scripts/verify.py full` passed on `1bb1136` in 28 s, exit 0, with the same 333 tests.
+Commit `cdf65e3`, Windows 10 (19045), Python 3.12.6, FFmpeg 8.0.1, no uncommitted changes. Commits up to `76498b6` only change documents. After the merge, `python scripts/verify.py full` passed on `1bb1136` in 28 s, exit 0, with the same 333 tests.
 
 | Command | Result |
 |---|---|
@@ -54,6 +54,7 @@ c1cf918b911ba30866dc487b5e58765e72782126b4a510878ce1a442d3486ad4  THIRD_PARTY_NO
 | `400c345` | CP16 | Faster first play, device retry, benchmark |
 | `74c74b1`, `f9b88b2`, `b76c99d` | CP16 | Fixes and stronger tests from the [audit](../audits/IMPLEMENTATION_2026-12-24.md) |
 | `1bb1136` | All | Merge of PR #2 into `main` |
+| After `76498b6` | CP12 | Tutorial in the Studio. `verify.py full` passed with 337 tests. The packages and checksums above are from before it |
 
 ## Things worth knowing
 - `PIP_NO_BUILD_ISOLATION=0` in the environment breaks source builds. `verify.py` removes it for its own commands.

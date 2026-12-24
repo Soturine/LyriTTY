@@ -70,6 +70,7 @@ from lyritty.studio.look import LookPanel
 from lyritty.studio.piece import PiecePanel
 from lyritty.studio.preview import FilmWindow, Preview
 from lyritty.studio.tape import Tape
+from lyritty.studio.tutorial import Tutorial
 from lyritty.studio.widgets import muted, primary, timecode
 from lyritty.workspace import Workspace, background_path, open_path
 
@@ -91,14 +92,16 @@ class StartPage(QWidget):
         head.setFont(font)
         head.setStyleSheet("font-size: 34px;")
         head.setWordWrap(True)
-        self.b_open, b_paste, b_demo = (
+        self.b_open, b_paste, b_demo, b_tutorial = (
             primary(t("st.start_open")),
             QPushButton(t("st.paste")),
             QPushButton(t("st.demo")),
+            QPushButton(t("st.tutorial")),
         )
         self.b_open.clicked.connect(window.choose_file)
         b_paste.clicked.connect(window.paste_lyrics)
         b_demo.clicked.connect(lambda: window.open_file(DEMO))
+        b_tutorial.clicked.connect(lambda: window.tutorial.begin())
         self.b_recover = QPushButton(t("st.recover_untitled"))
         self.b_recover.clicked.connect(window.recover_untitled)
         self.recent = QListWidget()
@@ -107,7 +110,7 @@ class StartPage(QWidget):
         self.recent.itemClicked.connect(lambda i: window.open_file(Path(i.data(Qt.ItemDataRole.UserRole))))
         self.recent_label = muted(t("st.recent"))
         row = QHBoxLayout()
-        for b in (self.b_open, b_paste, b_demo, self.b_recover):
+        for b in (self.b_open, b_paste, b_demo, b_tutorial, self.b_recover):
             row.addWidget(b)
         row.addStretch(1)
         inner = QWidget()
@@ -205,7 +208,14 @@ class Window(QMainWindow):
         self.pages = QStackedWidget()
         self.pages.addWidget(self.start)
         self.pages.addWidget(editor)
-        self.setCentralWidget(self.pages)
+        self.tutorial = Tutorial(self)
+        central = QWidget()
+        stack = QVBoxLayout(central)
+        stack.setContentsMargins(0, 0, 0, 0)
+        stack.setSpacing(0)
+        stack.addWidget(self.tutorial)
+        stack.addWidget(self.pages, 1)
+        self.setCentralWidget(central)
         self.statusBar().setSizeGripEnabled(False)
 
         self.doc.changed.connect(self._refresh)
@@ -310,6 +320,7 @@ class Window(QMainWindow):
         self._act(m, "export_still", self.export_still)
         self._act(m, "export_clips", lambda: self.tabs.setCurrentIndex(2))
         m = bar.addMenu(t("st.m_help"))
+        self._act(m, "tutorial", self.tutorial_from_menu, piece=False)
         self._act(m, "keys", self.show_keys, "F1", piece=False)
         self._act(m, "about", self.about, piece=False)
 
@@ -435,6 +446,7 @@ class Window(QMainWindow):
         self.show_editor(True)
 
     def _tick(self) -> None:
+        self.tutorial.refresh()
         if not self.editing:
             return
         if self.doc.player.paused_by_lost_device():
@@ -877,7 +889,9 @@ class Window(QMainWindow):
 
     def export_video(self) -> None:
         self.doc.player.pause()
-        ExportDialog(self.doc, self).exec()
+        dialog = ExportDialog(self.doc, self)
+        dialog.exec()
+        self.tutorial.exported |= dialog.result_ is not None
         prefs.save(self.doc.settings)
 
     def export_still(self) -> None:
@@ -916,6 +930,9 @@ class Window(QMainWindow):
         self.preview.rebuild()
         if self.doc.settings.language != language:
             self.say(t("st.language_hint"), 8000)
+
+    def tutorial_from_menu(self) -> None:
+        self.tutorial.begin()
 
     def show_keys(self) -> None:
         rows = [

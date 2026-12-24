@@ -92,6 +92,103 @@ def press(w, key, mod=Qt.KeyboardModifier.NoModifier):
     QTest.keyClick(QApplication.focusWidget() or w, key, mod)
 
 
+# -- tutorial --------------------------------------------------------------------------------------------------
+
+
+def step(w):
+    return w.tutorial.steps[w.tutorial.at].key
+
+
+def test_tutorial_follows_a_first_video_from_song_to_excerpt(window, song, monkeypatch):
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a: (str(song), ""))
+    tut = window.tutorial
+    assert not tut.isVisible()  # never in the way unless asked for
+    tut.begin()
+    assert step(window) == "song"
+    tut.b_do.click()
+    until(lambda: step(window) == "words")
+    window.use_text("One\nTwo\n")
+    until(lambda: step(window) == "time")
+    assert "0 of 2" in tut.body.text()
+    QTest.mouseClick(tut.b_do, Qt.MouseButton.LeftButton)
+    assert window.a_sync.isChecked()
+    press(window, Key.Key_Space)  # the click left the keyboard to playing and tapping
+    assert window.doc.player.state == "playing"
+    press(window, Key.Key_Return)
+    until(lambda: "1 of 2" in tut.body.text())
+    QTest.qWait(150)
+    press(window, Key.Key_Return)
+    until(lambda: step(window) == "check")
+    window.doc.player.pause()
+    tut.b_do.click()
+    assert window.doc.player.state == "playing"
+    assert not window.a_sync.isChecked()
+    window.doc.player.pause()
+    tut.b_next.click()
+    tut.b_do.click()
+    assert (step(window), window.tabs.currentIndex()) == ("look", 1)
+    tut.b_next.click()
+    window.doc.player.seek(2000)
+    window.a_in.trigger()
+    QTest.qWait(150)
+    assert step(window) == "cut"  # only the start is marked
+    window.doc.player.seek(6000)
+    window.a_out.trigger()
+    until(lambda: step(window) == "export")
+    assert window.doc.range_ms == (2000, 6000)
+
+
+def test_tutorial_skips_what_the_opened_files_already_have(window, song):
+    song.with_suffix(".lrc").write_text("[00:01.00]One\n[00:04.00]Two\n", "utf-8")
+    window.tutorial.begin()
+    window.open_file(song)
+    until(lambda: step(window) == "check")
+    window.tutorial.b_back.click()
+    QTest.qWait(150)
+    assert step(window) == "time"  # going back to a finished step stays there
+    assert "done" in window.tutorial.count.text()
+
+
+def test_tutorial_can_be_read_without_a_piece_and_closed(window):
+    tut = window.tutorial
+    next(a for a in window.actions() if a.text() == "Tutorial").trigger()
+    seen = []
+    for _ in tut.steps:
+        QTest.qWait(60)
+        seen.append(step(window))
+        assert tut.b_do.isEnabled() == (step(window) in ("song", "words", "cut"))
+        tut.b_next.click()
+    assert seen == ["song", "words", "time", "check", "look", "cut", "export"]
+    assert not tut.isVisible()
+    tut.begin()
+    assert step(window) == "song"
+    tut.b_close.click()
+    assert not tut.isVisible()
+
+
+def test_tutorial_ends_with_the_exported_file(piece, monkeypatch):
+    results = [None, object()]
+
+    class Dialog:
+        def __init__(self, doc, parent):
+            self.result_ = results.pop(0)
+
+        def exec(self):
+            return 0
+
+    monkeypatch.setattr("lyritty.studio.window.ExportDialog", Dialog)
+    tut = piece.tutorial
+    tut.begin()
+    tut.go(6)
+    tut.b_do.click()
+    until(lambda: not tut.refresh())
+    assert "done" not in tut.count.text()  # closed without exporting
+    tut.b_do.click()
+    until(lambda: "done" in tut.count.text())
+    tut.b_next.click()
+    assert not tut.isVisible()
+
+
 # -- opening ---------------------------------------------------------------------------------------------------
 
 
@@ -664,7 +761,9 @@ def test_smallest_window_cuts_nothing_off(piece):
             w.show()
             w.resize(w.minimumSize())
             w.a_sync.setChecked(True)
+            w.tutorial.begin()
             for i in range(4):
+                w.tutorial.go(i + 2)
                 w.tabs.setCurrentIndex(i)
                 QTest.qWait(20)
                 cut = [
