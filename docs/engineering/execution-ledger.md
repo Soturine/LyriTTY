@@ -4,7 +4,7 @@ The state of the work, for whoever continues it. Update it when a checkpoint clo
 
 ## Where things are
 - Version 0.6.0rc1 is on `main`, through PR #3 (`feat/premium-rc`). The owner decided to merge it without an independent review, which is still open (G-19).
-- The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks `ecdf3d8`, a commit of that pull request, and the GitHub release is marked as a pre-release. The repository is private, so only people with access see it.
+- The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks `ecdf3d8`, a commit of that pull request, and the GitHub release is marked as a pre-release.
 - PR #2 was merged on 2026-12-24 as `1bb1136` without an independent review, by decision of the owner.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 

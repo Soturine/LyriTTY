@@ -13,6 +13,8 @@
 
 Upstream references are **historical audit pins**, not forever-lock constraints. Every consequential run records actual installed versions/SHAs and assesses changed upstream semantics. Follow the Framework's own pinned-Framework drift logic in Engine; do not pretend the Engine SHA itself constitutes proof of matching the Framework.
 
+**Access:** Derivanta and Derivanta-Engine are private repositories. Links to them, here and in other documents, answer "not found" to anyone without access. Assertiva is public. Nothing in them is needed to install, use or test LyriTTY.
+
 ## Normative authority applied
 From [Engineering Constitution](https://github.com/Soturine/Derivanta/blob/main/constitution/ENGINEERING_CONSTITUTION.md) and [Authority and Exceptions](https://github.com/Soturine/Derivanta/blob/main/constitution/AUTHORITY_AND_EXCEPTIONS.md): law/authorization/safety + approved product contracts take precedence over generic guidance; material conflicts require an explicit decision; a tool result never becomes normative source automatically. Derivanta recommends proportionality and a simplest-adequate solution, not ceremony.
 

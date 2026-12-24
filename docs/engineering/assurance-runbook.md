@@ -14,7 +14,7 @@
 The agent selects applicable workflows based on user intent, risk, and task scope, not a monolithic checklist: (a) problem/DoR, (b) requirements/architecture, (c) quality threats, (d) implementation slice, (e) test/retest, (f) release. The agent checks source/version freshness, contradictions, missing requirements, overengineering, dependency fitness and UX. Write findings that tools did **not** detect too; the agent is not a passive CLI operator.
 
 ## 2. Derivanta Engine (deterministic static instrument)
-Reference: [Engine README](https://github.com/Soturine/Derivanta-Engine/blob/main/README.md), [CLI](https://github.com/Soturine/Derivanta-Engine/blob/main/src/derivanta_engine/cli.py). Example Windows PowerShell commands **assume executable is installed and PATH/venv configured**:
+Reference: [Engine README](https://github.com/Soturine/Derivanta-Engine/blob/main/README.md), [CLI](https://github.com/Soturine/Derivanta-Engine/blob/main/src/derivanta_engine/cli.py) (private repository, [access needed](../governance/derivanta-adoption.md)). Example Windows PowerShell commands **assume executable is installed and PATH/venv configured**:
 
 ```powershell
 $project = "C:\path\to\LyriTTY"
