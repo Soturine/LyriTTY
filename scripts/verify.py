@@ -142,7 +142,7 @@ def packages() -> str:
 
 
 def check_licence(wheel: Path, source: Path) -> None:
-    """Both packages carry the exact texts of the repository, and the metadata names the same licence."""
+    """Both packages carry the exact licence texts, the metadata names it, and the source package is complete."""
     with zipfile.ZipFile(wheel) as z, tarfile.open(source) as t:
         info = next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))
         if "License-Expression: Apache-2.0" not in z.read(info).decode("utf-8").splitlines():
@@ -154,6 +154,10 @@ def check_licence(wheel: Path, source: Path) -> None:
             packed = z.read(info.replace("METADATA", f"licenses/{name}")), member.read() if member else b""
             if any(p != wanted for p in packed):
                 raise Failed(f"{name} is missing or different in a package")
+        kept = {n.removeprefix(f"{top}/") for n in t.getnames()}
+        lost = [n for n in git("ls-files").splitlines() if not n.startswith(".git") and n not in kept]
+        if lost:
+            raise Failed(f"missing from the source package: {lost[:5]}")
 
 
 def smoke(log: str, *program: str | Path) -> str:

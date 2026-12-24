@@ -51,7 +51,7 @@ Not run: Assertiva `--mutate` (Cosmic Ray is not installed), `--provision`, `--r
 - **Text from others:** control characters never reach the terminal, and the OBS page inserts lyrics as text.
 - **OBS page:** this computer only, checks `Host`, two fixed addresses.
 - **LRCLIB:** nothing without a contact; no redirects; at most 5 MB, 10 s and one retry; answers kept for seven days.
-- **Source package:** it lacked the documents and scripts that its own tests read. Fixed.
+- **Source package:** it lacked the documents and scripts that its own tests read. Fixed; the release check now compares it with the repository.
 
 ## Upstream tools
 No defect in Derivanta, Derivanta-Engine or Assertiva was confirmed. Nothing was changed there.
