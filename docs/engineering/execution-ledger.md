@@ -3,8 +3,8 @@
 The state of the work, for whoever continues it. Update it when a checkpoint closes. Last update: 2026-12-24.
 
 ## Where things are
-- Version 0.6.0rc1 is on the branch `feat/premium-rc`, with a pull request into `main` that waits for an independent review (G-19). `main` still has the version before it.
-- The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks a commit of that branch, and the GitHub release is marked as a pre-release. The repository is private, so only people with access see it.
+- Version 0.6.0rc1 is on `main`, through PR #3 (`feat/premium-rc`). The owner decided to merge it without an independent review, which is still open (G-19).
+- The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks `ecdf3d8`, a commit of that pull request, and the GitHub release is marked as a pre-release. The repository is private, so only people with access see it.
 - PR #2 was merged on 2026-12-24 as `1bb1136` without an independent review, by decision of the owner.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 
@@ -46,6 +46,6 @@ The files of the release carry their own evidence: `BUILD.json` names the exact 
 - Reports stay in `.assurance/` and `.local/`, which Git ignores.
 
 ## Waiting for the owner
-1. A person who did not write the code reviews the pull request, with the [review packet](release-candidate-0.6.0.md#for-the-reviewer). Then the merge.
+1. A person who did not write the code reviews PR #3, with the [review packet](release-candidate-0.6.0.md#for-the-reviewer). It was merged before that review.
 2. Try the zip on another computer, and film one take with a phone (G-03, G-17).
 3. Code signing (G-09), CI (G-11), and whether the repository becomes public.
