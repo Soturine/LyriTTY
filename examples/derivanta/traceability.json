@@ -127,6 +127,78 @@
       "statement": "Optional compliant player connectors",
       "source": "docs/product/requirements.md",
       "verified_by": []
+    },
+    {
+      "id": "NFR-001",
+      "statement": "Offline local use; optional lookups do not block normal workflow",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-002",
+      "statement": "Deterministic timeline evaluator, independent from variable UI frame scheduling",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-003",
+      "statement": "Robust clock resync after pause/seek/speed changes and audio device lag",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-004",
+      "statement": "No arbitrary code execution from presets, lyrics or imported project metadata",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-005",
+      "statement": "Defensive filename/path and FFmpeg argument handling; no shell interpolation",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-006",
+      "statement": "Keyboard-only controls, readable contrast, reduced-motion option",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-007",
+      "statement": "Graceful Unicode, narrow/wide terminal, resize, missing glyph and no-color modes",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-008",
+      "statement": "No required telemetry/account/upload; redact private paths from reports where practical",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-009",
+      "statement": "Documented, repeatable Windows packaging and smoke test before promising portable app",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-010",
+      "statement": "Proper error codes, logs and reproducible incident data",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-011",
+      "statement": "Licenses/dependency SBOM and third-party attribution before distribution",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
+    },
+    {
+      "id": "NFR-012",
+      "statement": "Target <50ms cue-position error in controlled tests is aspirational, not achieved or guaranteed",
+      "source": "docs/product/requirements.md",
+      "verified_by": []
     }
   ]
 }
