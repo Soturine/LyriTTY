@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.metadata
+import importlib
 import platform
 import sys
 from dataclasses import asdict, dataclass
@@ -21,26 +21,20 @@ class Check:
     hint: str = ""
 
 
-def _package(name: str) -> str | None:
+def _library(module: str) -> str | None:
+    """Its version, or None when it does not load. Installed is not enough: a missing system library shows only here."""
     try:
-        return importlib.metadata.version(name)
-    except importlib.metadata.PackageNotFoundError:
+        return str(getattr(importlib.import_module(module), "__version__", "")) or "unknown version"
+    except (ImportError, OSError):
         return None
 
 
 def run(*, open_device: bool = False) -> dict[str, Any]:
     checks: list[Check] = []
     for name in ("textual", "numpy", "miniaudio", "sounddevice"):
-        found = _package(name)
+        found = _library(name)
         checks.append(Check(name, "ok" if found else "missing", found or "", "play"))
-    qt = _package("PySide6-Essentials")
-    if qt is None:
-        try:
-            import PySide6
-
-            qt = str(PySide6.__version__)
-        except ImportError:
-            pass
+    qt = _library("PySide6") if _library("PySide6.QtGui") else None
     checks.append(
         Check(
             "qt", "ok" if qt else "missing", qt or "", "render, studio", "" if qt else 'pip install "lyritty[studio]"'

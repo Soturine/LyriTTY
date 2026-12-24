@@ -111,6 +111,23 @@ def test_render_batch_and_cover_from_the_command_line(capsys, song, tmp_path):
     assert run(capsys, "cover", song, "--sheet", "--profile", "draft", "-o", tmp_path / "s.jpg")[0] == 0
 
 
+def test_doctor_notices_a_library_that_is_installed_but_does_not_load(monkeypatch):
+    import importlib
+
+    from lyritty import doctor
+
+    real = importlib.import_module
+
+    def broken(name, *args):
+        if name == "sounddevice":
+            raise OSError("PortAudio library not found")
+        return real(name, *args)
+
+    monkeypatch.setattr(importlib, "import_module", broken)
+    found = {c["id"]: c["status"] for c in doctor.run()["checks"]}
+    assert (found["sounddevice"], found["miniaudio"]) == ("missing", "ok")
+
+
 def test_listings_doctor_and_cache(capsys):
     assert len(run_json(capsys, "themes")[1]["themes"]) == 8
     assert run_json(capsys, "profiles")[1]["profiles"][0]["id"] == "vertical-1080"

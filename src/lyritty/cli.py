@@ -116,7 +116,7 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("-o", "--output", type=Path, required=True, help=".lrc .elrc .srt .vtt .ass or .txt")
     c.add_argument("--overwrite", action="store_true")
 
-    c = command("search", "Look lyrics up on LRCLIB (sends the title, artist and length you give).")
+    c = command("search", "Look lyrics up on LRCLIB (sends the title and artist you give).")
     c.add_argument("--title", required=True)
     c.add_argument("--artist", default="")
     c.add_argument("--duration", type=parse_time, metavar="TIME", help="length of your recording")
