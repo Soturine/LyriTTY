@@ -12,6 +12,7 @@ from lyritty.errors import DependencyError, LyrittyError
 def run(path: Path | None = None) -> int:
     try:
         from PySide6.QtCore import QLocale
+        from PySide6.QtGui import QIcon
         from PySide6.QtWidgets import QApplication
     except ImportError as exc:
         raise DependencyError(
@@ -26,6 +27,7 @@ def run(path: Path | None = None) -> int:
     assert isinstance(app, QApplication)  # noqa: S101 - nothing else creates one before the Studio
     QLocale.setDefault(QLocale("pt_BR" if i18n.language() == "pt-BR" else "en_US"))
     app.setApplicationName("LyriTTY")
+    app.setWindowIcon(QIcon(str(Path(__file__).parent.parent / "assets" / "icon.png")))
     app.setStyle("Fusion")
     app.setPalette(style.palette())
     window = Window(prefs)

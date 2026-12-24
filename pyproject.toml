@@ -38,6 +38,7 @@ dev = [
   "pytest-xdist>=3.6",
   "ruff>=0.9",
 ]
+package = ["build>=1.2", "pyinstaller>=6.11"]
 
 [tool.uv]
 default-groups = ["dev"]
@@ -57,6 +58,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra --strict-markers"
 faulthandler_timeout = 60
+tmp_path_retention_count = 1
+tmp_path_retention_policy = "failed"
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 markers = [
   "ffmpeg: needs a real ffmpeg/ffprobe on this machine",
@@ -83,6 +86,7 @@ ignore = [
 "src/lyritty/i18n/en.py" = ["E501"]
 "src/lyritty/studio/style.py" = ["E501"]
 "tools/**" = ["S"]
+"scripts/**" = ["S"]
 
 [tool.mypy]
 python_version = "3.12"
