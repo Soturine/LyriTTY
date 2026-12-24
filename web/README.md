@@ -30,4 +30,6 @@ The looks and the example lyrics come from the program (`data.js`, written by th
 On 2026-12-24, in Chrome on Windows 10, driven by a script: a WAV song, typed lyrics, tapping with Enter, undo, dragging a line, ten looks, three formats, cancelling, a video made in a hidden tab, a file that is not audio, a phone-sized window in Portuguese, reduced motion, and opening from the disk. Not tried: other browsers, real phones, a screen reader (G-20 in the [gap register](../docs/engineering/gaps.md)).
 
 ## Publishing
-Not done yet. On GitHub, Pages needs a public repository on the free plan. The built folder goes to a branch of its own, `gh-pages`, so the project's internal documents are not published with it; then Settings, Pages, Deploy from a branch, `gh-pages`, `/ (root)`. The addresses in the page expect `https://soturine.github.io/LyriTTY/`.
+The page is at https://soturine.github.io/LyriTTY/, served by GitHub Pages from the root of the branch `gh-pages`. That branch holds only the built folder, so the project's internal documents are not part of the site.
+
+A change on `main` does not publish itself. To publish again, build from a clean `main`, put the content of the folder on `gh-pages` as a new commit that names the commit it came from, push it, and compare the published files with the built ones. The addresses inside the page expect the one above.
