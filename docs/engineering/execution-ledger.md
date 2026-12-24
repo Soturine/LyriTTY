@@ -3,42 +3,19 @@
 The state of the work, for whoever continues it. Update it when a checkpoint closes. Last update: 2026-12-24.
 
 ## Where things are
-- Everything is on `main`. PR #2 (`feat/lyritty-app`) was merged on 2026-12-24 as `1bb1136`. It contained all of PR #1, which GitHub marked as merged too.
-- The owner decided to merge without an independent review. That review is still open, see the last section.
-- Version 0.5.0.dev0. No tag, no release, no public download.
+- Version 0.6.0rc1 is on the branch `feat/premium-rc`, with a pull request into `main` that waits for an independent review (G-19). `main` still has the version before it.
+- The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks a commit of that branch, and the GitHub release is marked as a pre-release. The repository is private, so only people with access see it.
+- PR #2 was merged on 2026-12-24 as `1bb1136` without an independent review, by decision of the owner.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 
-## Checks on the last revision
-Commit `cdf65e3`, Windows 10 (19045), Python 3.12.6, FFmpeg 8.0.1, no uncommitted changes. Commits up to `76498b6` only change documents. After the merge, `python scripts/verify.py full` passed on `1bb1136` in 28 s, exit 0, with the same 333 tests.
+## Checks on this version
+The files of the release carry their own evidence: `BUILD.json` names the exact commit, and `SHA256SUMS` the content. They are not repeated here, because writing them down would change the commit.
 
 | Command | Result |
 |---|---|
-| `python scripts/verify.py release` | PASSED in 300 s, all parts, exit 0 |
-| `python tools/negative_controls.py` | 17 of 17 broken rules noticed, exit 0 |
-| `install.ps1` into temporary folders, install and remove | Passed on the build of `f9b88b2`: installs, reinstalls, refuses a folder that is not its own, removes only what it added |
-
-| Part of the release check | Result |
-|---|---|
-| Style and types | Clean, 61 source files |
-| Unit tests | 179 passed |
-| Terminal, command line and network tests | 73 passed |
-| Studio tests | 45 passed |
-| Real FFmpeg tests | 36 passed |
-| Lockfile | Matches |
-| Packages, installed in an empty environment | `doctor`, `validate` and a 3 s video work |
-| Portable folder, 140 MB unpacked, 62 MB zipped | Same three steps work, and the Studio starts |
-
-That is 333 tests: 333 passed, none failed, none skipped. The Studio tests run without a visible window.
-
-Checksums of that build (`dist/`, not published):
-
-```text
-70716a13f19c3dc36c16d962cb6672995c7bdd2cd9f91b2997b994daab68ebc0  lyritty-0.5.0.dev0-py3-none-any.whl
-9764468ec9b1d55d0feae95dafacecb787662810b64a2f235693b5e87a593e96  LyriTTY-0.5.0.dev0-windows-x64-portable.zip
-9a7a0889afb612935b42fc389671c1d0d87bbc3c7d95f8cbc8c654c28075b1d8  lyritty-0.5.0.dev0.tar.gz
-06af96b87b9c3a0bdb755b06a54f5684adf2a84590f6c6fa5ada25821589f331  sbom.cdx.json
-c1cf918b911ba30866dc487b5e58765e72782126b4a510878ce1a442d3486ad4  THIRD_PARTY_NOTICES.txt
-```
+| `python scripts/verify.py release` | Must pass on the tagged commit before the files are uploaded; the result is in the release notes |
+| `python tools/negative_controls.py` | 33 of 33 broken rules noticed on `433d927`, exit 0 |
+| Engine, Assertiva, README in a new clone | [Audit](../audits/RELEASE_CANDIDATE_2026-12-24.md) |
 
 ## History
 
@@ -54,7 +31,12 @@ c1cf918b911ba30866dc487b5e58765e72782126b4a510878ce1a442d3486ad4  THIRD_PARTY_NO
 | `400c345` | CP16 | Faster first play, device retry, benchmark |
 | `74c74b1`, `f9b88b2`, `b76c99d` | CP16 | Fixes and stronger tests from the [audit](../audits/IMPLEMENTATION_2026-12-24.md) |
 | `1bb1136` | All | Merge of PR #2 into `main` |
-| After `76498b6` | CP12 | Tutorial in the Studio. `verify.py full` passed with 337 tests. The packages and checksums above are from before it |
+| `a8cef11` | CP12 | Tutorial in the Studio |
+| `d75bd7a` | RC1 | The four defects reported before this version |
+| `ed413db` | RC2 | New Studio design, theme gallery, snapping, motion, high contrast |
+| `7ddc9bc` | RC3 | `lyritty film`, VS Code tasks, tests in a real Windows console |
+| `dcaa647` | RC3 to RC5 | Large letters, Apache-2.0, contact for searches, README, guides, pictures |
+| `897ccf1`, `433d927` | RC6 | Fixes from the [audit](../audits/RELEASE_CANDIDATE_2026-12-24.md) |
 
 ## Things worth knowing
 - `PIP_NO_BUILD_ISOLATION=0` in the environment breaks source builds. `verify.py` removes it for its own commands.
@@ -64,6 +46,6 @@ c1cf918b911ba30866dc487b5e58765e72782126b4a510878ce1a442d3486ad4  THIRD_PARTY_NO
 - Reports stay in `.assurance/` and `.local/`, which Git ignores.
 
 ## Waiting for the owner
-1. An independent review of the code merged in PR #2, best done before a release. The Engine asks for one at this risk level, and the author cannot provide it.
-2. Licence (G-07), LRCLIB contact (G-08), code signing (G-09), CI (G-11).
-3. Whether and when to release.
+1. A person who did not write the code reviews the pull request, with the [review packet](release-candidate-0.6.0.md#for-the-reviewer). Then the merge.
+2. Try the zip on another computer, and film one take with a phone (G-03, G-17).
+3. Code signing (G-09), CI (G-11), and whether the repository becomes public.

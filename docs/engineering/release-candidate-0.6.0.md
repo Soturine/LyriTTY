@@ -24,7 +24,7 @@ The author of the code cannot do this review. It takes the commit named in `BUIL
 4. **Try** the portable zip on another computer, and film one take.
 5. Write what you found in the pull request, including what you did not look at.
 
-Known and accepted: [gap register](gaps.md). Findings of the tools and what was done about them: [audit](../audits/IMPLEMENTATION_2026-12-24.md).
+Known and accepted: [gap register](gaps.md). Findings of the tools and what was done about them: [audit](../audits/RELEASE_CANDIDATE_2026-12-24.md).
 
 ## From candidate to 0.6.0
 1. The review above, with its findings settled.
