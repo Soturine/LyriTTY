@@ -434,3 +434,14 @@ def test_a_project_never_makes_the_computer_contact_another(raw, tmp_path):
     project = Project()
     with refused("media-network-path"):
         background_path(Workspace(replace(project, render=replace(project.render, background=raw)), file))
+
+
+def test_text_from_others_cannot_drive_the_terminal(tmp_path):
+    evil = "A\x1b]0;title\x07B\x1b[2J\x9b2JC\tD"
+    file = tmp_path / "p.lyritty.json"
+    projects.save(FULL, file)
+    data = json.loads(file.read_text("utf-8"))
+    data["title"] = data["artist"] = data["lyrics"]["cues"][1]["text"] = evil
+    file.write_text(json.dumps(data), "utf-8")
+    project = projects.load(file).project
+    assert project.title == project.artist == project.lyrics.cues[1].text == "A]0;titleB[2J2JC\tD"

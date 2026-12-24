@@ -27,6 +27,7 @@ The first version with a download. It is a release candidate: it has only been t
 - Pausing no longer jumps ahead by the delay of the sound device, and resuming neither skips nor repeats sound.
 - A project package that is damaged or unsafe leaves nothing behind when it is refused.
 - A project received from someone can no longer make Windows contact another computer through a disguised network path.
+- Text inside a project received from someone can no longer send commands to the terminal.
 - Panels are no longer cut off in small windows, or in Portuguese.
 - Terminals with 16 colours show the words clearly in every look.
 

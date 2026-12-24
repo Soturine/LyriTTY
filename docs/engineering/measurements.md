@@ -17,6 +17,8 @@ Repeat them with `python tools/bench.py --device -o result.json`. Without `--dev
 | Export 8 s at 1080×1920, 30 fps | 5.0–5.1 s, about 47 frames/s | two themes |
 | Highest memory use of the whole run | 285 MB | process peak |
 
+The same measurements on 0.6.0rc1, the same day, with less running beside them: export 66 to 75 frames/s, painting a frame p50 11–12 ms and p95 15–19 ms, a terminal frame p50 0.4 ms and p95 0.7 ms, analysis 1.8 s, memory peak 284 MB. The painter did not change, so the difference shows how much one run can vary. The Studio's preview takes p50 2 ms and p95 under 3 ms per frame, and its tape p50 under 3 ms and p95 3.5 ms.
+
 ## Sound device
 
 Realtek speakers, through PortAudio.

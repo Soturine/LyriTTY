@@ -51,6 +51,7 @@ RULES = (
     ("export frames are one frame late", "render/spec.py", "Fraction(frame * 1000)", "Fraction((frame + 1) * 1000)", VIDEO),
     ("a video with missing frames is accepted", "render/pipeline.py", "or counted != frames:", "or counted < 0:", VIDEO),
     ("an existing file is replaced without asking", "render/pipeline.py", "if job.out.exists() and not job.overwrite:", "if False:", VIDEO),
+    ("a project keeps terminal commands in its text", "domain/codec.py", "return plain(value)", "return value", STORAGE),
     ("a mixed-slash network path is followed", "storage/projects.py", r'raw[0] in "\\/" and raw[1] in "\\/"', r'raw[:2] in ("\\\\", "//")', STORAGE),
     ("a search is sent without a contact", "providers/lrclib.py", "    if not who:\n", "    if False:\n", NET),
     ("a single pass plays past the excerpt", "audio/player.py", "if loop and limit == loop[1] and not self._once:", "if loop and limit == loop[1]:", PLAYER),

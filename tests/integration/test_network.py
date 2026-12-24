@@ -246,3 +246,9 @@ def test_overlay_stops_listening_when_closed():
     with socket.socket() as s:
         s.settimeout(1)
         assert s.connect_ex(("127.0.0.1", o.port)) != 0
+
+
+def test_lyrics_from_the_service_cannot_drive_the_terminal():
+    row = {"trackName": "a\x1b[2J", "syncedLyrics": "[00:01.00]x\x1b[2Jy", "duration": 5}
+    found = search(Query("one"), lambda url: (200, Message(), json.dumps([row]).encode()))
+    assert (found[0].title, found[0].text) == ("a[2J", "[00:01.00]x[2Jy")

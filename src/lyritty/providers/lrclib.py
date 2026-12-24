@@ -20,6 +20,7 @@ from email.message import Message
 from typing import Any
 
 from lyritty import __version__
+from lyritty.domain.codec import plain
 from lyritty.errors import DependencyError, InputError
 from lyritty.settings import load
 from lyritty.storage.files import cache_dir, write_atomic
@@ -154,8 +155,8 @@ def _retry_after(headers: Message) -> float:
 def _match(row: Any, wanted_ms: int | None) -> Match | None:
     if not isinstance(row, dict):
         return None
-    synced, plain = row.get("syncedLyrics"), row.get("plainLyrics")
-    text = synced if isinstance(synced, str) and synced.strip() else plain
+    synced, untimed = row.get("syncedLyrics"), row.get("plainLyrics")
+    text = synced if isinstance(synced, str) and synced.strip() else untimed
     if not isinstance(text, str) or not text.strip():
         return None
     seconds = row.get("duration")
@@ -171,7 +172,7 @@ def _match(row: Any, wanted_ms: int | None) -> Match | None:
         name("albumName"),
         ms,
         text is synced,
-        text,
+        plain(text),
         ms - wanted_ms if wanted_ms is not None and ms else None,
     )
 

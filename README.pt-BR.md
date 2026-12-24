@@ -122,7 +122,7 @@ Alguns dos problemas resolvidos:
 | Projetos e letras de outras pessoas não são confiáveis | Leitura rígida com limites. Sem código, sem shell, e nenhum caminho sai do pacote | [codec.py](src/lyritty/domain/codec.py) |
 | Uma exportação que falhou não pode parecer pronta | Confere o arquivo com o ffprobe antes de dar o nome final | [pipeline.py](src/lyritty/render/pipeline.py) |
 
-**Medido** num notebook (Ryzen 5 7535HS, sem codificar pela placa de vídeo): exporta 1080×1920 a cerca de 47 quadros por segundo, e o relógio do tocador fica a no máximo 6 ms de uma linha reta. No arquivo exportado, o som fica a até 5 ms do lugar e a linha aparece no quadro exato. [Métodos e limites](docs/engineering/measurements.md) (em inglês).
+**Medido** num notebook (Ryzen 5 7535HS, sem codificar pela placa de vídeo): exporta 1080×1920 de 47 a 75 quadros por segundo, e o relógio do tocador fica a no máximo 6 ms de uma linha reta. No arquivo exportado, o som fica a até 5 ms do lugar e a linha aparece no quadro exato. [Métodos e limites](docs/engineering/measurements.md) (em inglês).
 
 **Testado** por mais de 500 testes automáticos: unidade, terminal, Studio e exportações reais do FFmpeg conferidas quadro a quadro. Outra ferramenta quebra as regras de propósito, uma por vez, para ver se algum teste percebe.
 

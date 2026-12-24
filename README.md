@@ -122,7 +122,7 @@ Some of the problems behind it:
 | Projects and lyrics received from others are not trusted | Strict decoding with size limits. No code, no shell, and no path may leave a bundle | [codec.py](src/lyritty/domain/codec.py) |
 | A failed export must not look finished | Checks the finished file with ffprobe before it gets its final name | [pipeline.py](src/lyritty/render/pipeline.py) |
 
-**Measured** on one laptop (Ryzen 5 7535HS, no video card encoder): 1080×1920 exports at about 47 frames per second, and the player clock stays within 6 ms of a straight line. In the exported file, the sound is within 5 ms of its place and the line is on the exact frame. [Methods and limits](docs/engineering/measurements.md).
+**Measured** on one laptop (Ryzen 5 7535HS, no video card encoder): 1080×1920 exports at 47 to 75 frames per second, and the player clock stays within 6 ms of a straight line. In the exported file, the sound is within 5 ms of its place and the line is on the exact frame. [Methods and limits](docs/engineering/measurements.md).
 
 **Tested** by more than 500 automated tests: unit, terminal, Studio, and real FFmpeg exports read back frame by frame. Another tool breaks the rules on purpose, one at a time, to check that some test notices.
 

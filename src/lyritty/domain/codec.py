@@ -17,6 +17,13 @@ from typing import Any, Literal, TypeVar, Union
 from lyritty.errors import InputError
 
 T = TypeVar("T")
+#: C0 and C1 controls, except tab and line ends. Printed in a terminal they could move the cursor, clear the screen or
+#: rename the window, so no text from a file or from the network keeps them.
+_CONTROLS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+
+
+def plain(text: str) -> str:
+    return _CONTROLS.sub("", text)
 
 
 def spec(
@@ -120,7 +127,7 @@ def _decode(hint: Any, value: Any, meta: Any, path: str) -> Any:
             raise _bad(path, "is too long")
         if meta.get("pattern") and not re.fullmatch(meta["pattern"], value):
             raise _bad(path, "has an invalid format")
-        return value
+        return plain(value)
     raise TypeError(f"unsupported field type at {path}: {hint!r}")
 
 
