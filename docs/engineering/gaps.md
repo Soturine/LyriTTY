@@ -21,6 +21,7 @@ What is missing, why, and what would close it. A gap leaves this list only with 
 | G-17 | Filmed with a real phone | NOT_RUN | Needs a phone in front of the screen. Bands, focus and exposure depend on both | One take of the Studio and one of the VS Code terminal |
 | G-18 | Windows Terminal, WSL and other terminals | NOT_TESTED | The tests use the Windows console directly, and VS Code was driven by hand | `lyritty film --demo` in each |
 | G-19 | Independent review | OPEN | The Engine asks for one at this risk level. The author cannot review their own work | A person who did not write it reads the [review packet](release-candidate-0.6.0.md#for-the-reviewer) |
+| G-20 | The web page in other browsers and on real phones | NOT_TESTED | Driven by a script in Chrome 1366 × 768 and at phone size on the development computer. `verify.py` checks its engine, texts, colours and privacy rules, but opens no browser | One song made into a video in Edge, Firefox, Safari and a phone; then the results in [web/README.md](../../web/README.md) |
 
 ## Closed
 

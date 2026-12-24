@@ -67,7 +67,7 @@ packages = ["src/lyritty"]
 [tool.hatch.build.targets.sdist]
 # Everything the tests read, so that they also run from the source package.
 include = [
-  "/src", "/tests", "/examples", "/docs", "/scripts", "/tools", "/packaging",
+  "/src", "/tests", "/examples", "/docs", "/scripts", "/tools", "/packaging", "/web",
   "/AGENTS.md", "/README.md", "/README.pt-BR.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml", "/uv.lock",
 ]
 
