@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QMessageBox,
 from lyritty import i18n, settings
 from lyritty.audio.output import SilentOutput
 from lyritty.domain.theme import BUILTIN
+from lyritty.errors import OutputError
 from lyritty.motion.evaluator import evaluate
 from lyritty.render.painter import FramePainter
 from lyritty.storage import projects
@@ -517,6 +518,39 @@ def test_save_reopen_and_dirty_mark(piece, tmp_path, monkeypatch):
     piece.doc.history.undo()
     assert piece.doc.dirty
     assert open_path(file).project.global_offset_ms == 50
+
+
+def test_save_as_elsewhere_still_finds_the_song_after_undo_and_reopen(window, song, tmp_path, monkeypatch):
+    """LY-AUD-001: relative names belong to the old project file, not to the new one."""
+    first, second = song.with_name("one.lyritty.json"), tmp_path / "outra pasta ção" / "two.lyritty.json"
+    second.parent.mkdir()
+    window.doc.open(open_path(song))
+    window.use_text("One\nTwo\n")
+    assert window._save_to(first)
+    assert window.doc.project.media.path == song.name
+    sha = window.doc.project.media.sha256
+    window.shift_all(50)
+    before = first.read_bytes()
+    monkeypatch.setattr("lyritty.storage.projects.write_atomic", _no_space)
+    assert not window._save_to(second)
+    assert window.doc.workspace.project_file == first  # a failed save moves nothing
+    assert window.doc.dirty
+    monkeypatch.undo()
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: None)
+    assert window._save_to(second)
+    assert not window.doc.dirty
+    assert first.read_bytes() == before
+    window.doc.history.undo()
+    window.doc.history.undo()
+    assert window._save_to(second)  # an old state must not bring the old name back
+    for file in (first, second):
+        ws = open_path(file)
+        assert ws.diagnostics == []
+        assert (ws.audio.duration_ms, ws.project.media.sha256) == (12_000, sha)
+
+
+def _no_space(path, data):
+    raise OutputError("write-failed", "Cannot write.")
 
 
 def test_failed_save_is_reported_and_stays_dirty(piece, tmp_path):

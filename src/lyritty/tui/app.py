@@ -498,14 +498,13 @@ class LyrittyTui(App[None]):
     def action_save(self) -> None:
         target = self._save_target()
         try:
-            saved = projects.save(self.history.project, target)
+            projects.save(self.history.project, target, base=self.workspace.project_file)
         except LyrittyError as exc:
             self.notify(explain(exc), severity="error", markup=False)
             return
-        if saved != self.history.project:
-            self.history.apply(saved, t("edit.save"))
+        old, self.workspace.project_file = self.workspace.project_file, target
+        self.history.rewrite(lambda p: projects.rebase(p, old, target))
         self.history.mark_saved()
-        self.workspace.project_file = target
         self._refresh_project()
         prefs.save(prefs.remember(prefs.load(), target))
         self.notify(t("tui.saved", name=target.name), markup=False)

@@ -54,7 +54,6 @@ Sincronização
     "edit.tap": "Marcar linha",
     "edit.tap_word": "Marcar palavra",
     "edit.offset": "Ajuste geral",
-    "edit.save": "Salvar",
     # Studio
     "edit.clear_words": "Remover tempos das palavras",
     "edit.clip": "Editar trecho salvo",

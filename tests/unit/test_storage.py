@@ -1,6 +1,9 @@
 """FR-015, NFR-004, NFR-005: projects are data, saves are atomic, bundles cannot escape their folder."""
 
 import json
+import shutil
+import unicodedata
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -9,7 +12,7 @@ import pytest
 
 from lyritty.domain.codec import from_json, json_schema, to_json
 from lyritty.domain.cues import Cue, Lyrics, Word
-from lyritty.domain.project import Clip, Marker, Media, Project
+from lyritty.domain.project import Clip, Marker, Media, Project, RenderPrefs
 from lyritty.domain.theme import BUILTIN, Palette, Theme
 from lyritty.errors import InputError
 from lyritty.storage import files, projects, themes
@@ -216,19 +219,184 @@ def test_packages_that_cannot_be_read_give_a_clear_error(tmp_path, damage):
 def test_zip_bomb_and_symlink_are_refused(tmp_path):
     z = tmp_path / "b.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
-        f.writestr("project.lyritty.json", projects.dumps(Project()))
+        f.writestr("project.lyritty.json", projects.dumps(Project(media=Media("media/a.wav"))))
         f.writestr("media/a.wav", b"\0" * 60_000_000)
     with refused("bundle-unsafe"):
         projects.unbundle(z, tmp_path / "out")
     assert not (tmp_path / "out").exists()
     with zipfile.ZipFile(z, "w") as f:
-        f.writestr("project.lyritty.json", projects.dumps(Project()))
+        f.writestr("project.lyritty.json", projects.dumps(Project(media=Media("media/link"))))
         info = zipfile.ZipInfo("media/link")
         info.external_attr = 0o120777 << 16
         f.writestr(info, "/etc/passwd")
     with refused("bundle-unsafe"):
         projects.unbundle(z, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+@pytest.fixture
+def packed(tmp_path):
+    """A real bundle: audio with its hash, a picture with an accent in its name."""
+    home = tmp_path / "from"
+    home.mkdir()
+    (home / "a.wav").write_bytes(b"RIFF" + bytes(range(256)) * 40)
+    (home / "capa ação.png").write_bytes(b"picture")
+    file = home / "p.lyritty.json"
+    render = RenderPrefs(background=str(home / "capa ação.png"))
+    p = projects.save(Project(media=projects.make_media(home / "a.wav", 10, file), render=render), file)
+    return projects.bundle(p, file, tmp_path / "b.lyritty.zip", include_media=True)
+
+
+def rezip(source, target, change):
+    """Copy a bundle member by member, letting `change` alter the list of (name, data)."""
+    with zipfile.ZipFile(source) as z:
+        items = change([(i.filename, z.read(i)) for i in z.infolist()])
+    with warnings.catch_warnings(), zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        warnings.simplefilter("ignore")  # zipfile warns about the duplicates this makes on purpose
+        for name, data in items:
+            info = zipfile.ZipInfo("x")
+            info.filename = name
+            z.writestr(info, data)
+    return target
+
+
+def test_bundle_carries_the_picture_too(packed, tmp_path):
+    out = projects.unbundle(packed, tmp_path / "deep" / "er" / "out")
+    back = projects.load(out).project
+    assert (out.parent / back.render.background).read_bytes() == b"picture"
+    assert projects.media_path(back, out).stat().st_size == 4 + 256 * 40
+    assert not list(tmp_path.rglob(".lyritty-unpack-*"))
+
+
+BAD = {
+    "duplicate": (lambda m: [*m, ("media/a.wav", b"again")], "bundle-unsafe"),
+    "same name in other case": (lambda m: [*m, ("media/A.WAV", b"x")], "bundle-unsafe"),
+    "same name, other accents": (
+        lambda m: [*m, (unicodedata.normalize("NFD", "media/capa ação.png"), b"x")],
+        "bundle-unsafe",
+    ),
+    "windows device": (lambda m: [*m, ("media/NUL.wav", b"x")], "bundle-unsafe"),
+    "trailing dot": (lambda m: [*m, ("media/a.wav.", b"x")], "bundle-unsafe"),
+    "folder": (lambda m: [*m, ("media/sub/", b"")], "bundle-unsafe"),
+    "unmentioned file": (lambda m: [*m, ("media/setup.exe", b"x")], "bundle-unsafe"),
+    "missing file": (lambda m: [x for x in m if x[0] != "media/a.wav"], "bundle-invalid"),
+    "changed recording": (lambda m: [(n, d + b"!" if n == "media/a.wav" else d) for n, d in m], "bundle-invalid"),
+    "outside reference": (
+        lambda m: [(n, d.replace(b"media/a.wav", b"../../a.wav")) for n, d in m if n != "media/a.wav"],
+        "bundle-unsafe",
+    ),
+    "no project": (lambda m: m[1:], "bundle-invalid"),
+}
+
+
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize("what", BAD)
+def test_a_refused_bundle_leaves_nothing_and_the_good_one_then_works(packed, tmp_path, what, existing):
+    change, code = BAD[what]
+    bad = rezip(packed, tmp_path / "bad.zip", change)
+    out = tmp_path / "new" / "out"
+    if existing:
+        out.mkdir(parents=True)
+    before = sorted(tmp_path.rglob("*"))
+    with refused(code):
+        projects.unbundle(bad, out)
+    assert sorted(tmp_path.rglob("*")) == before
+    assert projects.load(projects.unbundle(packed, out)).project.media.path == "media/a.wav"
+
+
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize("when", ["bad crc", "disk full", "ctrl+c", "publishing"])
+def test_unpacking_that_fails_halfway_cleans_up_after_itself(packed, tmp_path, monkeypatch, when, existing):
+    source, out = packed, tmp_path / "out"
+    if existing:
+        out.mkdir()
+    expected = refused("write-failed")
+    if when == "bad crc":
+        raw = bytearray(packed.read_bytes())
+        raw[raw.index(b"RIFF") + 9] ^= 1
+        source = tmp_path / "crc.zip"
+        source.write_bytes(raw)
+        expected = refused("bundle-invalid")
+    elif when == "publishing":
+        monkeypatch.setattr(projects, "_rename", lambda a, b: (_ for _ in ()).throw(PermissionError(13, "busy")))
+    else:
+        real, error = shutil.copyfileobj, OSError(28, "No space left") if when == "disk full" else KeyboardInterrupt()
+
+        def fail_on_media(src, dst, size):
+            real(src, dst, size)
+            if "media" in str(dst.name):
+                raise error
+
+        monkeypatch.setattr(projects.shutil, "copyfileobj", fail_on_media)
+        if when == "ctrl+c":
+            expected = pytest.raises(KeyboardInterrupt)
+    before = sorted(tmp_path.rglob("*"))
+    with expected:
+        projects.unbundle(source, out)
+    assert sorted(tmp_path.rglob("*")) == before
+    monkeypatch.undo()
+    assert projects.unbundle(packed, out).is_file()
+
+
+def test_a_huge_manifest_is_refused_before_it_is_read(tmp_path, monkeypatch):
+    z = tmp_path / "b.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("project.lyritty.json", b" " * 5000)
+    monkeypatch.setattr(projects, "MAX_PROJECT_BYTES", 4999)
+    monkeypatch.setattr(zipfile.ZipFile, "read", lambda *a: pytest.fail("read"))
+    with refused("bundle-unsafe"):
+        projects.unbundle(z, tmp_path / "out")
+
+
+def test_a_project_cannot_have_a_private_file_packed_by_naming_it(tmp_path):
+    secret = tmp_path / "private.key"
+    secret.write_bytes(b"secret")
+    (tmp_path / "p").mkdir()
+    file = tmp_path / "p" / "p.lyritty.json"
+    p = Project(media=Media("../private.key", sha256="0" * 64))
+    file.write_bytes(projects.dumps(p))
+    with refused("media-different"):
+        projects.bundle(p, file, tmp_path / "x.zip", include_media=True)
+    assert not (tmp_path / "x.zip").exists()
+
+
+PLACES = {
+    "beside the song": ("music", "music"),
+    "to another folder": ("music", "projects/sub"),
+    "back beside the song": ("projects", "music"),
+    "from below the song": ("music/projects", "other place ção"),
+}
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_saving_elsewhere_keeps_pointing_at_the_same_files(tmp_path, place):
+    first, second = (tmp_path / p for p in PLACES[place])
+    music = tmp_path / "music"
+    for folder in (first, second, music):
+        folder.mkdir(parents=True, exist_ok=True)
+    song, picture = music / "canção 1.wav", music / "capa.png"
+    song.write_bytes(b"sound")
+    picture.write_bytes(b"picture")
+    one, two = first / "one.lyritty.json", second / "two.lyritty.json"
+    p = projects.save(
+        Project(media=projects.make_media(song, 7, one), render=RenderPrefs(background=str(picture))), one
+    )
+    q = projects.save(p, two, base=one)
+    for file, project in ((one, projects.load(one).project), (two, projects.load(two).project), (two, q)):
+        assert projects.media_path(project, file).resolve() == song.resolve()
+        assert projects.media_path(project, file).read_bytes() == b"sound"
+        assert (file.parent / project.render.background).read_bytes() == b"picture"
+        assert (project.media.sha256, project.media.duration_ms) == (p.media.sha256, 7)
+    assert (q.media.path == song.name) == (second == music)  # beside the song the folder can move as a whole
+
+
+def test_rebasing_leaves_missing_empty_and_network_references_meaningful(tmp_path):
+    one, two = tmp_path / "a" / "1.lyritty.json", tmp_path / "b" / "2.lyritty.json"
+    assert projects.rebase(Project(), one, two) == Project()
+    gone = projects.rebase(Project(media=Media("gone.wav")), one, two)
+    assert Path(gone.media.path) == (tmp_path / "a" / "gone.wav").resolve()
+    share = Project(media=Media("\\\\host\\share\\a.wav"))
+    assert projects.rebase(share, one, two) == share
 
 
 def test_theme_files(tmp_path):

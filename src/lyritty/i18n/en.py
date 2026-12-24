@@ -54,7 +54,6 @@ Sync
     "edit.tap": "Tap line",
     "edit.tap_word": "Tap word",
     "edit.offset": "Global offset",
-    "edit.save": "Save",
     # Studio
     "edit.clear_words": "Remove word times",
     "edit.clip": "Edit clip",

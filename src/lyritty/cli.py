@@ -524,7 +524,7 @@ def _project(args: argparse.Namespace) -> int:
             raise InputError("bad-extension", f"Name the project like song{projects.SUFFIX}.")
         ws = _open(args)
         project = replace(ws.project, theme_id=_theme_id(ws, args.theme) or ws.project.theme_id)
-        projects.save(project, args.output)
+        projects.save(project, args.output, base=ws.project_file)
         out = args.output
     elif args.action == "clip":
         ws = open_path(args.file)

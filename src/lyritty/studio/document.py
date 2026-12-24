@@ -166,10 +166,11 @@ class Document(QObject):
 
     def save(self, path: Path) -> None:
         stale = self._autosave_target()
-        saved = projects.save(self.project, path)
+        old = self.workspace.project_file
+        projects.save(self.project, path, base=old)
         self.workspace.project_file = path
         self._unsaved_media = False
-        self.history.rewrite(lambda p: replace(p, media=saved.media))
+        self.history.rewrite(lambda p: projects.rebase(p, old, path))
         self.history.mark_saved()
         projects.autosave_path(stale).unlink(missing_ok=True)
 
