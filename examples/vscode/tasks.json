@@ -12,7 +12,7 @@
       "detail": "Film Mode with the lyrics that come with LyriTTY, without sound",
       "type": "process",
       "command": "lyritty",
-      "args": ["film", "--demo", "--theme", "code-desk"],
+      "args": ["film", "--demo", "--theme", "code-desk", "--big"],
       "presentation": { "panel": "dedicated", "focus": true, "echo": false, "clear": true, "showReuseMessage": false },
       "problemMatcher": []
     },

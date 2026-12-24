@@ -173,6 +173,11 @@ def test_no_file_asks_and_shows_the_command_for_next_time(terminal, tmp_path):
 def test_giving_up_on_the_questions(terminal):
     term = terminal("film")
     term.until("drag the file here")
+    # In the microseconds between showing the question and reading the keyboard, Python on Windows notes Ctrl+C but
+    # acts on it only at the next key (seen once in 24 tries on a busy computer). Nobody types that fast.
+    ends = time.monotonic() + 0.5
+    while time.monotonic() < ends:
+        term._pump(0.05)
     term.type("\x03")
     assert term.finish() == 130
     assert "Traceback" not in term.raw

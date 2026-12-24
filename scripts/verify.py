@@ -25,6 +25,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 import venv
 import xml.etree.ElementTree as ET
@@ -131,12 +132,28 @@ def packages() -> str:
     foreign = [n for n in names if not n.startswith("lyritty")]
     if foreign:
         raise Failed(f"unexpected files in the wheel: {foreign[:5]}")
+    check_licence(wheel, next(DIST.glob("*.tar.gz")))
     home = ROOT / ".local" / "clean-venv"
     venv.EnvBuilder(with_pip=True, clear=True).create(home)
     bin_ = home / ("Scripts" if os.name == "nt" else "bin")
     python = bin_ / ("python.exe" if os.name == "nt" else "python")
     run("packages", python, "-m", "pip", "install", "--no-input", "-q", f"{wheel}[studio]", timeout=280)
     return f"{wheel.name}, {len(names)} files; {smoke('packages', python, '-m', 'lyritty')}"
+
+
+def check_licence(wheel: Path, source: Path) -> None:
+    """Both packages carry the exact texts of the repository, and the metadata names the same licence."""
+    with zipfile.ZipFile(wheel) as z, tarfile.open(source) as t:
+        info = next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))
+        if "License-Expression: Apache-2.0" not in z.read(info).decode("utf-8").splitlines():
+            raise Failed("the wheel does not say it is Apache-2.0")
+        top = source.name.removesuffix(".tar.gz")
+        for name in ("LICENSE", "NOTICE"):
+            wanted = (ROOT / name).read_bytes()
+            member = t.extractfile(f"{top}/{name}")
+            packed = z.read(info.replace("METADATA", f"licenses/{name}")), member.read() if member else b""
+            if any(p != wanted for p in packed):
+                raise Failed(f"{name} is missing or different in a package")
 
 
 def smoke(log: str, *program: str | Path) -> str:
@@ -172,6 +189,8 @@ def portable() -> str:
     run("portable", PY, "scripts/notices.py", folder)
     shutil.copy2(ROOT / "packaging" / "install.ps1", folder)
     shutil.copy2(ROOT / "packaging" / "READ ME FIRST.txt", folder)
+    for name in ("LICENSE", "NOTICE"):
+        shutil.copy2(ROOT / name, folder / f"{name}.txt")
     note = smoke("portable", folder / "lyritty.exe")
     studio = subprocess.Popen(
         [str(folder / "LyriTTY Studio.exe")],

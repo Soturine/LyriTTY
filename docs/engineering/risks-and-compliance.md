@@ -42,7 +42,7 @@ Imported LRC/project/theme is untrusted; reject path traversals, absolute path l
 Remaining risk: audio and picture decoders are native code reading files the user chose. They run inside the program, not in a sandbox.
 
 ## Licenses
-No license has been selected (options in ADR-014). A public GitHub repository without LICENSE does **not** automatically permit reuse. Before third-party source import or a release, decide license, inspect dependency/model/font/codec terms, create NOTICE/SBOM where appropriate, and document provenance of graphics/audio.
+LyriTTY is under Apache-2.0 (ADR-014). Each build carries `LICENSE`, `NOTICE`, the licences of its components and an SBOM. Before importing source, a model, a font or a codec from someone else, check that its terms allow it here, and document where graphics and audio come from.
 
 ## Privacy
 Store local project metadata in user-chosen paths; default to no account or analytics. Network lyrics lookup is an explicit option with transparent query parameters. Logs may include song title or filesystem path; redact in shareable bug reports.

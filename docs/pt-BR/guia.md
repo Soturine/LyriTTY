@@ -4,7 +4,9 @@ O LyriTTY mostra letras no tempo da música: no terminal, num editor e em vídeo
 
 ## Instalar
 
-Você precisa do Windows 10 ou 11, do Python 3.12 ou mais novo e, para exportar vídeo, do FFmpeg.
+Sem Python: baixe o zip portátil em [Releases](https://github.com/Soturine/LyriTTY/releases), descompacte e abra `LyriTTY Studio.exe`. Para exportar vídeo, rode uma vez `winget install Gyan.FFmpeg`.
+
+Pelo código, você precisa do Windows 10 (o 11 ainda não foi testado), do Python 3.12 ou mais novo e do FFmpeg:
 
 ```powershell
 winget install Gyan.FFmpeg
@@ -36,7 +38,51 @@ Para ver o visual sem usar seus arquivos, escolha Abrir o exemplo. Ele tem só a
 2. Aperte F11. A tela mostra só a letra e começa depois da contagem.
 3. R começa outra tomada. Esc sai.
 
+Sem o Studio, `lyritty film musica.mp3` faz o mesmo num terminal.
+
 Para gravar melhor, diminua um pouco o brilho da tela, trave foco e exposição no celular e apague as luzes. Se aparecerem faixas se movendo, troque a taxa de quadros do celular. Exportar o vídeo dá mais qualidade; filmar dá o visual de tela de verdade.
+
+## Letra no terminal do VS Code
+
+![A letra se digitando em tamanho grande no terminal do VS Code, abaixo de um arquivo Python](../media/vscode-terminal.gif)
+
+Abra o terminal do VS Code (Exibir, Terminal) e rode:
+
+```powershell
+lyritty film --demo --big                                      # o exemplo, sem som
+lyritty film musica.mp3 --start 0:42 --end 0:57 --theme code-desk --big
+lyritty film                                                   # pergunta tudo
+```
+
+Se o VS Code não achar o `lyritty`, escreva o caminho completo: `.venv\Scripts\lyritty.exe` na pasta do código, ou `lyritty.exe` na pasta portátil.
+
+| Tecla | |
+|---|---|
+| R | nova tomada, com contagem |
+| Espaço | pausa, toca |
+| G | letras grandes ou normais |
+| T | próximo tema |
+| P, I | linha de progresso, título |
+| Esc, Q | sai; o terminal volta como estava |
+
+| Opção | |
+|---|---|
+| `--pre-roll 3` | ouvir três segundos antes do trecho |
+| `--once` | parar no fim em vez de repetir |
+| `--countdown 5` | mais tempo para chegar ao celular |
+| `--layout full` | o formato do vídeo no meio; `beside` usa o painel inteiro |
+
+**Com um clique.** Copie [examples/vscode/tasks.json](../../examples/vscode/tasks.json) para a pasta `.vscode` do seu projeto e escolha Terminal, Executar Tarefa. O VS Code pergunta se você confia na pasta antes de rodar qualquer tarefa. Para recomeçar, aperte R; rodar a tarefa de novo só mostra a que já está aberta.
+
+**Enquadramento.** As letras grandes pedem um painel de umas 72 colunas. Ctrl+= e Ctrl+- mudam o tamanho de tudo; `terminal.integrated.fontSize`, nas suas configurações, muda só o terminal. Esconda a barra lateral com Ctrl+B e ligue o Não Perturbe, para nenhum aviso aparecer. Confira se não há arquivo, nome ou senha na tela.
+
+**Três jeitos de fazer o vídeo**
+
+1. **Celular.** Tela e mesa de verdade. Deixe o celular firme e grave o som junto, ou coloque a música depois, na edição.
+2. **Gravador de tela**, como o OBS com captura de janela. Mais nítido, com o som do computador. Terminais desenham até uns 30 quadros por segundo.
+3. **`lyritty render`.** Tempo exato e qualidade máxima, mas é o próprio vídeo, não a sua tela.
+
+Se a letra vier antes do som, o que é comum com Bluetooth, aumente o atraso do som nas configurações do Studio.
 
 ## Vários trechos curtos da mesma música
 
@@ -52,7 +98,7 @@ lyritty batch musica.lyritty.json -o trechos --theme neon-typewriter --theme amb
 
 ```powershell
 lyritty play musica.mp3
-lyritty play musica.mp3 --film --start 0:42 --end 0:57
+lyritty film musica.mp3 --start 0:42 --end 0:57
 lyritty sync musica.mp3 --lyrics letra.txt
 lyritty render musica.mp3 --start 0:42 --end 0:57 -o clipe.mp4
 lyritty render musica.mp3 --mute -o sem-som.mp4
@@ -60,6 +106,10 @@ lyritty overlay musica.mp3
 ```
 
 O último mostra um endereço para usar no OBS, como fonte de navegador. Ele só funciona neste computador.
+
+## Buscar letras
+
+Use Arquivo, Buscar letra, ou `lyritty search "título" --artist "nome"`. O serviço, lrclib.net, pede que os programas digam como falar com quem busca. Escreva uma página ou e-mail seu em **Contato para buscas**, nas Configurações, ou na variável `LYRITTY_CONTACT`. Ele vai junto em cada busca, com o título e o artista. Enquanto estiver vazio, nada é enviado.
 
 ## Quando algo dá errado
 
@@ -78,4 +128,4 @@ O último mostra um endereço para usar no OBS, como fonte de navegador. Ele só
 
 Encontrar uma música ou letra não dá direito de publicá-la. Confira se você tem permissão antes de postar.
 
-Não há conta, telemetria nem envio de arquivos. Só a busca de letras usa a internet: ela envia título e artista ao lrclib.net quando você pede. O LyriTTY não baixa músicas e não funciona com serviços de streaming.
+Não há conta, telemetria nem envio de arquivos. Só a busca de letras usa a internet: ela envia título, artista e o contato que você definiu ao lrclib.net, quando você pede. O LyriTTY não baixa músicas e não funciona com serviços de streaming.

@@ -13,9 +13,17 @@ from rich.text import Text
 from lyritty.domain.theme import Theme
 from lyritty.motion import graphemes
 from lyritty.motion.evaluator import FrameState, LineState
+from lyritty.tui import letters
 
 BLOCKS = " ▁▂▃▄▅▆▇█"
 CURSOR = {"block": "█", "bar": "▏", "underscore": "▁", "none": ""}
+#: The same cursors beside large letters, three cells wide.
+LARGE_CURSOR = {
+    "none": (),
+    "block": ("▄▄ ", "██ ", "██ ", "██ ", "   "),
+    "bar": ("▄  ", "█  ", "█  ", "█  ", "   "),
+    "underscore": ("   ", "   ", "   ", "▄▄▄", "   "),
+}
 ASPECT = {"9:16": 9 / 16, "1:1": 1.0, "16:9": 16 / 9}
 
 
@@ -52,10 +60,11 @@ class Stage:
     text and background. Rounding every theme color to 16 could leave gray text on gray.
     """
 
-    def __init__(self, theme: Theme, *, color: bool = True, basic: bool = False) -> None:
+    def __init__(self, theme: Theme, *, color: bool = True, basic: bool = False, big: bool = False) -> None:
         self.theme = theme
         self.color = color
         self.basic = basic
+        self.big = big
 
     def _style(self, color: str, *, opacity: float = 1.0, bold: bool = False, dim: bool = False) -> Style:
         if not self.color:
@@ -127,7 +136,7 @@ class Stage:
 
     def _lyrics(self, s: FrameState, inner: int, room: int) -> list[Text]:
         pal = self.theme.palette
-        active = self._active(s, inner)
+        active = (self._big(s, inner, room) if self.big else None) or self._active(s, inner)
         for t in self._secondary(s):
             active += self._plain(t, inner, self._style(pal.dim, opacity=s.opacity, dim=True))
         active = active[:room]
@@ -189,6 +198,43 @@ class Stage:
             if hidden:  # keeps centred text still while it is being typed
                 line.append(" " * hidden, self._style(pal.text))
             out.append(line)
+        return out
+
+    def _big(self, s: FrameState, inner: int, room: int) -> list[Text] | None:
+        """The line in large letters, or None when it would not fit whole: small text is better than half a line."""
+        text = self._case(s.line.text) if s.line else ""
+        if not text or not letters.fits(text):
+            return None
+        ranges = letters.wrap(text, inner - 3)
+        if ranges is None or len(ranges) * letters.ROWS > room:
+            return None
+        pal, motion = self.theme.palette, self.theme.motion
+        timed = s.word_timing != "none" and motion.highlight != "none"
+        sung = self._style(pal.accent, opacity=s.opacity)
+        plain, cursor = self._style(pal.text, opacity=s.opacity), self._style(pal.cursor)
+        gs = graphemes.split(text)
+        shape = LARGE_CURSOR[motion.cursor] if s.cursor else ()
+        placed = not shape
+        out: list[Text] = []
+        for a, b in ranges:
+            here = not placed and s.visible <= b
+            placed = placed or here
+            for row in range(letters.ROWS):
+                line = Text()
+                for i in range(a, b):
+                    if here and i == max(a, s.visible):
+                        line.append(shape[row], cursor)
+                    art = letters.cells(gs[i])[row]
+                    shown = i < s.visible
+                    line.append(art if shown else " " * len(art), sung if timed and i < s.sung else plain)
+                if here and s.visible >= b:
+                    line.append(shape[row], cursor)
+                elif here:  # the cursor stands where the next letter will be, so centered lines keep still
+                    line.right_crop(3)
+                    line.append("   ", plain)
+                else:
+                    line.append("   ", plain)
+                out.append(line)
         return out
 
     def _secondary(self, s: FrameState) -> list[str]:

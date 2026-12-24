@@ -35,6 +35,7 @@ from lyritty.workspace import Workspace, make_player
 FRAME = 1 / 30
 #: Fewer columns than this and lyrics break into single words.
 READABLE = 28
+READABLE_BIG = 72
 NOTHING = Timeline([], 0)
 Layout = Literal["auto", "full", "beside"]
 
@@ -51,6 +52,7 @@ class Capture:
     countdown_s: int | None = None
     pre_roll_ms: int = 0
     once: bool = False
+    big: bool = False
 
 
 def clock(ms: int) -> str:
@@ -120,6 +122,7 @@ class LyrittyTui(App[None]):
         Binding("ctrl+y", "redo", ""),
         Binding("ctrl+s", "save", ""),
         Binding("f", "film", ""),
+        Binding("g", "big", ""),
         Binding("i", "title", ""),
         Binding("p", "progress", ""),
         Binding("c", "layout", ""),
@@ -193,6 +196,8 @@ class LyrittyTui(App[None]):
         self.player.seek(self._from)
         if self._excerpt is not None:
             self._keep_to(*self._excerpt)
+        elif self.capture is not None:
+            self._keep_to(self._from, self.player.duration_ms)
         for d in self.workspace.diagnostics:
             if d.level != "info":
                 where = f" ({t('tui.line')} {d.line})" if d.line else ""
@@ -236,10 +241,11 @@ class LyrittyTui(App[None]):
         self.look: Theme = self.history.project.theme(self._theme_id)
         if self.reduced:
             self.look = calm(self.look)
-        self.stage = Stage(self.look, color=self.colorful, basic=self._basic)
+        self.stage = Stage(self.look, color=self.colorful, basic=self._basic, big=self._film and self.shown.big)
         self._last_key = None
 
     def _apply_classes(self) -> None:
+        self.stage.big = self._film and self.shown.big
         self.screen.set_class(self._film, "film")
         self.screen.set_class(self._sync, "sync")
         if self.colorful and not self._basic:
@@ -268,6 +274,8 @@ class LyrittyTui(App[None]):
     # -- drawing ---------------------------------------------------------------------------------------------
 
     def _tick(self) -> None:
+        if not self.query("#stage"):  # closing: the timer may fire once more after the screen is gone
+            return
         if self.player.paused_by_lost_device():
             self.notify(t("player.device_lost"), severity="warning", timeout=10)
         now = self.player.position_ms()
@@ -320,7 +328,7 @@ class LyrittyTui(App[None]):
         columns = None
         if self.shown.layout != "beside":
             columns = portrait(width, height, self.history.project.film.aspect)
-            if self.shown.layout == "auto" and columns < READABLE:
+            if self.shown.layout == "auto" and columns < (READABLE_BIG if self.shown.big else READABLE):
                 columns = None  # a low panel under the code: a portrait column there would hold one word per line
         end = self.player.loop_ms[1] if self.player.loop_ms else self.player.duration_ms
         done = (now - self._from) / max(1, end - self._from)
@@ -479,6 +487,10 @@ class LyrittyTui(App[None]):
         wanted = self.shown.countdown_s
         self._countdown_ends = time.monotonic() + (self.history.project.film.countdown_s if wanted is None else wanted)
         self._last_key = None
+
+    def action_big(self) -> None:
+        self.shown = replace(self.shown, big=not self.shown.big)
+        self._refresh_project()
 
     def action_title(self) -> None:
         self.shown = replace(self.shown, title=not self.shown.title)

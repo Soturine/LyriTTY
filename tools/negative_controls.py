@@ -21,6 +21,7 @@ UNIT = "tests/unit/"
 TIMELINE, PLAYER, EDIT = UNIT + "test_timeline.py", UNIT + "test_player.py", UNIT + "test_editing.py"
 STORAGE, LRC, NET = UNIT + "test_storage.py", UNIT + "test_lrc.py", "tests/integration/test_network.py"
 VIDEO, VERIFY = "tests/system/test_render.py", "tests/integration/test_verify.py"
+TUI, STUDIO = "tests/integration/test_tui.py", "tests/integration/test_studio.py"
 
 #: what breaks, file, right line, wrong line, tests that must notice
 # ruff: noqa: E501 - one rule per line reads better than wrapped code fragments
@@ -50,6 +51,13 @@ RULES = (
     ("export frames are one frame late", "render/spec.py", "Fraction(frame * 1000)", "Fraction((frame + 1) * 1000)", VIDEO),
     ("a video with missing frames is accepted", "render/pipeline.py", "or counted != frames:", "or counted < 0:", VIDEO),
     ("an existing file is replaced without asking", "render/pipeline.py", "if job.out.exists() and not job.overwrite:", "if False:", VIDEO),
+    ("a mixed-slash network path is followed", "storage/projects.py", r'raw[0] in "\\/" and raw[1] in "\\/"', r'raw[:2] in ("\\\\", "//")', STORAGE),
+    ("a search is sent without a contact", "providers/lrclib.py", "    if not who:\n", "    if False:\n", NET),
+    ("a single pass plays past the excerpt", "audio/player.py", "if loop and limit == loop[1] and not self._once:", "if loop and limit == loop[1]:", PLAYER),
+    ("snapping works when it is off", "studio/tape.py", "if not self.snap:", "if False:", STUDIO),
+    ("motion ignores the setting", "studio/anim.py", "return _wanted and _system_allows()", "return True", STUDIO),
+    ("the lead-in is forgotten", "tui/app.py", "self._from = max(0, self._lyrics_from - self.shown.pre_roll_ms)", "self._from = self._lyrics_from", TUI),
+    ("large letters are used for any script", "tui/letters.py", "all(_dots(g) is not None for g", "all(True for g", TUI),
 )  # fmt: skip
 
 

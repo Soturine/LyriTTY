@@ -28,6 +28,8 @@ class Settings:
     lyrics_lookup: bool = False
     contrast: Literal["auto", "on", "off"] = "auto"
     snap: bool = False
+    #: Page or e-mail sent to lrclib.net with a lyrics search, as that service asks. Empty: no searches.
+    contact: str = spec("", max_len=120)
     #: Where the Studio's window and its dividers were, as Qt wrote them (base64).
     window: str = spec("", max_len=2000)
     dividers: tuple[str, ...] = spec((), max_len=4)

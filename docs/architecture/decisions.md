@@ -41,7 +41,7 @@ It applied to the bootstrap. Code, tests and documents now change together.
 WAV, MP3, FLAC and OGG decode without FFmpeg; other formats use it when present. The song becomes one 48 kHz stereo buffer that the player, the visualizer and the export all read, which is why they agree. **Cost:** about 11 MB of memory per minute, with a limit of 90 minutes.
 
 ## ADR-011 FFmpeg is not bundled
-The user installs it (`winget install Gyan.FFmpeg`). Common builds are GPL and contain patented codecs; distributing them would impose terms on LyriTTY before its own licence is chosen. `lyritty doctor` and the Studio explain what is missing. **Reopen:** with ADR-014.
+The user installs it (`winget install Gyan.FFmpeg`). Common builds are GPL and contain patented codecs; distributing them would put GPL terms on the download, next to an Apache-2.0 program. `lyritty doctor` and the Studio explain what is missing.
 
 ## ADR-012 One painter: Qt
 **Compared on 2026-12-24** (`tools/spikes/render_probe.py`). Pillow was about twice as fast in a naive test but drew empty boxes for Arabic, Japanese and emoji. Qt shapes every script and is needed for the editor anyway. The preview and the export call the same painter, and a test compares their pixels.
@@ -49,16 +49,8 @@ The user installs it (`winget install Gyan.FFmpeg`). Common builds are GPL and c
 ## ADR-013 Only Qt's essentials, unmodified
 `PySide6-Essentials` under the LGPL-3.0, as separate library files. No QtMultimedia and no QtWebEngine. The Python package names the LGPL without including its text, so the build adds it to the notices.
 
-## ADR-014 Project licence: open, needs the owner
-No licence means nobody else may copy, change or redistribute LyriTTY. That is a valid state for a private repository. Options:
-
-| Option | Effect |
-|---|---|
-| MIT or Apache-2.0 | Anyone may reuse it, also in closed products. Apache adds a patent grant |
-| GPL-3.0 | Derived programs must stay open. Would allow bundling a GPL FFmpeg |
-| Proprietary | Compatible with Qt's LGPL as built today |
-
-The dependencies permit all three. Do not call the project open source until this is decided.
+## ADR-014 Licence: Apache-2.0
+**Decided by the owner on 2026-12-24.** Anyone may use, change and redistribute LyriTTY, also in closed products, and contributors grant a patent licence. MIT has no patent grant; GPL-3.0 would have made derived programs stay open. The text in `LICENSE` is the unmodified official one, `NOTICE` names the copyright holder, and both go into every package. Dependencies keep their own licences: Qt under the LGPL-3.0 as separate files (ADR-013), FFmpeg outside the package (ADR-011).
 
 ## ADR-015 Rounding time
 Times are whole milliseconds, and a line is active from its start up to, but not including, its end. Frame `n` shows `start + floor(n * 1000 / fps)` computed with exact fractions. A line therefore appears on the first frame at or after its time, never earlier, and at most one frame late.
@@ -71,3 +63,15 @@ The OBS overlay listens on `127.0.0.1`, checks the `Host` header and serves two 
 
 ## ADR-018 Portable folder first
 PyInstaller, one folder, no single-file mode (slow start and more antivirus alarms), no UPX. A small script installs it for one user without administrator rights. **Reopen:** signed installer when a public release is authorised (G-09, G-10).
+
+## ADR-019 The Studio's own colours stay out of the piece
+**Decided on 2026-12-24.** The frame of the Studio is graphite with one mint accent for actions and state. The colours of the open theme appear only on the piece itself: the preview, the current line and the lines on the tape. Before, the accent of the theme coloured the whole window, so buttons changed meaning with every song. The look is one stylesheet over Qt's Fusion style with icons drawn in code, which adds no dependency and no font. **Rejected:** a web interface (a browser engine of 100 MB or more, and a second painter), a ready-made theme package.
+
+## ADR-020 Interface motion
+Motion only shows what changed: a dissolve between two states, a card that plays while you point at it. The new state is active at once, and the picture catches up in at most 160 ms. It is off with reduced motion, and when Windows has animations off. Nothing moves in the Studio while nothing plays.
+
+## ADR-021 Filming in a terminal
+`lyritty film` is a separate command, not only a mode inside the player, because it is started from a VS Code task or a shell with a phone already in the hand. It draws in the alternate screen and restores the terminal on every way out. LyriTTY installs no VS Code extension and changes no settings: tasks are a file the user copies, start the program without a shell, and wait for VS Code's own trust question. Large letters are half blocks drawn for this project, since a terminal program cannot change the size of the font. **Reopen:** an extension, if people ask for more than starting it.
+
+## ADR-022 A project may name a song anywhere; a package may not
+A project file (`.lyritty.json`) may point to audio and pictures by absolute path, because the user's own songs are rarely next to it. A project received from someone can therefore name a file on this computer. LyriTTY only reads it as audio or picture, shows an error if it is not one, never follows a path to another computer (Windows would offer it the user's sign-in), and refuses to pack anything that is not. A package (`.lyritty`) is treated as untrusted: it may only refer to what it carries, and it is checked in full and unpacked aside before anything appears.

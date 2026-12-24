@@ -46,6 +46,11 @@
 | FR-033 | P2 | English and Brazilian Portuguese interface | Every message exists in both |
 | FR-034 | P1 | Safe area guides in the preview; exports carry no watermark and come with a manifest | Guides never appear in the file |
 | FR-035 | P1 | Slower playback for tapping and a manual sound delay setting | Exports are not affected |
+| FR-036 | P1 | Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass | Every way out gives the terminal back; a missing file is never waited for |
+| FR-037 | P2 | Large letters in the terminal for filming | English and Portuguese covered; text that does not fit stays whole in normal letters |
+| FR-038 | P2 | A tutorial in the Studio that follows the first video | Moves on when the step was really done |
+| FR-039 | P2 | Theme gallery that shows each look with the words of the piece | Choosing changes only the theme and can be undone |
+| FR-040 | P2 | Optional snapping on the tape | Lands exactly on the time it shows; off by default |
 
 ## Nonfunctional requirements
 | ID | Requirement |
@@ -66,9 +71,12 @@
 | NFR-014 | Files are written atomically; an export is checked before it takes its final name |
 | NFR-015 | Limits on the size of every imported file, and on what a package may contain |
 | NFR-016 | One local command runs every check and says what it did not run |
+| NFR-017 | Interface motion explains a change, never delays the action, and disappears with reduced motion or the Windows setting |
+| NFR-018 | Nothing is cut off in the smallest window, in both languages; high contrast on request |
+| NFR-019 | Pictures in the documents come from the real program, with material that may be published |
 
 ## Acceptance gates
 G0: requirements linked to source fixtures and architecture. G1: parser, timeline, terminal test loop. G2: online lookup and word timing validated. G3: A/V output measured. G4: actual clean-device usability and packaging. See quality strategy and backlog.
 
 ## Open questions
-Settled on 2026-12-24 by measurement or decision (see [ADRs](../architecture/decisions.md)): decode and output backend, overlap and gap rules, size limits, font fallback, sources of word times, FFmpeg distribution. Still open: project licence, which contact LRCLIB requests should carry, code signing, and everything that needs outside users. The list with owners is in the [gap register](../engineering/gaps.md).
+Settled on 2026-12-24 by measurement or decision (see [ADRs](../architecture/decisions.md)): decode and output backend, overlap and gap rules, size limits, font fallback, sources of word times, FFmpeg distribution, project licence, contact in LRCLIB requests. Still open: code signing, and everything that needs outside users. The list with owners is in the [gap register](../engineering/gaps.md).

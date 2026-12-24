@@ -150,6 +150,9 @@ class SettingsDialog(QDialog):
         for value in ("auto", "on", "off"):
             self.contrast.addItem(t(f"st.contrast_{value}"), value)
         self.contrast.setCurrentIndex(self.contrast.findData(settings.contrast))
+        self.contact = QLineEdit(settings.contact)
+        self.contact.setMaxLength(120)
+        self.contact.setPlaceholderText(t("st.contact_hint"))
         self.latency = QSpinBox()
         self.latency.setRange(-1000, 1000)
         self.latency.setSingleStep(5)
@@ -175,6 +178,8 @@ class SettingsDialog(QDialog):
             form.addRow(t(f"st.{name}"), spin)
             self.safe.append(spin)
         form.addRow("", muted(t("st.safe_hint")))
+        form.addRow(t("st.contact"), self.contact)
+        form.addRow("", muted(t("st.contact_note")))
         box = QVBoxLayout(self)
         box.addLayout(form)
         box.addWidget(_buttons(self, t("st.apply")))
@@ -186,6 +191,7 @@ class SettingsDialog(QDialog):
             language=self.language.currentData(),
             reduced_motion=self.calm.isChecked(),
             contrast=self.contrast.currentData(),
+            contact=self.contact.text().strip(),
             latency_ms=self.latency.value(),
             safe_top=top,
             safe_bottom=bottom,

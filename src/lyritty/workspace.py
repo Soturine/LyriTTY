@@ -148,7 +148,7 @@ def background_path(ws: Workspace) -> Path | None:
     raw = ws.project.render.background
     if not raw:
         return None
-    if raw.startswith(("\\\\", "//")):
+    if projects.on_network(raw):
         raise InputError("media-network-path", "Pictures on a network path must be chosen again.")
     p = Path(raw)
     p = p if p.is_absolute() or ws.project_file is None else ws.project_file.parent / p

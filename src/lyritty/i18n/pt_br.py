@@ -51,6 +51,7 @@ Trecho e filmagem
   a  b             marca início e fim e repete o trecho
   l                limpa a repetição
   f                modo de filmagem: só a letra, após a contagem
+  g                na filmagem: letras grandes
   i  p  c          na filmagem: título, linha de progresso, forma
   page up / down   linha anterior / próxima
   esc              sai da filmagem ou da sincronização
@@ -87,6 +88,10 @@ Sincronização
     "edit.text": "Editar texto",
     "edit.theme_edit": "Editar tema",
     "edit.word": "Mudar tempo da palavra",
+    "st.contact": "Contato para buscas",
+    "st.contact_hint": "Uma página ou e-mail seu",
+    "st.contact_note": "A busca de letras (lrclib.net) pede um jeito de falar com quem usa. Isto vai junto em cada busca. Se ficar vazio, nada é enviado.",
+    "err.no-contact": "O LRCLIB pede uma página ou e-mail para falar com quem busca, e nenhum foi definido. Defina nas configurações do Studio ou em LYRITTY_CONTACT.",
     "st.contrast": "Contraste",
     "st.contrast_auto": "Igual ao Windows",
     "st.contrast_on": "Alto",

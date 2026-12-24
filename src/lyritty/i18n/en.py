@@ -49,6 +49,7 @@ Excerpt and Film Mode
   a  b             set start and end, loop between them
   l                clear the loop
   f                Film Mode: only the lyrics, after a countdown
+  g                in Film Mode: large letters
   i  p  c          in Film Mode: title, progress line, text shape
   page up / down   previous / next line
   esc              leave Film Mode or sync
@@ -85,6 +86,9 @@ Sync
     "edit.text": "Edit text",
     "edit.theme_edit": "Edit theme",
     "edit.word": "Change word time",
+    "st.contact": "Contact for searches",
+    "st.contact_hint": "A page or e-mail of yours",
+    "st.contact_note": "The lyrics search (lrclib.net) asks for a way to reach whoever uses it. This goes with each search. Leave it empty and nothing is ever sent.",
     "st.contrast": "Contrast",
     "st.contrast_auto": "Same as Windows",
     "st.contrast_on": "High",

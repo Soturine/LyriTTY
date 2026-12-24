@@ -13,6 +13,7 @@ from lyritty.errors import DependencyError
 from lyritty.motion import graphemes
 from lyritty.motion.evaluator import evaluate
 from lyritty.storage import projects
+from lyritty.tui import letters
 from lyritty.tui.app import Capture, Help, LyrittyTui
 from lyritty.tui.stage import Stage, basic_color
 from lyritty.workspace import Workspace
@@ -307,3 +308,78 @@ def test_sixteen_colors_never_hide_the_words(theme):
 def test_basic_colors_keep_the_hue():
     got = [basic_color(c) for c in ("#FF4FA3", "#5CFF9A", "#FFD166", "#6FC3FF", "#F0F0F0")]
     assert got == ["bright_magenta", "bright_green", "bright_yellow", "bright_blue", "bright_white"]
+
+
+# -- large letters -----------------------------------------------------------------------------------------------
+
+TYPEABLE = "".join(map(chr, range(32, 127))) + "ÀÁÂÃÇÉÊÍÓÔÕÖÚÜÑàáâãçéêíóôõöúüñß¿¡…’“”–"
+
+
+def test_large_letters_cover_english_and_portuguese():
+    missing = [c for c in TYPEABLE if not letters.fits(c)]
+    assert missing == list("@[\\]^`{|}~")  # not in lyrics; they fall back to the terminal's own text
+    shapes = {}
+    for c in TYPEABLE:
+        if c in missing:
+            continue
+        art = letters.cells(c)
+        assert len(art) == letters.ROWS
+        assert len({len(row) for row in art}) == 1
+        assert c == " " or any(row.strip() for row in art)
+        shapes.setdefault(art, []).append(c)
+    same = {"".join(v) for v in shapes.values() if len(v) > 1}
+    assert same == {'"“”', "'’", "-–"}  # every other letter can be told apart
+
+
+def big_rows(text, t_ms, width, height, theme="neon-typewriter", **kw):
+    motion = builtin(theme).motion
+    timeline = Timeline([Cue("a", text, 0, 4000)], 5000)
+    return Stage(builtin(theme), big=True).lines(evaluate(timeline, motion, t_ms, **kw), width, height)
+
+
+@pytest.mark.parametrize(
+    ("text", "size"),
+    [
+        ("水の中", (120, 30)),
+        ("party 🎉", (120, 30)),
+        ("extraordinariamente", (60, 30)),
+        ("one two three four", (60, 9)),
+    ],
+    ids=["script", "emoji", "wide-word", "low-panel"],
+)
+def test_text_that_does_not_fit_in_large_letters_stays_whole_in_small_ones(text, size):
+    rows = "\n".join(r.plain for r in big_rows(text, 3900, *size, reduced_motion=True))
+    for word in text.split():
+        assert word in rows
+
+
+def test_large_letters_keep_their_place_while_they_are_typed():
+    def left_edges(t_ms):
+        rows = [r.plain for r in big_rows("Night turns", t_ms, 80, 20)]
+        assert all(graphemes.cells(r) == 80 for r in rows)
+        return min(len(r) - len(r.lstrip()) for r in rows if r.strip())
+
+    assert len({left_edges(t) for t in (200, 300, 500, 2000, 3900)}) == 1
+
+
+async def test_large_letters_belong_to_filming_only():
+    app, device = make(film=True)
+    async with app.run_test(size=(100, 24)) as pilot:
+        await pilot.press("g")
+        await pilot.pause(0.1)
+        device.run(1900)
+        await pilot.pause(0.1)
+        assert "█" in screen(app)
+        assert "Night" not in screen(app)
+        await pilot.press("escape")
+        await pilot.pause(0.1)
+        assert "Night" in screen(app)
+
+
+async def test_whole_song_repeats_while_filming():
+    app, device = make(capture=Capture(countdown_s=0))
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.pause(0.1)
+        device.run(11_000)  # the song has ten seconds
+        assert app.player.state == "playing"
+        assert 800 < app.player.position_ms() < 1100

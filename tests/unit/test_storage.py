@@ -5,6 +5,7 @@ import shutil
 import unicodedata
 import warnings
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import jsonschema
@@ -16,6 +17,7 @@ from lyritty.domain.project import Clip, Marker, Media, Project, RenderPrefs
 from lyritty.domain.theme import BUILTIN, Palette, Theme
 from lyritty.errors import InputError
 from lyritty.storage import files, projects, themes
+from lyritty.workspace import Workspace, background_path
 from tests.helpers.errors import refused
 
 FULL = Project(
@@ -419,3 +421,16 @@ def test_sha256_known_value(tmp_path):
     p = tmp_path / "x"
     p.write_bytes(b"abc")
     assert files.sha256_file(p) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+
+@pytest.mark.parametrize(
+    "raw", [r"\\host\share\a.wav", "//host/share/a.wav", r"\/host/share/a.wav", r"/\host\share\a.wav"]
+)
+def test_a_project_never_makes_the_computer_contact_another(raw, tmp_path):
+    """However the slashes are written, Windows would offer that computer the user's sign-in."""
+    file = tmp_path / "p.lyritty.json"
+    with refused("media-network-path"):
+        projects.media_path(replace(Project(), media=Media(raw, "", 1)), file)
+    project = Project()
+    with refused("media-network-path"):
+        background_path(Workspace(replace(project, render=replace(project.render, background=raw)), file))

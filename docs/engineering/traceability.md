@@ -38,7 +38,7 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | FR-007 | Offer at least three accessible presets | EXECUTED_PASS | `integration/test_tui.py`, `unit/test_motion.py` |  |
 | FR-008 | Expose discoverable terminal shortcuts and help | EXECUTED_PASS | `integration/test_tui.py` |  |
 | FR-009 | Show explicit fallback when lyrics/audio missing | EXECUTED_PASS | `integration/test_studio.py`, `integration/test_tui.py`, `unit/test_lrc.py` |  |
-| FR-010 | Search LRCLIB voluntarily with attribution/client identification | EXECUTED_PASS | `integration/test_network.py`, `integration/test_studio.py` | Against a simulated service; the real one was never called. Contact pending (G-08) |
+| FR-010 | Search LRCLIB voluntarily with attribution/client identification | EXECUTED_PASS | `integration/test_network.py`, `integration/test_studio.py` | Against a simulated service; the real one was never called. Without a contact nothing is sent |
 | FR-011 | Import enhanced/word LRC where format is supported | EXECUTED_PASS | `unit/test_lrc.py` |  |
 | FR-012 | Global and per-cue timing offsets | EXECUTED_PASS | `unit/test_storage.py`, `unit/test_timeline.py` |  |
 | FR-013 | Produce exact-time frame state independent of audio playback | EXECUTED_PASS | `unit/test_motion.py`, `unit/test_timeline.py` |  |
@@ -54,7 +54,7 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | FR-023 | Edit text and times: split, join, insert, delete, reorder, undo, redo | EXECUTED_PASS | `integration/test_studio.py`, `unit/test_editing.py` |  |
 | FR-024 | Mark excerpts, markers and saved clips; repeat an excerpt | EXECUTED_PASS | `integration/test_studio.py`, `unit/test_editing.py`, `unit/test_player.py` |  |
 | FR-025 | Import SRT, WebVTT, ASS and plain text; export LRC, enhanced LRC, SRT, WebVTT, ASS and text | EXECUTED_PASS | `unit/test_lrc.py` |  |
-| FR-026 | Film Mode: only the lyrics on screen, with countdown, repeat and shape | EXECUTED_PASS | `integration/test_studio.py`, `integration/test_tui.py` | Not filmed with a real phone |
+| FR-026 | Film Mode: only the lyrics on screen, with countdown, repeat and shape | EXECUTED_PASS | `integration/test_studio.py`, `integration/test_terminal.py`, `integration/test_tui.py` | Not filmed with a real phone |
 | FR-027 | Export many clips in one queue | EXECUTED_PASS | `integration/test_cli.py`, `integration/test_studio.py` |  |
 | FR-028 | Visualizer driven by the audio itself, identical in preview and export | EXECUTED_PASS | `unit/test_audio.py` |  |
 | FR-029 | Edit, save and load themes as data | EXECUTED_PASS | `integration/test_studio.py`, `unit/test_storage.py` |  |
@@ -64,6 +64,11 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | FR-033 | English and Brazilian Portuguese interface | EXECUTED_PASS | `unit/test_i18n.py` |  |
 | FR-034 | Safe area guides in the preview; exports carry no watermark and come with a manifest | EXECUTED_PASS | `system/test_render.py` |  |
 | FR-035 | Slower playback for tapping and a manual sound delay setting | EXECUTED_PASS | `unit/test_player.py` |  |
+| FR-036 | Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass | EXECUTED_PASS | `integration/test_terminal.py` | Real Windows console, and VS Code by hand. Not in Windows Terminal, WSL or Linux |
+| FR-037 | Large letters in the terminal for filming | EXECUTED_PASS | `integration/test_tui.py` | Other scripts use normal letters |
+| FR-038 | A tutorial in the Studio that follows the first video | EXECUTED_PASS | `integration/test_studio.py` | Not tried by new users (G-04) |
+| FR-039 | Theme gallery that shows each look with the words of the piece | EXECUTED_PASS | `integration/test_studio.py` |  |
+| FR-040 | Optional snapping on the tape | EXECUTED_PASS | `integration/test_studio.py` |  |
 | NFR-001 | Offline local use; optional lookups do not block normal workflow | EXECUTED_PASS | `integration/test_network.py` |  |
 | NFR-002 | Deterministic timeline evaluator, independent from variable UI frame scheduling | EXECUTED_PASS | `unit/test_motion.py` |  |
 | NFR-003 | Robust clock resync after pause/seek/speed changes and audio device lag | EXECUTED_PASS | `unit/test_player.py` |  |
@@ -74,17 +79,21 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | NFR-008 | No required telemetry/account/upload; redact private paths from reports where practical | EXECUTED_PASS | `integration/test_network.py`, `system/test_render.py` |  |
 | NFR-009 | Documented, repeatable Windows packaging and smoke test before promising portable app | EXECUTED_PASS | - | `verify.py release`: wheel in an empty environment, portable build with a real export. Not a clean computer (G-03) |
 | NFR-010 | Proper error codes, logs and reproducible incident data | EXECUTED_PASS | `integration/test_cli.py` |  |
-| NFR-011 | Licenses/dependency SBOM and third-party attribution before distribution | EXECUTED_PASS | - | `scripts/notices.py`, run by the release check. Project licence open (G-07) |
+| NFR-011 | Licenses/dependency SBOM and third-party attribution before distribution | EXECUTED_PASS | - | `scripts/notices.py`, run by the release check, which also compares `LICENSE` and `NOTICE` in every package |
 | NFR-012 | Target <50ms cue-position error in controlled tests is aspirational, not achieved or guaranteed | EXECUTED_PASS | `system/test_render.py` | In the exported file: within one frame, sound within 5 ms. In live playback the delay to the speaker is NOT_MEASURED (G-06) |
 | NFR-013 | Single-key shortcuts never fire while typing or pressing a focused control | EXECUTED_PASS | `integration/test_studio.py` |  |
 | NFR-014 | Files are written atomically; an export is checked before it takes its final name | EXECUTED_PASS | `system/test_render.py`, `unit/test_storage.py` |  |
 | NFR-015 | Limits on the size of every imported file, and on what a package may contain | EXECUTED_PASS | `unit/test_lrc.py`, `unit/test_storage.py` |  |
-| NFR-016 | One local command runs every check and says what it did not run | EXECUTED_PASS | - | `scripts/verify.py` |
+| NFR-016 | One local command runs every check and says what it did not run | EXECUTED_PASS | `integration/test_verify.py` | `scripts/verify.py` |
+| NFR-017 | Interface motion explains a change, never delays the action, and disappears with reduced motion or the Windows setting | EXECUTED_PASS | `integration/test_studio.py` |  |
+| NFR-018 | Nothing is cut off in the smallest window, in both languages; high contrast on request | EXECUTED_PASS | `integration/test_studio.py` | Windows scaling above 150 % not checked |
+| NFR-019 | Pictures in the documents come from the real program, with material that may be published | INSPECTED | - | `tools/capture_media.py` and [how the recordings are made](../media/README.md) |
 
 ## Status vocabulary
 - PLANNED — story and acceptance defined.
 - IMPLEMENTED_UNVERIFIED — code exists, no relevant execution evidence.
 - TEST_DEFINED — corresponding test exists statically.
+- INSPECTED — a person or agent looked at it; no automatic test.
 - EXECUTED_FAIL / EXECUTED_PASS — run outcome for exact SHA/env, not automatic requirement proof.
 - PROTECTED_WITH_EVIDENCE — a human/agent has inspected oracles, edge cases and relevant boundary; qualified evidence attached, limitations stated.
 - VALIDATED_WITH_USERS — appropriate independent usability/field verification (e.g., first-time Windows task).

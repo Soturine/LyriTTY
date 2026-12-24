@@ -94,6 +94,7 @@ def _parser() -> argparse.ArgumentParser:
         choices=("auto", "full", "beside"),
         help="full: a column shaped like the video; beside: the whole panel, for a small terminal next to code",
     )
+    c.add_argument("--big", action="store_true", help="large letters made of blocks (key: g)")
     c.add_argument("--show-title", action="store_true", help="title and artist on the first row (key: i)")
     c.add_argument("--progress", action="store_true", help="a thin progress line on the last row (key: p)")
     c.add_argument("--countdown", type=_countdown, metavar="SECONDS", help="0 to 30 (default: 3, or the project's)")
@@ -344,7 +345,15 @@ def _film(args: argparse.Namespace) -> int:
             silent=args.silent,
             autoplay=not args.paused,
             latency_ms=chosen.latency_ms,
-            capture=Capture(args.layout, args.show_title, args.progress, args.countdown, args.pre_roll, args.once),
+            capture=Capture(
+                layout=args.layout,
+                title=args.show_title,
+                progress=args.progress,
+                countdown_s=args.countdown,
+                pre_roll_ms=args.pre_roll,
+                once=args.once,
+                big=args.big,
+            ),
         )
     )
 

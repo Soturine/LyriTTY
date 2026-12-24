@@ -121,12 +121,18 @@ def load(path: Path) -> Loaded:
     return loads(data, path.parent)
 
 
+def on_network(raw: str) -> bool:
+    """Two slashes of either kind name another computer. Even looking at such a path makes Windows contact it and
+    offer it the user's sign-in, so a project received from somebody must not cause that."""
+    return len(raw) > 1 and raw[0] in "\\/" and raw[1] in "\\/"
+
+
 def media_path(project: Project, project_file: Path | None) -> Path | None:
     """Where the audio should be. The user chose this file, so absolute paths are allowed; it is only ever read."""
     if project.media is None or not project.media.path:
         return None
     raw = project.media.path
-    if raw.startswith(("\\\\", "//")):
+    if on_network(raw):
         raise InputError("media-network-path", "Audio on a network path must be relinked explicitly.")
     return _beside(raw, project_file)
 
@@ -155,7 +161,7 @@ def rebase(project: Project, old: Path | None, new: Path) -> Project:
     """
 
     def moved(raw: str) -> str:
-        if not raw or raw.startswith(("\\\\", "//")):
+        if not raw or on_network(raw):
             return raw
         p = Path(raw)
         if not p.is_absolute():
