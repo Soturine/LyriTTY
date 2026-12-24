@@ -73,7 +73,6 @@ Sincronização
     "edit.theme_edit": "Editar tema",
     "edit.word": "Mudar tempo da palavra",
     "st.about": "Sobre o LyriTTY",
-    "st.about_site": "Abrir página do projeto",
     "st.about_text": "Tudo roda neste computador. O LyriTTY não envia nada para lugar nenhum, a não ser quando você usa a busca de letras.\n\nQt e PySide6 são usados sob a LGPL. O FFmpeg é um programa separado, que você instala.",
     "st.all_earlier": "Mostrar tudo 50 ms antes",
     "st.all_later": "Mostrar tudo 50 ms depois",

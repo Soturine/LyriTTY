@@ -26,6 +26,11 @@ class Output(Protocol):
     def close(self) -> None: ...
 
 
+def _load_portaudio() -> None:
+    with contextlib.suppress(Exception):  # reported by start(), when it matters
+        import sounddevice  # noqa: F401
+
+
 class SoundDeviceOutput:
     """PortAudio. Its callback carries the DAC time of each block, which is what makes the clock trustworthy
     (see tools/spikes/audio_clock_probe.py)."""
@@ -35,6 +40,8 @@ class SoundDeviceOutput:
     def __init__(self) -> None:
         self.name = "audio device"
         self._stream: Any = None
+        # Loading PortAudio lists every device, which can take a second. Do it before the user presses play.
+        threading.Thread(target=_load_portaudio, name="load-portaudio", daemon=True).start()
 
     def start(self, fill: Fill) -> None:
         try:
@@ -49,7 +56,21 @@ class SoundDeviceOutput:
                 delay = float(self._stream.latency) if self._stream is not None else 0.0
             out[:] = fill(frames, now + delay)
 
-        errors: list[str] = []
+        if self._open(sd, callback):
+            return
+        # The device list dates from when PortAudio was loaded; look again in case a headset was plugged in since.
+        with contextlib.suppress(Exception):
+            sd._terminate()
+            sd._initialize()
+        if self._open(sd, callback):
+            return
+        raise DependencyError(
+            "audio-device",
+            "No audio output could be opened.",
+            "Connect or enable a playback device, or continue without sound.",
+        )
+
+    def _open(self, sd: Any, callback: Any) -> bool:
         for device, extra in self._candidates(sd):
             try:
                 self._stream = sd.OutputStream(
@@ -63,15 +84,10 @@ class SoundDeviceOutput:
                 )
                 self._stream.start()
                 self.name = str(sd.query_devices(self._stream.device)["name"])
-                return
-            except sd.PortAudioError as exc:
-                errors.append(str(exc))
+                return True
+            except sd.PortAudioError:
                 self.close()
-        raise DependencyError(
-            "audio-device",
-            "No audio output could be opened.",
-            "Connect or enable a playback device, or continue without sound.",
-        )
+        return False
 
     @staticmethod
     def _candidates(sd: Any) -> list[tuple[int | None, Any]]:

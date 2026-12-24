@@ -60,6 +60,29 @@ def test_same_length_and_synced_results_come_first():
     assert server.urls == ["https://lrclib.net/api/search?track_name=Song&artist_name=A"]
 
 
+def test_the_client_names_itself_and_adds_only_the_contact_the_user_set(monkeypatch):
+    import urllib.request
+
+    from lyritty.providers import lrclib
+
+    seen = []
+
+    class Opener:
+        def open(self, request, timeout):
+            seen.append(dict(request.header_items()))
+            raise OSError("no network in tests")
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Opener())
+    for contact in ("", "https://example.org/me", "bad\r\nX-Evil: 1"):
+        monkeypatch.setenv("LYRITTY_CONTACT", contact)
+        with pytest.raises(OSError, match="no network"):
+            lrclib._http_get("https://lrclib.net/api/search?track_name=x")
+    agents = [h["User-agent"] for h in seen]
+    assert agents[0].startswith("LyriTTY/")
+    assert agents == [agents[0], f"{agents[0]} (https://example.org/me)", agents[0]]
+    assert all(set(h) == {"User-agent", "Accept"} for h in seen)
+
+
 def test_answers_are_cached_so_repeating_works_offline():
     search(Query("Song"), Server(OK))
     assert len(search(Query("Song"), Server())) == 3
@@ -68,7 +91,8 @@ def test_answers_are_cached_so_repeating_works_offline():
 def test_429_waits_as_asked_once_then_gives_up():
     waits = []
     assert search(Query("Song"), Server((429, {"Retry-After": "2"}, b""), OK), waits.append)
-    assert waits == [2.0]
+    assert len(waits) == 1
+    assert 2.0 <= waits[0] <= 2.6  # never earlier than asked, slightly later at random
     for answers in (
         [(429, {"Retry-After": "120"}, b"")],
         [(429, {"Retry-After": "1"}, b"")] * 2,

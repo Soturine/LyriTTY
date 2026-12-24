@@ -73,7 +73,6 @@ Sync
     "edit.theme_edit": "Edit theme",
     "edit.word": "Change word time",
     "st.about": "About LyriTTY",
-    "st.about_site": "Open project page",
     "st.about_text": "Everything runs on this computer. LyriTTY sends nothing anywhere unless you use the lyrics search.\n\nQt and PySide6 are used under the LGPL. FFmpeg is a separate program that you install.",
     "st.all_earlier": "Show everything 50 ms earlier",
     "st.all_later": "Show everything 50 ms later",

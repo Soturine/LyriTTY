@@ -216,3 +216,49 @@ def test_any_command_sequence_matches_a_simple_model(commands):
             return  # play at the end restarts; covered above
         slack = lag * (1 + sum(c[0] in ("pause", "play") for c in commands))
         assert min(5000, model) - slack <= p.position_ms() <= min(5000, model) + 11
+
+
+def test_a_device_plugged_in_later_is_found_on_the_second_look(monkeypatch):
+    """The first open fails with the old device list; after PortAudio looks again, it works."""
+    import sys
+    import types
+
+    from lyritty.audio.output import SoundDeviceOutput
+    from lyritty.errors import DependencyError
+
+    log = []
+
+    class PortAudioError(Exception):
+        pass
+
+    class Stream:
+        latency, active, device = 0.01, True, 0
+
+        def __init__(self, **kwargs):
+            log.append("open")
+            if not fake.present:
+                raise PortAudioError("no device")
+
+        def start(self):
+            log.append("start")
+
+        def close(self):
+            pass
+
+    def initialize():
+        log.append("look")
+        fake.present = fake.plugged
+
+    fake = types.SimpleNamespace(
+        present=False, plugged=True, PortAudioError=PortAudioError, OutputStream=Stream, _terminate=lambda: None,
+        _initialize=initialize, query_hostapis=lambda: [], query_devices=lambda d: {"name": "Headset"},
+    )  # fmt: skip
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    out = SoundDeviceOutput()
+    out.start(lambda n, at: None)
+    assert log == ["open", "look", "open", "start"]
+    assert out.name == "Headset"
+    fake.present = fake.plugged = False
+    with pytest.raises(DependencyError) as err:
+        SoundDeviceOutput().start(lambda n, at: None)
+    assert err.value.code == "audio-device"

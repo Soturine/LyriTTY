@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import random
 import time
 import urllib.error
 import urllib.parse
@@ -21,6 +23,8 @@ from lyritty.errors import DependencyError, InputError
 from lyritty.storage.files import cache_dir, write_atomic
 
 URL = "https://lrclib.net/api/search"
+#: LRCLIB asks clients for a name, a version and a page or e-mail. The page is a publishing decision that has not been
+#: made (the repository is private), so until then only LYRITTY_CONTACT, set by the user, can fill it in.
 AGENT = f"LyriTTY/{__version__}"
 TIMEOUT_S = 10
 MAX_BYTES = 5 * 1024 * 1024
@@ -65,7 +69,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _http_get(url: str) -> tuple[int, Message, bytes]:
-    request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json"})  # noqa: S310
+    contact = os.environ.get("LYRITTY_CONTACT", "").strip()
+    agent = f"{AGENT} ({contact})" if contact.isprintable() and contact else AGENT
+    request = urllib.request.Request(url, headers={"User-Agent": agent, "Accept": "application/json"})  # noqa: S310
     opener = urllib.request.build_opener(_NoRedirect)
     try:
         with opener.open(request, timeout=TIMEOUT_S) as r:
@@ -115,7 +121,7 @@ def _fetch(url: str, get: Get, sleep: Callable[[float], None]) -> bytes:
         if status == 429:
             wait = _retry_after(headers)
             if attempt == 1 and wait <= MAX_WAIT_S:
-                sleep(wait)
+                sleep(wait * random.uniform(1.0, 1.3))  # noqa: S311 - spreads retries, as the service asks
                 continue
             raise DependencyError("lookup-busy", f"The lyrics service asked to wait {wait:.0f} s before trying again.")
         break

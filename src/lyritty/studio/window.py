@@ -9,11 +9,10 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import (
     QAction,
     QCloseEvent,
-    QDesktopServices,
     QDragEnterEvent,
     QDropEvent,
     QFont,
@@ -929,11 +928,8 @@ class Window(QMainWindow):
     def about(self) -> None:
         box = QMessageBox(QMessageBox.Icon.NoIcon, t("st.about"), f"LyriTTY {__version__}", parent=self)
         box.setInformativeText(t("st.about_text"))
-        site = box.addButton(t("st.about_site"), QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Ok)
         box.exec()
-        if box.clickedButton() is site:
-            QDesktopServices.openUrl(QUrl("https://github.com/Soturine/LyriTTY"))
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.clips.busy and QMessageBox.question(self, "LyriTTY", t("st.stop_export")) != (
