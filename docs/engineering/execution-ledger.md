@@ -3,12 +3,13 @@
 The state of the work, for whoever continues it. Update it when a checkpoint closes. Last update: 2026-12-24.
 
 ## Where things are
-- Branch `feat/lyritty-app`. It contains everything from PR #1 (`docs/adaptive-engineering-review-20261215`) and starts from the same `main` (`eab70a4`).
+- Everything is on `main`. PR #2 (`feat/lyritty-app`) was merged on 2026-12-24 as `1bb1136`. It contained all of PR #1, which GitHub marked as merged too.
+- The owner decided to merge without an independent review. That review is still open, see the last section.
 - Version 0.5.0.dev0. No tag, no release, no public download.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 
 ## Checks on the last revision
-Commit `cdf65e3`, Windows 10 (19045), Python 3.12.6, FFmpeg 8.0.1, no uncommitted changes. Later commits only change documents.
+Commit `cdf65e3`, Windows 10 (19045), Python 3.12.6, FFmpeg 8.0.1, no uncommitted changes. Later commits only change documents. After the merge, `python scripts/verify.py full` passed on `1bb1136` in 28 s, exit 0, with the same 333 tests.
 
 | Command | Result |
 |---|---|
@@ -52,6 +53,7 @@ c1cf918b911ba30866dc487b5e58765e72782126b4a510878ce1a442d3486ad4  THIRD_PARTY_NO
 | `eb9e1ac` | CP13 | One check command, portable build, install script, notices |
 | `400c345` | CP16 | Faster first play, device retry, benchmark |
 | `74c74b1`, `f9b88b2`, `b76c99d` | CP16 | Fixes and stronger tests from the [audit](../audits/IMPLEMENTATION_2026-12-24.md) |
+| `1bb1136` | All | Merge of PR #2 into `main` |
 
 ## Things worth knowing
 - `PIP_NO_BUILD_ISOLATION=0` in the environment breaks source builds. `verify.py` removes it for its own commands.
@@ -61,6 +63,6 @@ c1cf918b911ba30866dc487b5e58765e72782126b4a510878ce1a442d3486ad4  THIRD_PARTY_NO
 - Reports stay in `.assurance/` and `.local/`, which Git ignores.
 
 ## Waiting for the owner
-1. An independent review of the pull request. The Engine asks for one at this risk level, and the author cannot provide it.
+1. An independent review of the code merged in PR #2, best done before a release. The Engine asks for one at this risk level, and the author cannot provide it.
 2. Licence (G-07), LRCLIB contact (G-08), code signing (G-09), CI (G-11).
 3. Whether and when to release.
