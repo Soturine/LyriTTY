@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>LyriTTY: lyrics that type themselves in time with the music</title>
+<meta name="description" content="Load a song, paste the lyrics, mark the time and save a vertical video, in your browser. Your files stay on your computer.">
+<link rel="canonical" href="https://soturine.github.io/LyriTTY/">
+<link rel="alternate" hreflang="en" href="https://soturine.github.io/LyriTTY/">
+<link rel="alternate" hreflang="pt-BR" href="https://soturine.github.io/LyriTTY/pt-BR/">
+<meta property="og:title" content="LyriTTY: lyrics that type themselves in time with the music">
+<meta property="og:description" content="Load a song, paste the lyrics, mark the time and save a vertical video, in your browser. Your files stay on your computer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://soturine.github.io/LyriTTY/">
+<meta property="og:image" content="https://soturine.github.io/LyriTTY/media/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="media/icon.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="painter.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="film.js"></script>
+<script defer src="page.js"></script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the player</a>
+<header class="top">
+  <a class="brand" href="#">LyriTTY<i aria-hidden="true"></i></a>
+  <nav aria-label="Site">
+    <a href="#windows">For Windows</a>
+    <a href="https://github.com/Soturine/LyriTTY">Code on GitHub</a>
+    <a href="pt-BR/index.html" lang="pt-BR" hreflang="pt-BR">Português</a>
+  </nav>
+</header>
+
+<main>
+<section class="hello">
+  <h1>Lyrics that type themselves in time with the music</h1>
+  <div>
+    <p>Bring a song and its words, tap along once, and leave with a vertical video. It happens in this page: nothing is uploaded.</p>
+    <p class="go">
+      <button class="main" type="button" data-do="make">Use your own song</button>
+      <a class="button" href="https://github.com/Soturine/LyriTTY/releases">Download for Windows</a>
+    </p>
+  </div>
+</section>
+
+<section id="tool" aria-label="Lyrics player and editor" tabindex="-1">
+  <div class="bar">
+    <p class="brand" aria-hidden="true">LyriTTY<i></i></p>
+    <ol class="steps" aria-label="Steps">
+      <li><button type="button" data-step="song">Song</button></li>
+      <li><button type="button" data-step="lyrics">Lyrics</button></li>
+      <li><button type="button" data-step="timing">Timing</button></li>
+      <li><button type="button" data-step="look">Look</button></li>
+      <li><button type="button" data-step="video">Video</button></li>
+    </ol>
+    <button type="button" class="quiet" data-do="close">Back to the site</button>
+  </div>
+
+  <div class="panel">
+    <div class="step" data-panel="song">
+      <h2>Choose a song</h2>
+      <label class="drop">
+        <input type="file" id="song-file" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,.aac">
+        <span class="drop-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <strong id="song-name">Drop an audio file here, or choose one</strong>
+        <span id="song-note">MP3, WAV, FLAC, OGG or M4A, up to 15 minutes</span>
+      </label>
+      <p class="note">The file is read by your browser and stays on this computer. This page has no server to send it to.</p>
+      <p class="row"><button type="button" data-do="example">Try with the example</button></p>
+      <p class="next"><button type="button" class="main" data-step="lyrics">Next: lyrics</button></p>
+    </div>
+
+    <div class="step" data-panel="lyrics">
+      <h2>Write the lyrics</h2>
+      <label class="field" for="words">One line of the song on each line</label>
+      <textarea id="words" spellcheck="false" placeholder="Paste the words here"></textarea>
+      <p class="row"><output id="words-count"></output>
+        <label class="button file">Open a lyrics file<input type="file" id="lyrics-file" accept=".lrc,.elrc,.srt,.vtt,.txt,text/plain"></label></p>
+      <p class="note">LRC, SRT and WebVTT keep their times. Changing a word keeps the time of its line.</p>
+      <p class="next"><button type="button" class="main" data-step="timing">Next: timing</button></p>
+    </div>
+
+    <div class="step" data-panel="timing">
+      <h2>Mark the time</h2>
+      <button type="button" class="tap" data-do="tap"><span id="tap-do"></span><strong id="tap-line"></strong><i aria-hidden="true"></i></button>
+      <p class="note">Press Enter, or this button, at the moment each line starts. Drag a line on the tape to adjust it.</p>
+      <p class="row">
+        <button type="button" data-do="back">Go back one</button>
+        <button type="button" data-do="blank" title="Shows nothing from this moment until the next line, for a part without singing">Clear the screen here</button>
+        <button type="button" data-do="over">Start over</button>
+      </p>
+      <ol class="lines" id="lines" aria-label="Lines and their times"></ol>
+      <p class="row shift"><span>Move every line</span>
+        <button type="button" data-do="earlier" aria-label="Earlier by 50 milliseconds">−</button><output id="shift">0 ms</output><button type="button" data-do="later" aria-label="Later by 50 milliseconds">+</button></p>
+      <p class="next"><button type="button" class="main" data-step="look">Next: look</button></p>
+    </div>
+
+    <div class="step" data-panel="look">
+      <h2>Choose a look</h2>
+      <div data-home="panel"></div>
+      <p class="next"><button type="button" class="main" data-step="video">Next: video</button></p>
+    </div>
+
+    <div class="step" data-panel="video">
+      <h2>Save the video</h2>
+      <fieldset class="shapes"><legend>Format</legend>
+        <label><input type="radio" name="shape" value="9:16" checked><span><i></i>9:16</span></label>
+        <label><input type="radio" name="shape" value="1:1"><span><i></i>1:1</span></label>
+        <label><input type="radio" name="shape" value="16:9"><span><i></i>16:9</span></label>
+      </fieldset>
+      <div class="excerpt">
+        <label for="from">From</label><input id="from" inputmode="decimal" autocomplete="off"><button type="button" data-do="from">Use this moment</button>
+        <label for="to">To</label><input id="to" inputmode="decimal" autocomplete="off"><button type="button" data-do="to">Use this moment</button>
+      </div>
+      <p><button type="button" class="main record" data-do="record"><i aria-hidden="true"></i><span id="record-text">Make the video</span></button></p>
+      <p class="note" id="record-note">Every frame is drawn in its exact place, so it can take a while. You can use other tabs meanwhile.</p>
+      <div id="result" hidden>
+        <a class="button main" id="film-link">Save the video</a>
+        <video id="film" controls playsinline></video>
+      </div>
+      <p class="row"><button type="button" data-do="lrc">Save the lyrics with their times (.lrc)</button></p>
+      <p class="note">Only post songs and lyrics you have permission to use.</p>
+    </div>
+  </div>
+
+  <div class="stage"><canvas id="stage" role="img" aria-label="The lyrics, drawn in the chosen look"></canvas></div>
+
+  <div class="transport">
+    <button type="button" class="play" data-do="play" aria-label="Play"><i aria-hidden="true"></i></button>
+    <output id="clock" aria-label="Position">0:00.000</output>
+    <button type="button" class="sound" data-do="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b></i><span id="sound-text">Sound on</span></button>
+    <span class="editing">
+      <button type="button" data-do="undo" disabled>Undo</button><button type="button" data-do="redo" disabled>Redo</button>
+      <button type="button" data-do="wider" aria-label="Zoom out of the tape">−</button><button type="button" data-do="closer" aria-label="Zoom in on the tape">+</button>
+    </span>
+  </div>
+
+  <div class="tape" id="tape">
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <div class="blocks" id="blocks"></div>
+    <button type="button" class="edge" data-edge="0" aria-label="Start of the excerpt"></button>
+    <button type="button" class="edge" data-edge="1" aria-label="End of the excerpt"></button>
+    <input type="range" class="head" id="head" min="0" max="20000" step="10" value="0" aria-label="Position in the song">
+    <p class="empty">The wave of your song shows up here</p>
+  </div>
+
+  <div data-home="page"><fieldset class="looks" id="looks"><legend>Ten looks. The page wears the one you choose.</legend></fieldset></div>
+</section>
+<noscript><p class="wide">The player needs JavaScript. The rest of the page works without it.</p></noscript>
+
+<section class="wide question">
+  <div>
+    <h2>One question, asked at every frame</h2>
+    <p>At this millisecond, what is on screen? One function answers, from the lyrics, the look and the time alone. The answer beside this is the one being drawn above right now.</p>
+    <p>In the Windows program the terminal, the editor and the exported video all ask it, so they always agree. This page carries a second copy in JavaScript, and an automated test compares both at thousands of random moments.</p>
+    <p><a href="https://github.com/Soturine/LyriTTY/blob/main/README.md#how-it-is-built">How it is built</a></p>
+  </div>
+  <pre id="answer" aria-label="What the function answers at this moment"></pre>
+</section>
+
+<section class="wide" id="windows">
+  <h2>The Windows program goes further</h2>
+  <p class="intro">This page is enough for a quick clip. The program is made for finishing one: it follows each word, keeps your projects and works in the terminal too.</p>
+  <figure class="film"><img src="media/studio.png" data-gif="media/studio.gif" width="1180" height="700" loading="lazy" alt="The Studio: lyrics on the left, the vertical video in the middle, the looks on the right and the wave of the song below"><button type="button" data-do="film">Play the recording</button></figure>
+  <dl class="gains">
+    <div><dt>Word by word</dt><dd>Tap each word, not only each line, and see it light up as it is sung.</dd></div>
+    <div><dt>Many clips at once</dt><dd>Save several excerpts of a song and export them all, each with its own look.</dd></div>
+    <div><dt>Your own looks</dt><dd>Change colours, letters, movement and background, then share the look as a file.</dd></div>
+    <div><dt>More ways out</dt><dd>MP4, WebM, GIF, PNG frames, a transparent background, or live lyrics in OBS.</dd></div>
+  </dl>
+</section>
+
+<section class="wide split">
+  <figure class="film"><img src="media/vscode-terminal.png" data-gif="media/vscode-terminal.gif" width="1044" height="702" loading="lazy" alt="VS Code with a Python file open; in the terminal below, the lyrics type themselves in large letters"><button type="button" data-do="film">Play the recording</button></figure>
+  <div>
+    <h2>It started in a terminal</h2>
+    <p>Film Mode clears the terminal, counts down and repeats the excerpt until you have a good take. It also runs inside VS Code, next to your code.</p>
+    <p><code>lyritty film --demo --big</code></p>
+  </div>
+</section>
+
+<section class="wide get">
+  <h2>Get LyriTTY</h2>
+  <p class="intro">Unpack the portable zip and open <b>LyriTTY Studio.exe</b>. It needs no Python and no account. Free and open source.</p>
+  <p class="go"><a class="button main" href="https://github.com/Soturine/LyriTTY/releases">Download for Windows</a><a class="button" href="https://github.com/Soturine/LyriTTY/blob/main/docs/guide/user-guide.md">Read the guide</a><button type="button" data-do="make">Use your own song</button></p>
+  <p class="note">Version 0.6.0rc1 is a release candidate, tested on Windows 10. It is not signed, so Windows may warn before opening it. Exporting video also needs FFmpeg, which is free.</p>
+</section>
+</main>
+
+<footer class="wide">
+  <p>Having a song does not give the right to publish it. Check that you have permission before posting. The example's words and tune were made for this project.</p>
+  <p>No cookies, no trackers, no accounts. Your lyrics are remembered in this browser until you start over; the song is not.</p>
+  <p>LyriTTY 0.6.0rc1. <a href="https://github.com/Soturine/LyriTTY/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
+</footer>
+
+<div id="toast" role="status"><span></span><button type="button" hidden>Undo</button></div>
+<script type="application/json" id="said">{"play": "Play", "pause": "Pause", "sound_on": "Sound on", "sound_off": "Sound off", "tap_play": "Play and get ready", "tap_mark": "Mark this line", "tap_done": "Every line has its time", "tap_none": "Write the lyrics first", "tap_song": "Choose a song first", "tap_listen": "Listen to the result", "count": "{n} lines, {t} with time", "count_one": "1 line, {t} with time", "count_none": "No lines yet", "reading": "Reading the song", "drawing": "Drawing the wave: {n}%", "song_ready": "{t}. Drop another file to change it", "big": "That file is over 120 MB. Try an MP3.", "long": "That song is over 15 minutes. Cut the part you need first.", "unreadable": "This browser could not read that file as audio. Try MP3 or WAV.", "lyrics_bad": "That file does not have lyrics this page can read. Use LRC, SRT, WebVTT or plain text.", "lyrics_long": "Lyrics can have up to 2,000 lines.", "times_read": "Times read from the text", "times_partly": "Times read. Lines with a time that could not be understood: {n}", "cleared": "Times cleared", "line_removed": "Line removed", "blank_line": "(clear screen)", "no_time": "no time", "now": "Now", "set_now": "Set to this moment", "sooner": "Earlier", "later": "Later", "remove": "Remove", "bad_time": "Write the time as 0:42 or 0:42.500", "record": "Make the video", "recording": "{n}% done. Press to stop", "recorded": "The video is ready", "stopped": "The video was not made", "failed": "The browser could not make the video. Try a shorter excerpt.", "no_record": "This browser cannot make videos. Use a recent Chrome or Edge, or the Windows program.", "no_song": "Choose a song first", "no_timed": "Mark the time of the lyrics first", "stage_song": "Your song goes here", "stage_words": "Now the lyrics", "restored": "Your last lyrics are here. Choose the song again to go on.", "film_play": "Play the recording", "film_stop": "Stop the recording", "drop_anywhere": "Drop the song or the lyrics"}</script>
+</body>
+</html>

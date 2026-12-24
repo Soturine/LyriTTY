@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>LyriTTY: letras que se digitam no tempo da música</title>
+<meta name="description" content="Escolha uma música, cole a letra, marque o tempo e salve um vídeo vertical, direto no navegador. Seus arquivos ficam no seu computador.">
+<link rel="canonical" href="https://soturine.github.io/LyriTTY/pt-BR/">
+<link rel="alternate" hreflang="en" href="https://soturine.github.io/LyriTTY/">
+<link rel="alternate" hreflang="pt-BR" href="https://soturine.github.io/LyriTTY/pt-BR/">
+<meta property="og:title" content="LyriTTY: letras que se digitam no tempo da música">
+<meta property="og:description" content="Escolha uma música, cole a letra, marque o tempo e salve um vídeo vertical, direto no navegador. Seus arquivos ficam no seu computador.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://soturine.github.io/LyriTTY/pt-BR/">
+<meta property="og:image" content="https://soturine.github.io/LyriTTY/media/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../media/icon.png">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../data.js"></script>
+<script defer src="../engine.js"></script>
+<script defer src="../painter.js"></script>
+<script defer src="../sound.js"></script>
+<script defer src="../film.js"></script>
+<script defer src="../page.js"></script>
+</head>
+<body>
+<a class="skip" href="#tool">Pular para o tocador</a>
+<header class="top">
+  <a class="brand" href="#">LyriTTY<i aria-hidden="true"></i></a>
+  <nav aria-label="Site">
+    <a href="#windows">Para Windows</a>
+    <a href="https://github.com/Soturine/LyriTTY">Código no GitHub</a>
+    <a href="../index.html" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+
+<main>
+<section class="hello">
+  <h1>Letras que se digitam no tempo da música</h1>
+  <div>
+    <p>Traga uma música e a letra, marque o tempo uma vez e saia com um vídeo vertical. Tudo acontece nesta página: nada é enviado.</p>
+    <p class="go">
+      <button class="main" type="button" data-do="make">Usar minha música</button>
+      <a class="button" href="https://github.com/Soturine/LyriTTY/releases">Baixar para Windows</a>
+    </p>
+  </div>
+</section>
+
+<section id="tool" aria-label="Tocador e editor de letras" tabindex="-1">
+  <div class="bar">
+    <p class="brand" aria-hidden="true">LyriTTY<i></i></p>
+    <ol class="steps" aria-label="Etapas">
+      <li><button type="button" data-step="song">Música</button></li>
+      <li><button type="button" data-step="lyrics">Letra</button></li>
+      <li><button type="button" data-step="timing">Tempo</button></li>
+      <li><button type="button" data-step="look">Visual</button></li>
+      <li><button type="button" data-step="video">Vídeo</button></li>
+    </ol>
+    <button type="button" class="quiet" data-do="close">Voltar ao site</button>
+  </div>
+
+  <div class="panel">
+    <div class="step" data-panel="song">
+      <h2>Escolha a música</h2>
+      <label class="drop">
+        <input type="file" id="song-file" accept="audio/*,.mp3,.wav,.flac,.ogg,.opus,.m4a,.aac">
+        <span class="drop-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <strong id="song-name">Solte um áudio aqui ou escolha um arquivo</strong>
+        <span id="song-note">MP3, WAV, FLAC, OGG ou M4A, até 15 minutos</span>
+      </label>
+      <p class="note">O arquivo é lido pelo seu navegador e fica neste computador. Esta página não tem servidor para onde enviá-lo.</p>
+      <p class="row"><button type="button" data-do="example">Testar com o exemplo</button></p>
+      <p class="next"><button type="button" class="main" data-step="lyrics">Continuar: letra</button></p>
+    </div>
+
+    <div class="step" data-panel="lyrics">
+      <h2>Escreva a letra</h2>
+      <label class="field" for="words">Um verso da música em cada linha</label>
+      <textarea id="words" spellcheck="false" placeholder="Cole a letra aqui"></textarea>
+      <p class="row"><output id="words-count"></output>
+        <label class="button file">Abrir arquivo de letra<input type="file" id="lyrics-file" accept=".lrc,.elrc,.srt,.vtt,.txt,text/plain"></label></p>
+      <p class="note">LRC, SRT e WebVTT mantêm os tempos. Corrigir uma palavra mantém o tempo do verso.</p>
+      <p class="next"><button type="button" class="main" data-step="timing">Continuar: tempo</button></p>
+    </div>
+
+    <div class="step" data-panel="timing">
+      <h2>Marque o tempo</h2>
+      <button type="button" class="tap" data-do="tap"><span id="tap-do"></span><strong id="tap-line"></strong><i aria-hidden="true"></i></button>
+      <p class="note">Aperte Enter, ou este botão, no momento em que cada verso começa. Arraste um verso na fita para ajustar.</p>
+      <p class="row">
+        <button type="button" data-do="back">Voltar um</button>
+        <button type="button" data-do="blank" title="Não mostra nada deste momento até o próximo verso, para um trecho sem voz">Limpar a tela aqui</button>
+        <button type="button" data-do="over">Recomeçar</button>
+      </p>
+      <ol class="lines" id="lines" aria-label="Versos e seus tempos"></ol>
+      <p class="row shift"><span>Mover todos os versos</span>
+        <button type="button" data-do="earlier" aria-label="50 milissegundos antes">−</button><output id="shift">0 ms</output><button type="button" data-do="later" aria-label="50 milissegundos depois">+</button></p>
+      <p class="next"><button type="button" class="main" data-step="look">Continuar: visual</button></p>
+    </div>
+
+    <div class="step" data-panel="look">
+      <h2>Escolha o visual</h2>
+      <div data-home="panel"></div>
+      <p class="next"><button type="button" class="main" data-step="video">Continuar: vídeo</button></p>
+    </div>
+
+    <div class="step" data-panel="video">
+      <h2>Salve o vídeo</h2>
+      <fieldset class="shapes"><legend>Formato</legend>
+        <label><input type="radio" name="shape" value="9:16" checked><span><i></i>9:16</span></label>
+        <label><input type="radio" name="shape" value="1:1"><span><i></i>1:1</span></label>
+        <label><input type="radio" name="shape" value="16:9"><span><i></i>16:9</span></label>
+      </fieldset>
+      <div class="excerpt">
+        <label for="from">De</label><input id="from" inputmode="decimal" autocomplete="off"><button type="button" data-do="from">Usar este momento</button>
+        <label for="to">Até</label><input id="to" inputmode="decimal" autocomplete="off"><button type="button" data-do="to">Usar este momento</button>
+      </div>
+      <p><button type="button" class="main record" data-do="record"><i aria-hidden="true"></i><span id="record-text">Criar o vídeo</span></button></p>
+      <p class="note" id="record-note">Cada quadro é desenhado no lugar exato, então pode demorar um pouco. Você pode usar outras abas enquanto isso.</p>
+      <div id="result" hidden>
+        <a class="button main" id="film-link">Salvar o vídeo</a>
+        <video id="film" controls playsinline></video>
+      </div>
+      <p class="row"><button type="button" data-do="lrc">Salvar a letra com os tempos (.lrc)</button></p>
+      <p class="note">Só publique músicas e letras que você tem permissão para usar.</p>
+    </div>
+  </div>
+
+  <div class="stage"><canvas id="stage" role="img" aria-label="A letra, desenhada no visual escolhido"></canvas></div>
+
+  <div class="transport">
+    <button type="button" class="play" data-do="play" aria-label="Tocar"><i aria-hidden="true"></i></button>
+    <output id="clock" aria-label="Posição">0:00.000</output>
+    <button type="button" class="sound" data-do="sound" aria-pressed="false"><i aria-hidden="true"><b></b><b></b><b></b></i><span id="sound-text">Ligar o som</span></button>
+    <span class="editing">
+      <button type="button" data-do="undo" disabled>Desfazer</button><button type="button" data-do="redo" disabled>Refazer</button>
+      <button type="button" data-do="wider" aria-label="Afastar a fita">−</button><button type="button" data-do="closer" aria-label="Aproximar a fita">+</button>
+    </span>
+  </div>
+
+  <div class="tape" id="tape">
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <div class="blocks" id="blocks"></div>
+    <button type="button" class="edge" data-edge="0" aria-label="Começo do trecho"></button>
+    <button type="button" class="edge" data-edge="1" aria-label="Fim do trecho"></button>
+    <input type="range" class="head" id="head" min="0" max="20000" step="10" value="0" aria-label="Posição na música">
+    <p class="empty">A onda da sua música aparece aqui</p>
+  </div>
+
+  <div data-home="page"><fieldset class="looks" id="looks"><legend>Dez visuais. A página veste o que você escolher.</legend></fieldset></div>
+</section>
+<noscript><p class="wide">O tocador precisa de JavaScript. O resto da página funciona sem ele.</p></noscript>
+
+<section class="wide question">
+  <div>
+    <h2>Uma pergunta, feita a cada quadro</h2>
+    <p>Neste milissegundo, o que está na tela? Uma única função responde, usando só a letra, o visual e o tempo. A resposta ao lado é a que está sendo desenhada lá em cima agora.</p>
+    <p>No programa para Windows, o terminal, o editor e o vídeo exportado fazem essa mesma pergunta, por isso sempre concordam. Esta página leva uma segunda cópia em JavaScript, e um teste automático compara as duas em milhares de momentos sorteados.</p>
+    <p><a href="https://github.com/Soturine/LyriTTY/blob/main/README.pt-BR.md#como-foi-feito">Como foi feito</a></p>
+  </div>
+  <pre id="answer" aria-label="O que a função responde neste momento"></pre>
+</section>
+
+<section class="wide" id="windows">
+  <h2>O programa para Windows vai além</h2>
+  <p class="intro">Esta página basta para um clipe rápido. O programa serve para finalizar: acompanha cada palavra, guarda seus projetos e também funciona no terminal.</p>
+  <figure class="film"><img src="../media/studio.png" data-gif="../media/studio.gif" width="1180" height="700" loading="lazy" alt="O Studio: a letra à esquerda, o vídeo vertical no meio, os visuais à direita e a onda da música embaixo"><button type="button" data-do="film">Ver a gravação</button></figure>
+  <dl class="gains">
+    <div><dt>Palavra por palavra</dt><dd>Marque cada palavra, não só cada verso, e veja ela acender quando é cantada.</dd></div>
+    <div><dt>Vários clipes de uma vez</dt><dd>Salve trechos da mesma música e exporte todos, cada um com seu visual.</dd></div>
+    <div><dt>Visuais seus</dt><dd>Mude cores, letras, movimento e fundo, e compartilhe o visual como arquivo.</dd></div>
+    <div><dt>Mais saídas</dt><dd>MP4, WebM, GIF, imagens PNG, fundo transparente ou letra ao vivo no OBS.</dd></div>
+  </dl>
+</section>
+
+<section class="wide split">
+  <figure class="film"><img src="../media/vscode-terminal.png" data-gif="../media/vscode-terminal.gif" width="1044" height="702" loading="lazy" alt="O VS Code com um arquivo Python aberto; no terminal, embaixo, a letra se digita em tamanho grande"><button type="button" data-do="film">Ver a gravação</button></figure>
+  <div>
+    <h2>Começou num terminal</h2>
+    <p>O modo de filmagem limpa o terminal, faz uma contagem e repete o trecho até sair uma tomada boa. Também funciona dentro do VS Code, ao lado do seu código.</p>
+    <p><code>lyritty film --demo --big</code></p>
+  </div>
+</section>
+
+<section class="wide get">
+  <h2>Baixe o LyriTTY</h2>
+  <p class="intro">Descompacte o zip portátil e abra <b>LyriTTY Studio.exe</b>. Não precisa de Python nem de conta. É gratuito e de código aberto.</p>
+  <p class="go"><a class="button main" href="https://github.com/Soturine/LyriTTY/releases">Baixar para Windows</a><a class="button" href="https://github.com/Soturine/LyriTTY/blob/main/docs/pt-BR/guia.md">Ler o guia</a><button type="button" data-do="make">Usar minha música</button></p>
+  <p class="note">A versão 0.6.0rc1 é uma candidata a lançamento, testada no Windows 10. Ela não é assinada, então o Windows pode avisar antes de abrir. Para exportar vídeo, instale também o FFmpeg, que é gratuito.</p>
+</section>
+</main>
+
+<footer class="wide">
+  <p>Ter uma música não dá o direito de publicá-la. Confira se você tem permissão antes de postar. A letra e a melodia do exemplo foram feitas para este projeto.</p>
+  <p>Sem cookies, sem rastreadores, sem conta. Sua letra fica guardada neste navegador até você recomeçar; a música, não.</p>
+  <p>LyriTTY 0.6.0rc1. <a href="https://github.com/Soturine/LyriTTY/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
+</footer>
+
+<div id="toast" role="status"><span></span><button type="button" hidden>Desfazer</button></div>
+<script type="application/json" id="said">{"play": "Tocar", "pause": "Pausar", "sound_on": "Ligar o som", "sound_off": "Desligar o som", "tap_play": "Tocar e se preparar", "tap_mark": "Marcar este verso", "tap_done": "Todos os versos têm tempo", "tap_none": "Escreva a letra primeiro", "tap_song": "Escolha a música primeiro", "tap_listen": "Ouvir o resultado", "count": "{n} versos, {t} com tempo", "count_one": "1 verso, {t} com tempo", "count_none": "Nenhum verso ainda", "reading": "Lendo a música", "drawing": "Desenhando a onda: {n}%", "song_ready": "{t}. Solte outro arquivo para trocar", "big": "Esse arquivo passa de 120 MB. Tente um MP3.", "long": "Essa música passa de 15 minutos. Corte antes o trecho que você precisa.", "unreadable": "O navegador não conseguiu ler esse arquivo como áudio. Tente MP3 ou WAV.", "lyrics_bad": "Esse arquivo não tem uma letra que esta página saiba ler. Use LRC, SRT, WebVTT ou texto simples.", "lyrics_long": "A letra pode ter até 2.000 linhas.", "times_read": "Tempos lidos do texto", "times_partly": "Tempos lidos. Linhas com um tempo que não deu para entender: {n}", "cleared": "Tempos apagados", "line_removed": "Verso removido", "blank_line": "(tela limpa)", "no_time": "sem tempo", "now": "Agora", "set_now": "Usar este momento", "sooner": "Antes", "later": "Depois", "remove": "Remover", "bad_time": "Escreva o tempo como 0:42 ou 0:42.500", "record": "Criar o vídeo", "recording": "{n}% pronto. Aperte para parar", "recorded": "O vídeo está pronto", "stopped": "O vídeo não foi criado", "failed": "O navegador não conseguiu criar o vídeo. Tente um trecho menor.", "no_record": "Este navegador não cria vídeos. Use um Chrome ou Edge recente, ou o programa para Windows.", "no_song": "Escolha a música primeiro", "no_timed": "Marque o tempo da letra primeiro", "stage_song": "Sua música entra aqui", "stage_words": "Agora a letra", "restored": "Sua última letra está aqui. Escolha a música de novo para continuar.", "film_play": "Ver a gravação", "film_stop": "Parar a gravação", "drop_anywhere": "Solte a música ou a letra"}</script>
+</body>
+</html>
