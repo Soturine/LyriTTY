@@ -53,7 +53,10 @@
         "local user media paths",
         "private recordings"
       ],
-      "safety_relevance": "copyright and untrusted media parsing"
+      "safety_relevance": "possible",
+      "compliance_constraints": [
+        "Respect media rights and untrusted local media parsing boundaries."
+      ]
     },
     "quality_attributes": {
       "critical": [
