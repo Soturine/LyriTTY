@@ -6,7 +6,7 @@
 1. [README](README.md) — intended product, current state, document index.
 2. [Product vision](docs/product/vision.md), [PRD](docs/product/requirements.md), [capability catalog](docs/product/capability-catalog.md) — approved intent vs proposals.
 3. [Architecture](docs/architecture/system-design.md), [timeline](docs/architecture/timeline-and-rendering.md), [ADRs](docs/architecture/decisions.md).
-4. [Derivanta adoption](docs/governance/derivanta-adoption.md) — upstream authority and applicability.
+4. [Derivanta adoption](docs/governance/derivanta-adoption.md) — upstream authority and applicability. The Derivanta and Derivanta-Engine repositories are private: links to them need access.
 5. [Assurance runbook](docs/engineering/assurance-runbook.md), [dogfood feedback](docs/engineering/dogfood-protocol.md), [traceability](docs/engineering/traceability.md).
 6. [Checkpoint handoff](docs/engineering/agent-execution.md) and [bootstrap audit](docs/audits/BOOTSTRAP_2026-11-03.md).
 

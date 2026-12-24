@@ -59,4 +59,6 @@ Run relevant assurance after a coherent checkpoint, before a release candidate, 
 - [Assertiva intake](https://github.com/Soturine/Assertiva/blob/main/docs/assurance/DERIVANTA_ENGINE_M3_DOGFOOD_INTAKE.md)
 - [Framework cross-project learning](https://github.com/Soturine/Derivanta/blob/main/docs/governance/CROSS_PROJECT_LEARNING.md)
 
+The Derivanta and Engine links lead to private repositories and [need access](../governance/derivanta-adoption.md).
+
 These are examples of past runs in **other** projects, never evidence that LyriTTY's future workflow has already happened.
