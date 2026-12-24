@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 from lyritty.domain import editing as ed
 from lyritty.domain.cues import Cue, Lyrics, Word
 from lyritty.domain.project import Clip, Media, Project
-from lyritty.errors import InputError
+from tests.helpers.errors import refused
 
 
 def project(*cues, **kw):
@@ -61,9 +61,9 @@ def test_merge_restores_a_split():
 
 
 def test_split_and_merge_refuse_nonsense():
-    with pytest.raises(InputError):
+    with refused("bad-split"):
         ed.split_cue(project(TIMED), "a", 0)
-    with pytest.raises(InputError):
+    with refused("bad-merge"):
         ed.merge_cues(project(TIMED), ["a"])
 
 
@@ -82,9 +82,9 @@ def test_word_nudge_stops_at_its_neighbours():
 
 
 def test_end_must_follow_start():
-    with pytest.raises(InputError):
+    with refused("end-before-start"):
         ed.set_end(project(TIMED), "a", 1000)
-    with pytest.raises(InputError):
+    with refused("cue-untimed"):
         ed.set_end(project(Cue("a", "x")), "a", 1000)
     assert ed.set_start(project(TIMED), "a", 5000).lyrics.get("a").end_ms is None
 

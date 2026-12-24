@@ -2,8 +2,8 @@
 
 Every block handed to the output leaves a segment (heard_at, first frame, length, speed). Asking for the position
 finds the segment being heard now; between blocks it interpolates, and if the device stalls it stops at the end of
-the last block instead of running ahead. Seeks bump a generation, so blocks queued before a seek can never be
-mistaken for the new position.
+the last block instead of running ahead. A seek forgets every segment under the same lock that adds them, so blocks
+queued before it can never be mistaken for the new position.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ class _Segment:
     first: float
     frames: int
     speed: float
-    generation: int
 
 
 class Player:
@@ -43,7 +42,6 @@ class Player:
         self._lock = threading.Lock()
         self._segments: deque[_Segment] = deque(maxlen=64)
         self._cursor = 0.0  # next source frame to hand out
-        self._generation = 0
         self._state: State = "stopped"
         self._opened = False
         self._last_fill = 0.0
@@ -193,7 +191,7 @@ class Player:
                 return min(self.duration_ms, int(self._cursor * 1000 / RATE))
             best: _Segment | None = None
             for s in self._segments:
-                if s.generation == self._generation and (best is None or s.heard_at <= now):
+                if best is None or s.heard_at <= now:
                     best = s
             if best is None:
                 frame = self._cursor
@@ -204,7 +202,6 @@ class Player:
 
     def _jump(self, frame: float) -> None:
         self._cursor = float(min(len(self._pcm), max(0, frame)))
-        self._generation += 1
         self._segments.clear()
 
     # -- audio thread ----------------------------------------------------------------------------------------
@@ -224,9 +221,7 @@ class Player:
                 n = min(frames - done, max(0, int(np.ceil((limit - self._cursor) / self._speed))))
                 if n > 0:
                     out[done : done + n] = self._read(self._cursor, n)
-                    self._segments.append(
-                        _Segment(heard_at + done / RATE, self._cursor, n, self._speed, self._generation)
-                    )
+                    self._segments.append(_Segment(heard_at + done / RATE, self._cursor, n, self._speed))
                     self._cursor += n * self._speed
                     done += n
                 if self._cursor >= limit:

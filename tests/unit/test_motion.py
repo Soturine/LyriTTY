@@ -155,6 +155,7 @@ def test_state_is_always_drawable(song, motion, t):
 
 @given(songs(), motions)
 def test_within_a_line_text_never_untypes(song, motion):
+    compared = 0
     for r in song.cues:
         last = -1
         for t in range(r.start_ms, r.end_ms, 37):
@@ -162,6 +163,8 @@ def test_within_a_line_text_never_untypes(song, motion):
             if s.line and s.line.cue_id == r.cue.id:
                 assert s.visible >= last
                 last = s.visible
+                compared += 1
+    assert compared or not song.cues  # every song with lines puts at least one of them in front
 
 
 def _luminance(color):

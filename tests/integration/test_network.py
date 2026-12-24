@@ -11,9 +11,10 @@ import pytest
 from lyritty.domain.cues import Cue
 from lyritty.domain.theme import builtin
 from lyritty.domain.timeline import Timeline
-from lyritty.errors import DependencyError, InputError
+from lyritty.errors import DependencyError
 from lyritty.overlay.server import Overlay
 from lyritty.providers.lrclib import Query, search
+from tests.helpers.errors import refused
 
 ROWS = [
     {"trackName": "Song (live)", "artistName": "A", "albumName": "L", "duration": 200, "syncedLyrics": "[00:01.00]x"},
@@ -83,6 +84,50 @@ def test_the_client_names_itself_and_adds_only_the_contact_the_user_set(monkeypa
     assert all(set(h) == {"User-agent", "Accept"} for h in seen)
 
 
+def test_the_real_client_against_a_real_server_on_this_computer(monkeypatch):
+    """Redirects are not followed, headers arrive, and a cut answer is a clean error."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from threading import Thread
+
+    from lyritty.providers import lrclib
+
+    plan = [("429", b""), ("200", OK[2]), ("302", b""), ("cut", b"[")]
+    asked = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append((self.path, self.headers["User-Agent"]))
+            status, body = plan.pop(0)
+            self.send_response(200 if status == "cut" else int(status))
+            if status == "429":
+                self.send_header("Retry-After", "1")
+            if status == "302":
+                self.send_header("Location", "/elsewhere")
+            self.send_header("Content-Length", "500" if status == "cut" else str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+    monkeypatch.setattr(lrclib, "URL", f"http://127.0.0.1:{server.server_port}/api/search")
+    try:
+        waits = []
+        assert len(search(Query("Canção", "É"), sleep=waits.append)) == 3
+        assert waits
+        with refused("lookup-failed"):
+            search(Query("moved"))
+        with refused("lookup-invalid"):
+            search(Query("cut"))
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert asked[0] == ("/api/search?track_name=Can%C3%A7%C3%A3o&artist_name=%C3%89", lrclib.AGENT)
+    assert [path for path, _ in asked[2:]] == ["/api/search?track_name=moved", "/api/search?track_name=cut"]
+
+
 def test_answers_are_cached_so_repeating_works_offline():
     search(Query("Song"), Server(OK))
     assert len(search(Query("Song"), Server())) == 3
@@ -129,7 +174,7 @@ def test_offline_and_empty_title():
         with pytest.raises(DependencyError) as err:
             search(Query("Song"), down)
         assert err.value.code == "lookup-offline"
-    with pytest.raises(InputError):
+    with refused("no-title"):
         search(Query("  "), down)
 
 

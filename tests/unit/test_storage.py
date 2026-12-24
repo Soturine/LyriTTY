@@ -11,8 +11,9 @@ from lyritty.domain.codec import from_json, json_schema, to_json
 from lyritty.domain.cues import Cue, Lyrics, Word
 from lyritty.domain.project import Clip, Marker, Media, Project
 from lyritty.domain.theme import BUILTIN, Palette, Theme
-from lyritty.errors import InputError, OutputError
+from lyritty.errors import InputError
 from lyritty.storage import files, projects, themes
+from tests.helpers.errors import refused
 
 FULL = Project(
     title="Canção",
@@ -76,11 +77,14 @@ def test_bad_projects_fail_clearly(tmp_path, change, message):
         projects.load(path)
 
 
-@pytest.mark.parametrize("raw", [b"", b"[]", b"{", b"\xff\xff", b"[" * 100_000, b'{"schema_version": 1, "title": NaN}'])
+@pytest.mark.parametrize("raw", [b"", b"[]", b"{", b"\xff\xff", b"[" * 100_000])
 def test_garbage_is_an_input_error_not_a_crash(tmp_path, raw):
     path = tmp_path / "p.lyritty.json"
     path.write_bytes(raw)
-    with pytest.raises(InputError):
+    with refused("project-not-json"):
+        projects.load(path)
+    path.write_bytes(b'{"schema_version": 1, "title": NaN}')
+    with refused("invalid-data"):
         projects.load(path)
 
 
@@ -108,7 +112,7 @@ def test_draft_project_migrates(tmp_path):
     assert got.project.lyrics.cues[0].start_ms == 1000
     draft["lyrics"]["path"] = "../secret.lrc"
     path.write_text(json.dumps(draft), "utf-8")
-    with pytest.raises(InputError, match="outside"):
+    with refused("path-outside"):
         projects.load(path)
 
 
@@ -121,7 +125,7 @@ def test_failed_save_keeps_the_old_file_and_leaves_no_litter(tmp_path, monkeypat
         raise PermissionError(13, "locked")
 
     monkeypatch.setattr(Path, "replace", boom)
-    with pytest.raises(OutputError):
+    with refused("write-failed"):
         projects.save(Project(title="new"), path, backup=False)
     assert path.read_bytes() == before
     assert [p.name for p in tmp_path.iterdir()] == ["p.lyritty.json"]
@@ -167,9 +171,9 @@ def test_bundle_round_trip_and_media_only_on_request(tmp_path):
     out = projects.unbundle(z, tmp_path / "out")
     back = projects.load(out).project
     assert projects.media_path(back, out).read_bytes() == b"RIFFdata"
-    with pytest.raises(OutputError, match="exists"):
+    with refused("output-exists"):
         projects.bundle(p, file, z, include_media=False)
-    with pytest.raises(OutputError, match="empty"):
+    with refused("folder-not-empty"):
         projects.unbundle(z, tmp_path / "out")
 
 
@@ -183,7 +187,7 @@ def test_hostile_bundles_write_nothing(tmp_path, name):
         info = zipfile.ZipInfo("placeholder")
         info.filename = name
         f.writestr(info, "x")
-    with pytest.raises(InputError, match="unsafe"):
+    with refused("bundle-unsafe"):
         projects.unbundle(z, tmp_path / "out")
     assert not (tmp_path / "out").exists()
 
@@ -204,9 +208,8 @@ def test_packages_that_cannot_be_read_give_a_clear_error(tmp_path, damage):
         start = 30 + len("project.lyritty.json")
         raw[start : start + 12] = b"\xff" * 12
     z.write_bytes(raw)
-    with pytest.raises(InputError) as err:
+    with refused("bundle-invalid"):
         projects.unbundle(z, tmp_path / "out")
-    assert err.value.code == "bundle-invalid"
     assert not (tmp_path / "out").exists()
 
 
@@ -215,15 +218,17 @@ def test_zip_bomb_and_symlink_are_refused(tmp_path):
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
         f.writestr("project.lyritty.json", projects.dumps(Project()))
         f.writestr("media/a.wav", b"\0" * 60_000_000)
-    with pytest.raises(InputError, match="unreasonable"):
+    with refused("bundle-unsafe"):
         projects.unbundle(z, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
     with zipfile.ZipFile(z, "w") as f:
         f.writestr("project.lyritty.json", projects.dumps(Project()))
         info = zipfile.ZipInfo("media/link")
         info.external_attr = 0o120777 << 16
         f.writestr(info, "/etc/passwd")
-    with pytest.raises(InputError, match="unsafe"):
+    with refused("bundle-unsafe"):
         projects.unbundle(z, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
 
 
 def test_theme_files(tmp_path):

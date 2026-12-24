@@ -1,0 +1,86 @@
+"""Do the tests notice when a critical rule is broken? Breaks one rule at a time in a copy and expects a red result.
+
+    python tools/negative_controls.py
+
+Each rule is a line of code and a wrong version of it. The project itself is never touched.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = "src/lyritty/"
+UNIT = "tests/unit/"
+TIMELINE, PLAYER, EDIT = UNIT + "test_timeline.py", UNIT + "test_player.py", UNIT + "test_editing.py"
+STORAGE, LRC, NET = UNIT + "test_storage.py", UNIT + "test_lrc.py", "tests/integration/test_network.py"
+VIDEO = "tests/system/test_render.py"
+
+#: what breaks, file, right line, wrong line, tests that must notice
+# ruff: noqa: E501 - one rule per line reads better than wrapped code fragments
+RULES = (
+    ("a line is still shown at its end", "domain/timeline.py", "self.cues[i].end_ms > t_ms", "self.cues[i].end_ms >= t_ms", TIMELINE),
+    ("overlap puts the older line in front", "domain/timeline.py", "(-r.start_ms, r.cue", "(r.start_ms, r.cue", TIMELINE),
+    ("the global offset is ignored", "domain/timeline.py", "(c.start_ms + global_offset_ms + c.offset_ms,", "(c.start_ms + c.offset_ms,", TIMELINE),
+    ("the LRC offset keeps the wrong sign", "lyrics/lrc.py", "offset = -int(value)", "offset = int(value)", LRC),
+    ("a new edit keeps the old redo", "domain/editing.py", "        self._future.clear()\n        self._notify()", "        self._notify()", EDIT),
+    ("tapping ignores the global offset", "domain/editing.py", "start = _clamp(media_ms - project.global_offset_ms -", "start = _clamp(media_ms -", EDIT),
+    ("the clock runs ahead of a stalled device", "audio/player.py", "min(float(best.frames), max(", "max(0.0, max(", PLAYER),
+    ("a seek keeps blocks queued before it", "audio/player.py", "min(len(self._pcm), max(0, frame)))\n        self._segments.clear()", "min(len(self._pcm), max(0, frame)))", PLAYER),
+    ("a lost device goes unnoticed", "audio/player.py", "return not self._output.alive or self._clock()", "return False and self._clock()", PLAYER),
+    ("a package may write outside its folder", "storage/projects.py", "if link or not expected or", "if link or", STORAGE),
+    ("a package may expand without limit", "storage/projects.py", "if total > MAX_BUNDLE_BYTES or info.file_size", "if total < 0 and info.file_size", STORAGE),
+    ("a newer project version is opened anyway", "storage/projects.py", "while version != SCHEMA_VERSION:", "while version == '0.1-draft':", STORAGE),
+    ("a broken answer is cached", "providers/lrclib.py", "        fresh = True\n", "        fresh = False\n        _store(url, body)\n", NET),
+    ("redirects are followed", "providers/lrclib.py", "build_opener(_NoRedirect)", "build_opener()", NET),
+    ("export frames are one frame late", "render/spec.py", "Fraction(frame * 1000)", "Fraction((frame + 1) * 1000)", VIDEO),
+    ("a video with missing frames is accepted", "render/pipeline.py", "or counted != frames:", "or counted < 0:", VIDEO),
+    ("an existing file is replaced without asking", "render/pipeline.py", "if job.out.exists() and not job.overwrite:", "if False:", VIDEO),
+)  # fmt: skip
+
+
+def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
+    name, file, right, wrong, tests = rule
+    with tempfile.TemporaryDirectory(prefix="lyritty-control-") as folder:
+        copy = Path(folder)
+        for part in ("src", "tests"):
+            shutil.copytree(ROOT / part, copy / part, ignore=shutil.ignore_patterns("__pycache__"))
+        for part in ("pyproject.toml", "docs/schemas"):
+            source, target = ROOT / part, copy / part
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(source, target) if source.is_dir() else shutil.copy2(source, target)
+        code = copy / SRC / file
+        text = code.read_text("utf-8")
+        if text.count(right) != 1:
+            return False, f"{name}: the line to break was not found once; update this script"
+        env = {**os.environ, "PYTHONPATH": str(copy / "src"), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+        command = [sys.executable, "-m", "pytest", tests, "-x", "-q", "-p", "no:cacheprovider", "--tb=line"]
+        code.write_text(text.replace(right, wrong), "utf-8")
+        done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=240)
+        # 1 means tests failed. Anything else means they did not run, which proves nothing.
+        failed = [line for line in done.stdout.splitlines() if line.startswith("FAILED")]
+        return done.returncode == 1 and bool(failed), f"{name}: " + (
+            failed[0].split(" - ")[0].removeprefix("FAILED ")
+            if failed
+            else f"NOT NOTICED (pytest exit {done.returncode})"
+        )
+
+
+def main() -> int:
+    wanted = " ".join(sys.argv[1:])  # part of a name runs only the matching rules
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(check, [r for r in RULES if wanted in r[0]]))
+    for ok, note in results:
+        print("ok  " if ok else "FAIL", note)
+    print(f"{sum(ok for ok, _ in results)} of {len(results)} broken rules were noticed")
+    return 0 if all(ok for ok, _ in results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

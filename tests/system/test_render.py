@@ -17,11 +17,12 @@ from lyritty.audio.decode import RATE, decode
 from lyritty.domain.cues import Cue, Lyrics
 from lyritty.domain.project import Clip, Project
 from lyritty.domain.theme import Effects, Motion, Theme, Visualizer, builtin
-from lyritty.errors import Cancelled, InputError, OutputError
+from lyritty.errors import Cancelled, OutputError
 from lyritty.render import batch, ffmpeg, pipeline
 from lyritty.render.pipeline import Job, render
 from lyritty.render.spec import PROFILES, RenderSpec, customize
 from lyritty.workspace import Workspace
+from tests.helpers.errors import refused
 from tests.helpers.media import tones, write_wav
 
 pytestmark = [pytest.mark.ffmpeg, pytest.mark.qt]
@@ -163,7 +164,7 @@ def test_cancel_also_interrupts_the_last_step_of_a_gif(tmp_path):
 
 def test_existing_output_needs_explicit_permission(tmp_path):
     (tmp_path / "out.mp4").write_bytes(b"mine")
-    with pytest.raises(OutputError, match="already exists"):
+    with refused("output-exists"):
         render(job(tmp_path, project(("X", 0, 900)), 0, 300))
     assert (tmp_path / "out.mp4").read_bytes() == b"mine"
     folder = tmp_path / "photos"
@@ -191,7 +192,7 @@ def test_wrong_frame_count_is_never_published(tmp_path, monkeypatch):
         real(job, painter, pipe, frames - 3, *rest)
 
     monkeypatch.setattr(pipeline, "_feed", lossy)
-    with pytest.raises(OutputError, match="not as requested"):
+    with refused("verify-failed"):
         render(job(tmp_path, project(("X", 0, 900)), 0, 1000))
     assert list(tmp_path.iterdir()) == []
 
@@ -227,32 +228,32 @@ def test_manifest_describes_the_file_without_any_path(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("code", "change"),
     [
-        {"size": "101x100"},
-        {"size": "8x8"},
-        {"size": "9999x100"},
-        {"size": "a"},
-        {"fps": "31"},
-        {"fmt": "avi"},
-        {"quality": "best"},
+        ("bad-size", {"size": "101x100"}),
+        ("bad-size", {"size": "8x8"}),
+        ("bad-size", {"size": "9999x100"}),
+        ("bad-size", {"size": "a"}),
+        ("bad-fps", {"fps": "31"}),
+        ("bad-format", {"fmt": "avi"}),
+        ("bad-quality", {"quality": "best"}),
     ],
 )
-def test_impossible_settings_are_refused(change):
-    with pytest.raises(InputError):
+def test_impossible_settings_are_refused(code, change):
+    with refused(code):
         customize(SMALL, **change)
 
 
 def test_bad_ranges_and_extensions(tmp_path):
     p = project(("X", 0, 900))
     for kw in ({"start": -5, "end": 500}, {"start": 0, "end": 50}):
-        with pytest.raises(InputError):
+        with refused("bad-range"):
             render(job(tmp_path, p, kw["start"], kw["end"]))
-    with pytest.raises(InputError, match=r"\.mp4"):
+    with refused("bad-extension"):
         render(job(tmp_path, p, 0, 500, "x.avi"))
-    with pytest.raises(InputError, match="not allow"):
+    with refused("bad-name"):
         render(job(tmp_path, p, 0, 500, "x[0:v].mp4"))
-    with pytest.raises(InputError, match="GIF"):
+    with refused("gif-too-long"):
         render(job(tmp_path, p, 0, 31_000, "x.gif", replace(SMALL, format="gif")))
 
 
