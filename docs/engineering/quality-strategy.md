@@ -1,6 +1,6 @@
 # Quality, testing and benchmarking strategy
 
-**All targets below are proposed; no tests have run or metrics been measured for LyriTTY.**
+This is the strategy. What actually ran is in the [execution ledger](execution-ledger.md), and numbers are in [measurements](measurements.md). Run it with `python scripts/verify.py quick|full|release`.
 
 ## Risk-driven test pyramid
 - Unit: timestamp parsing/precision, multi-tag lines, metadata, BOM/CRLF, malformed files, Unicode graphemes, cue overlap and gap semantics, offsets, preset validation.

@@ -1,6 +1,6 @@
 # Risks, legal constraints and mitigations
 
-**Planning notes, not legal advice.** Verify current platform terms and legal obligations prior to distributing software, recordings or synced lyric videos.
+**Not legal advice.** Verify current platform terms and legal obligations prior to distributing software, recordings or synced lyric videos.
 
 ## Risk register
 | ID | Risk | Impact | Mitigation / decision gate |
@@ -19,16 +19,30 @@
 | R-12 | Offline privacy regression | Medium | Consent on lookup, no telemetry by default, never upload local tracks silently |
 
 ## Spotify
-The [Spotify Developer Policy](https://developer.spotify.com/policy) contains restrictions around synchronizing recordings with visual media and music-related experiences. Do not design a Spotify-recording-to-video engine or automatic capture workaround. Metadata-only functions would need their own policy analysis and user authorization; unsupported integrations remain out of scope.
+The [Spotify Developer Policy](https://developer.spotify.com/policy), read on 2026-12-24 (version effective 2027-01-07), says: "Do not synchronize any sound recordings with any visual media". Do not design a Spotify-recording-to-video engine or automatic capture workaround. Metadata-only functions would need their own policy analysis and user authorization; unsupported integrations remain out of scope.
 
 ## LRCLIB
-Check [LRCLIB docs](https://lrclib.net/docs) for current API requirements, identifying User-Agent, limits and policy. Display source and quality/rights caveats. Avoid scraping arbitrary sites or reproducing fetched lyrics in git commits.
+Rules read on 2026-12-24 in the [LRCLIB docs](https://lrclib.net/docs): name, version and a page or e-mail in `User-Agent` are **required**; about 90 requests per minute for identified clients; `Retry-After` must be honoured, with some random extra wait. LyriTTY makes one request per search, caches answers for 7 days and waits as asked. It sends its name and version; the contact is an open owner decision (G-08) and must be settled before others receive the program. Display source and quality/rights caveats. Avoid scraping arbitrary sites or reproducing fetched lyrics in git commits.
 
 ## Security model
 Imported LRC/project/theme is untrusted; reject path traversals, absolute path leaks, HTTP URL surprises, oversized payloads, arbitrary executable extensions; never interpret YAML object constructors or run embedded Python. Handle media decode as potentially hostile input; consider isolation or process-level resource caps. Use subprocess with argument arrays and log redaction.
 
+## Protections in the program
+| Threat | Protection | Checked by |
+|---|---|---|
+| Lyrics with terminal control codes | Removed on import | `test_lrc.py` |
+| Project or theme with code, unknown fields or huge numbers | Strict decoding, size limits | `test_storage.py` |
+| Package with `../`, links or a compression bomb | Whole package checked before writing, new folder only | `test_storage.py` |
+| File name read as an FFmpeg option | Argument list, own temporary names, no shell | `test_render.py` |
+| `ffmpeg.exe` planted in the current folder | Only absolute folders are searched, never the current one | code review |
+| Web page reading the overlay | `127.0.0.1` only, `Host` checked, fixed addresses | `test_network.py` |
+| Broken export taken for a good one | Checked with ffprobe before it gets its final name | `test_render.py` |
+| Private paths in shared files | None in manifests or `doctor` | `test_render.py` |
+
+Remaining risk: audio and picture decoders are native code reading files the user chose. They run inside the program, not in a sandbox.
+
 ## Licenses
-No license was selected at project bootstrap. A public GitHub repository without LICENSE does **not** automatically permit reuse. Before third-party source import or a release, decide license, inspect dependency/model/font/codec terms, create NOTICE/SBOM where appropriate, and document provenance of graphics/audio.
+No license has been selected (options in ADR-014). A public GitHub repository without LICENSE does **not** automatically permit reuse. Before third-party source import or a release, decide license, inspect dependency/model/font/codec terms, create NOTICE/SBOM where appropriate, and document provenance of graphics/audio.
 
 ## Privacy
 Store local project metadata in user-chosen paths; default to no account or analytics. Network lyrics lookup is an explicit option with transparent query parameters. Logs may include song title or filesystem path; redact in shareable bug reports.

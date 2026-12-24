@@ -1,5 +1,7 @@
 # Timeline semantics and deterministic motion
 
+The rules below are implemented in `domain/timeline.py` and `motion/evaluator.py`; `test_timeline.py` and `test_motion.py` hold their exact boundaries. Settled since the proposal: among overlapping lines the latest start is in front and the others stay visible as companions; a line without an end lasts until the next later start, or until the end of the audio, or 5 s when neither exists; frame rounding is in ADR-015. The code in this page is a sketch.
+
 ## Data model sketch
 - Audio has duration_ms and verified decoder metadata.
 - Cue has `id`, `start_ms`, optional `end_ms`, `text`, `source_order`, optional WordSpan[start_ms,end_ms,text].

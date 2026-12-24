@@ -1,6 +1,6 @@
 # Product vision and positioning
 
-**Status:** proposal, not implemented. **Date:** 2026-11-03.
+**Status:** approved direction, implemented in 0.5.0.dev0 on the development computer and never released. **Written:** 2026-11-03. What is still missing is in the [gap register](../engineering/gaps.md).
 
 ## Problem and audiences
 Terminal lyrics TikTok demonstrations are visually attractive but often depend on hardcoded text/delays. Creative video tools can be difficult to install and may obscure timing control. LyriTTY targets (1) casual creators seeking a video quickly, (2) music listeners who enjoy terminal aesthetics, (3) developers seeking programmable visualizations, and (4) independent musicians showcasing their own authorized music.
@@ -28,7 +28,7 @@ Friendly welcome > import local media > choose an LRC file or type original lyri
 ### Terminal
 Responsive centered/current/previous/next lines, highlight with readable contrast, reactive (optional) cursor and typewriter sequences, safe resize handling, reduced-motion mode, no flashing as default. Offline and local.
 
-### Studio (later)
+### Studio
 Native Windows app with file drop zone, waveform, editable cue timeline, millisecond offsets, preview, export options, templates and project save/load. Preserve keyboard accessibility and recovery.
 
 ### CLI

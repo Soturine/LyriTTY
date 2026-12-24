@@ -93,7 +93,7 @@ def packages() -> str:
     bin_ = home / ("Scripts" if os.name == "nt" else "bin")
     python = bin_ / ("python.exe" if os.name == "nt" else "python")
     run("packages", python, "-m", "pip", "install", "--no-input", "-q", f"{wheel}[studio]", timeout=280)
-    return f"{wheel.name}, {len(names)} files; {smoke('packages', python, '-m', 'lyritty.cli')}"
+    return f"{wheel.name}, {len(names)} files; {smoke('packages', python, '-m', 'lyritty')}"
 
 
 def smoke(log: str, *program: str | Path) -> str:
@@ -172,7 +172,9 @@ def git(*args: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", nargs="?", choices=("quick", "full", "release"), default="quick")
-    mode = parser.parse_args().mode
+    parser.add_argument("--only", metavar="PART", action="append", default=[], help="run just this part (repeatable)")
+    args = parser.parse_args()
+    mode = args.mode
     shutil.rmtree(LOGS, ignore_errors=True)
     LOGS.mkdir(parents=True)
 
@@ -186,8 +188,12 @@ def main() -> int:
             [tests("studio", "tests/integration/test_studio.py", jobs=4), tests("video", "tests/system", jobs=3)]
         )
     if mode == "release":
-        stages += [[("lock", lock), ("packages", packages)], [("portable", portable)], [("checksums", checksums)]]
+        stages += [[("lock", lock), ("packages", packages), ("portable", portable)], [("checksums", checksums)]]
 
+    if args.only:
+        mode += " (only " + ", ".join(args.only) + ")"
+        stages = [[p for p in stage if p[0] in args.only] for stage in stages]
+        stages = [stage for stage in stages if stage]
     results, started = [], time.perf_counter()
     before = (git("rev-parse", "HEAD"), git("status", "--porcelain"))
     for stage in stages:

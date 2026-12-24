@@ -4,177 +4,403 @@
   "requirements": [
     {
       "id": "FR-001",
-      "statement": "Local MP3/WAV playback",
+      "statement": "Load local MP3/WAV",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_audio.py::test_wav_decodes_sample_exactly_even_with_a_non_ascii_path",
+        "tests/unit/test_audio.py::test_compressed_formats_keep_events_in_place",
+        "tests/unit/test_audio.py::test_bad_files_give_a_specific_error"
+      ]
     },
     {
       "id": "FR-002",
-      "statement": "Timed LRC parsing",
+      "statement": "Parse standard timed LRC with multiple timestamps per line",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_lrc.py::test_one_line_with_many_times_becomes_many_cues_with_distinct_ids",
+        "tests/unit/test_lrc.py::test_timestamp_precision",
+        "tests/unit/test_lrc.py::test_round_trip_keeps_every_line_and_time"
+      ]
     },
     {
       "id": "FR-003",
-      "statement": "Unicode and malformed timestamp handling",
+      "statement": "Preserve Unicode/diacritics and detect malformed timestamps",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_lrc.py::test_encodings",
+        "tests/unit/test_lrc.py::test_malformed_time_is_an_error_with_its_line_and_never_a_time",
+        "tests/unit/test_motion.py::test_graphemes_never_split_what_a_reader_sees_as_one_letter"
+      ]
     },
     {
       "id": "FR-004",
-      "statement": "Canonical ordered cues",
+      "statement": "Build ordered immutable canonical cues",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_timeline.py::test_unordered_sources_sort_by_time_and_equal_starts_keep_source_order",
+        "tests/unit/test_timeline.py::test_lookup_matches_a_brute_force_scan"
+      ]
     },
     {
       "id": "FR-005",
-      "statement": "Audio-clock sync and pause/seek/restart",
+      "statement": "Play, pause, seek, restart with actual playback clock",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_player.py::test_position_is_what_is_heard_not_what_was_queued",
+        "tests/unit/test_player.py::test_any_command_sequence_matches_a_simple_model",
+        "tests/integration/test_tui.py::test_lyrics_follow_the_audio_through_seek_and_pause",
+        "tests/unit/test_player.py::test_a_device_that_disappears_pauses_there_and_play_opens_the_next_one"
+      ]
     },
     {
       "id": "FR-006",
-      "statement": "Typewriter presentation",
+      "statement": "Render terminal lyrics and manual typewriter effect",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_motion.py::test_typewriter_reveals_one_grapheme_per_step",
+        "tests/integration/test_tui.py::test_terminal_and_video_reveal_the_same_letters"
+      ]
     },
     {
       "id": "FR-007",
-      "statement": "Three theme presets",
+      "statement": "Offer at least three accessible presets",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_motion.py::test_builtin_themes_are_readable_and_never_strobe",
+        "tests/integration/test_tui.py::test_every_theme_fills_exactly_the_terminal"
+      ]
     },
     {
       "id": "FR-008",
-      "statement": "Discoverable keyboard controls",
+      "statement": "Expose discoverable terminal shortcuts and help",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_tui.py::test_help_opens_and_small_or_resized_terminals_survive",
+        "tests/integration/test_tui.py::test_theme_offset_undo_save_and_quit_guard"
+      ]
     },
     {
       "id": "FR-009",
-      "statement": "Missing lyrics/audio UX",
+      "statement": "Show explicit fallback when lyrics/audio missing",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_tui.py::test_missing_device_continues_with_an_explicit_silent_label",
+        "tests/unit/test_lrc.py::test_plain_text_is_untimed_not_invented",
+        "tests/integration/test_studio.py::test_open_problems_are_explained_and_change_nothing"
+      ]
     },
     {
       "id": "FR-010",
-      "statement": "Optional online lyrics",
+      "statement": "Search LRCLIB voluntarily with attribution/client identification",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_network.py::test_429_waits_as_asked_once_then_gives_up",
+        "tests/integration/test_network.py::test_same_length_and_synced_results_come_first",
+        "tests/integration/test_network.py::test_offline_and_empty_title",
+        "tests/integration/test_studio.py::test_search_sends_only_title_and_artist_and_only_when_asked"
+      ]
     },
     {
       "id": "FR-011",
-      "statement": "Word-level lyric timestamps",
+      "statement": "Import enhanced/word LRC where format is supported",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_lrc.py::test_enhanced_words_keep_spacing_and_close_on_a_bare_tag",
+        "tests/unit/test_lrc.py::test_bad_word_times_degrade_to_line_timing_and_say_so"
+      ]
     },
     {
       "id": "FR-012",
-      "statement": "Timing correction",
+      "statement": "Global and per-cue timing offsets",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_timeline.py::test_offsets_add_and_move_words_and_negative_time_is_reported",
+        "tests/unit/test_timeline.py::test_a_global_offset_only_translates_time",
+        "tests/unit/test_storage.py::test_save_load_round_trip_and_schema"
+      ]
     },
     {
       "id": "FR-013",
-      "statement": "Pure deterministic frame state",
+      "statement": "Produce exact-time frame state independent of audio playback",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_motion.py::test_state_depends_only_on_time_not_on_the_path_taken",
+        "tests/unit/test_timeline.py::test_flooring_frame_time_never_changes_the_active_side_of_a_boundary"
+      ]
     },
     {
       "id": "FR-014",
-      "statement": "MP4 rendering",
+      "statement": "Render MP4 1080x1920 with user-provided audio",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/system/test_render.py::test_text_appears_on_the_exact_frame_and_sound_stays_with_it",
+        "tests/system/test_render.py::test_cue_frame_is_the_first_one_at_or_after_its_time"
+      ]
     },
     {
       "id": "FR-015",
-      "statement": "Versioned projects/presets",
+      "statement": "Save/load versioned project and preset",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_storage.py::test_draft_project_migrates",
+        "tests/unit/test_storage.py::test_bad_projects_fail_clearly",
+        "tests/unit/test_storage.py::test_published_schema_is_current"
+      ]
     },
     {
       "id": "FR-016",
-      "statement": "CLI validation/diagnostics",
+      "statement": "Inspect/validate project using CLI doctor",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_cli.py::test_listings_doctor_and_cache",
+        "tests/integration/test_cli.py::test_errors_have_stable_codes_and_exit_codes",
+        "tests/integration/test_cli.py::test_validate_finds_the_sidecar_and_reports_lines"
+      ]
     },
     {
       "id": "FR-017",
-      "statement": "Export cancellation/error",
+      "statement": "Handle FPS, output path, aspect ratio and render cancellation",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/system/test_render.py::test_cancel_removes_everything_and_keeps_the_previous_file",
+        "tests/system/test_render.py::test_wrong_frame_count_is_never_published",
+        "tests/system/test_render.py::test_impossible_settings_are_refused"
+      ]
     },
     {
       "id": "FR-018",
-      "statement": "Desktop editor",
+      "statement": "Desktop drag/drop and visual timeline/waveform",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_studio.py::test_dropping_the_missing_half_completes_the_piece",
+        "tests/integration/test_studio.py::test_dragging_a_line_moves_it_in_one_undo_step",
+        "tests/integration/test_studio.py::test_waveform_shows_where_the_sound_is"
+      ]
     },
     {
       "id": "FR-019",
-      "statement": "Batch/presets/overlays",
+      "statement": "Batch render / preset sharing / overlays / GIF",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/system/test_render.py::test_batch_isolates_failures_names_safely_and_can_resume",
+        "tests/system/test_render.py::test_other_containers",
+        "tests/integration/test_network.py::test_overlay_serves_only_its_page_and_state"
+      ]
     },
     {
       "id": "FR-020",
-      "statement": "Optional ML alignment evaluation",
+      "statement": "Optional ML alignment of user-authorized content",
       "source": "docs/product/requirements.md",
       "verified_by": []
     },
     {
       "id": "FR-021",
-      "statement": "Optional compliant player connectors",
+      "statement": "Optional playback connector under platform rules",
       "source": "docs/product/requirements.md",
       "verified_by": []
+    },
+    {
+      "id": "FR-022",
+      "statement": "Tap lines and words while listening, in the terminal and the Studio",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_tap_along_with_the_keyboard",
+        "tests/integration/test_tui.py::test_tap_sync_stamps_what_is_heard",
+        "tests/unit/test_editing.py::test_word_taps_fill_one_word_at_a_time_without_pretending_the_rest_is_timed"
+      ]
+    },
+    {
+      "id": "FR-023",
+      "statement": "Edit text and times: split, join, insert, delete, reorder, undo, redo",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_editing.py::test_history_undo_redo_branching_merging_and_dirty",
+        "tests/unit/test_editing.py::test_merge_restores_a_split",
+        "tests/integration/test_studio.py::test_split_join_and_word_times"
+      ]
+    },
+    {
+      "id": "FR-024",
+      "statement": "Mark excerpts, markers and saved clips; repeat an excerpt",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_editing.py::test_markers_and_clips",
+        "tests/unit/test_player.py::test_loop_wraps_sample_exactly",
+        "tests/integration/test_studio.py::test_ruler_marks_the_excerpt_and_handles_resize_it"
+      ]
+    },
+    {
+      "id": "FR-025",
+      "statement": "Import SRT, WebVTT, ASS and plain text; export LRC, enhanced LRC, SRT, WebVTT, ASS and text",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_lrc.py::test_srt_and_vtt_import",
+        "tests/unit/test_lrc.py::test_ass_karaoke_times_accumulate",
+        "tests/unit/test_lrc.py::test_exports_report_what_they_lose"
+      ]
+    },
+    {
+      "id": "FR-026",
+      "statement": "Film Mode: only the lyrics on screen, with countdown, repeat and shape",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_film_mode_counts_down_and_loops_the_excerpt",
+        "tests/integration/test_tui.py::test_film_mode_shows_only_lyrics_and_escape_leaves",
+        "tests/integration/test_tui.py::test_countdown_delays_the_take"
+      ]
+    },
+    {
+      "id": "FR-027",
+      "statement": "Export many clips in one queue",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_clip_queue",
+        "tests/integration/test_cli.py::test_render_batch_and_cover_from_the_command_line"
+      ]
+    },
+    {
+      "id": "FR-028",
+      "statement": "Visualizer driven by the audio itself, identical in preview and export",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_audio.py::test_silence_is_zero_and_a_tone_lights_only_its_own_band",
+        "tests/unit/test_audio.py::test_peaks_follow_the_signal_and_clips_share_the_grid"
+      ]
+    },
+    {
+      "id": "FR-029",
+      "statement": "Edit, save and load themes as data",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_changing_a_builtin_theme_edits_a_copy",
+        "tests/integration/test_studio.py::test_imported_theme_never_replaces_another",
+        "tests/unit/test_storage.py::test_theme_files"
+      ]
+    },
+    {
+      "id": "FR-030",
+      "statement": "Autosave, recovery and relinking of moved audio",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_storage.py::test_backup_and_autosave_recovery",
+        "tests/integration/test_studio.py::test_autosave_is_offered_after_a_crash",
+        "tests/integration/test_studio.py::test_never_saved_work_can_be_recovered"
+      ]
+    },
+    {
+      "id": "FR-031",
+      "statement": "Pack a project into one file, with audio only on request",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_storage.py::test_bundle_round_trip_and_media_only_on_request",
+        "tests/unit/test_storage.py::test_hostile_bundles_write_nothing"
+      ]
+    },
+    {
+      "id": "FR-032",
+      "statement": "Lyrics overlay for OBS on this computer only",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_network.py::test_overlay_rejects_foreign_hosts_and_is_not_on_the_network",
+        "tests/integration/test_network.py::test_overlay_stops_listening_when_closed"
+      ]
+    },
+    {
+      "id": "FR-033",
+      "statement": "English and Brazilian Portuguese interface",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_i18n.py::test_portuguese_has_every_english_key_with_the_same_placeholders",
+        "tests/unit/test_i18n.py::test_every_coded_message_is_translated"
+      ]
+    },
+    {
+      "id": "FR-034",
+      "statement": "Safe area guides in the preview; exports carry no watermark and come with a manifest",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/system/test_render.py::test_manifest_describes_the_file_without_any_path"
+      ]
+    },
+    {
+      "id": "FR-035",
+      "statement": "Slower playback for tapping and a manual sound delay setting",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_player.py::test_half_speed_moves_media_time_at_half_rate",
+        "tests/unit/test_player.py::test_user_latency_calibration_delays_the_reported_position"
+      ]
     },
     {
       "id": "NFR-001",
       "statement": "Offline local use; optional lookups do not block normal workflow",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_network.py::test_answers_are_cached_so_repeating_works_offline",
+        "tests/integration/test_network.py::test_offline_and_empty_title"
+      ]
     },
     {
       "id": "NFR-002",
       "statement": "Deterministic timeline evaluator, independent from variable UI frame scheduling",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_motion.py::test_state_depends_only_on_time_not_on_the_path_taken"
+      ]
     },
     {
       "id": "NFR-003",
       "statement": "Robust clock resync after pause/seek/speed changes and audio device lag",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_player.py::test_position_moves_between_blocks_and_freezes_when_the_device_stalls",
+        "tests/unit/test_player.py::test_seek_is_immediate_and_stale_blocks_never_win"
+      ]
     },
     {
       "id": "NFR-004",
       "statement": "No arbitrary code execution from presets, lyrics or imported project metadata",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/unit/test_storage.py::test_garbage_is_an_input_error_not_a_crash",
+        "tests/unit/test_storage.py::test_hostile_bundles_write_nothing"
+      ]
     },
     {
       "id": "NFR-005",
       "statement": "Defensive filename/path and FFmpeg argument handling; no shell interpolation",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/system/test_render.py::test_hostile_file_names_are_just_names"
+      ]
     },
     {
       "id": "NFR-006",
       "statement": "Keyboard-only controls, readable contrast, reduced-motion option",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_studio.py::test_every_control_has_a_name_for_screen_readers",
+        "tests/unit/test_motion.py::test_reduced_motion_removes_everything_that_moves",
+        "tests/integration/test_studio.py::test_every_theme_accent_is_readable_on_the_chrome"
+      ]
     },
     {
       "id": "NFR-007",
       "statement": "Graceful Unicode, narrow/wide terminal, resize, missing glyph and no-color modes",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_tui.py::test_no_color_still_marks_the_sung_part",
+        "tests/system/test_render.py::test_any_script_or_length_stays_inside_the_frame"
+      ]
     },
     {
       "id": "NFR-008",
       "statement": "No required telemetry/account/upload; redact private paths from reports where practical",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/system/test_render.py::test_manifest_describes_the_file_without_any_path",
+        "tests/integration/test_network.py::test_the_client_names_itself_and_adds_only_the_contact_the_user_set"
+      ]
     },
     {
       "id": "NFR-009",
@@ -186,7 +412,10 @@
       "id": "NFR-010",
       "statement": "Proper error codes, logs and reproducible incident data",
       "source": "docs/product/requirements.md",
-      "verified_by": []
+      "verified_by": [
+        "tests/integration/test_cli.py::test_internal_errors_are_contained",
+        "tests/integration/test_cli.py::test_errors_have_stable_codes_and_exit_codes"
+      ]
     },
     {
       "id": "NFR-011",
@@ -197,6 +426,41 @@
     {
       "id": "NFR-012",
       "statement": "Target <50ms cue-position error in controlled tests is aspirational, not achieved or guaranteed",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/system/test_render.py::test_text_appears_on_the_exact_frame_and_sound_stays_with_it"
+      ]
+    },
+    {
+      "id": "NFR-013",
+      "statement": "Single-key shortcuts never fire while typing or pressing a focused control",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/integration/test_studio.py::test_typing_never_triggers_single_key_shortcuts",
+        "tests/integration/test_studio.py::test_space_presses_the_focused_button_and_plays_elsewhere"
+      ]
+    },
+    {
+      "id": "NFR-014",
+      "statement": "Files are written atomically; an export is checked before it takes its final name",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/system/test_render.py::test_wrong_frame_count_is_never_published",
+        "tests/unit/test_storage.py::test_failed_save_keeps_the_old_file_and_leaves_no_litter"
+      ]
+    },
+    {
+      "id": "NFR-015",
+      "statement": "Limits on the size of every imported file, and on what a package may contain",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_storage.py::test_zip_bomb_and_symlink_are_refused",
+        "tests/unit/test_lrc.py::test_limits_and_unknown_types"
+      ]
+    },
+    {
+      "id": "NFR-016",
+      "statement": "One local command runs every check and says what it did not run",
       "source": "docs/product/requirements.md",
       "verified_by": []
     }
