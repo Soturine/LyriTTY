@@ -70,7 +70,9 @@ def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
         env = {**os.environ, "PYTHONPATH": str(copy / "src"), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         command = [sys.executable, "-m", "pytest", tests, "-x", "-q", "-p", "no:cacheprovider", "--tb=line"]
         code.write_text(text.replace(right, wrong), "utf-8")
-        done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=240)
+        done = subprocess.run(
+            command, cwd=copy, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
+        )
         # 1 means tests failed. Anything else means they did not run, which proves nothing.
         failed = [line for line in done.stdout.splitlines() if line.startswith("FAILED tests/")]
         return done.returncode == 1 and bool(failed), f"{name}: " + (

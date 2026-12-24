@@ -410,3 +410,20 @@ def test_a_device_plugged_in_later_is_found_on_the_second_look(monkeypatch):
     with pytest.raises(DependencyError) as err:
         SoundDeviceOutput().start(lambda n, at: None)
     assert err.value.code == "audio-device"
+
+
+def test_single_pass_ends_where_the_excerpt_ends_and_starts_again_from_its_start():
+    device = ManualDevice()
+    player = Player(np.zeros((10 * RATE, 2), np.int16), device, device.clock)
+    player.set_loop(2000, 3000, once=True)
+    player.seek(2000)
+    player.play()
+    device.run(1500)
+    assert (player.state, player.position_ms()) == ("ended", 3000)
+    player.play()
+    device.run(500)
+    assert player.state == "playing"
+    assert 2400 <= player.position_ms() <= 2500
+    player.set_loop(2000, 3000)  # repeating again
+    device.run(1500)
+    assert player.state == "playing"

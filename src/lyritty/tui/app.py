@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import time
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from rich.console import Group
 from rich.text import Text
@@ -23,6 +24,7 @@ from lyritty.audio.player import SPEEDS, Player
 from lyritty.domain import editing
 from lyritty.domain.editing import History
 from lyritty.domain.theme import Theme, calm
+from lyritty.domain.timeline import Timeline
 from lyritty.errors import DependencyError, LyrittyError
 from lyritty.i18n import explain, explain_code, t
 from lyritty.motion.evaluator import FrameState, evaluate
@@ -31,6 +33,24 @@ from lyritty.tui.stage import Stage, portrait
 from lyritty.workspace import Workspace, make_player
 
 FRAME = 1 / 30
+#: Fewer columns than this and lyrics break into single words.
+READABLE = 28
+NOTHING = Timeline([], 0)
+Layout = Literal["auto", "full", "beside"]
+
+
+@dataclass(frozen=True, slots=True)
+class Capture:
+    """What `lyritty film` shows besides the lyrics, and how a take runs."""
+
+    #: full: a column with the shape of the video. beside: the whole panel, for a small terminal next to code.
+    layout: Layout = "auto"
+    title: bool = False
+    progress: bool = False
+    #: None: what the project says.
+    countdown_s: int | None = None
+    pre_roll_ms: int = 0
+    once: bool = False
 
 
 def clock(ms: int) -> str:
@@ -100,6 +120,11 @@ class LyrittyTui(App[None]):
         Binding("ctrl+y", "redo", ""),
         Binding("ctrl+s", "save", ""),
         Binding("f", "film", ""),
+        Binding("i", "title", ""),
+        Binding("p", "progress", ""),
+        Binding("c", "layout", ""),
+        Binding("pageup", "line(-1)", ""),
+        Binding("pagedown", "line(1)", ""),
         Binding("escape", "leave", ""),
         Binding("question_mark,h", "help", ""),
         Binding("q,ctrl+c", "quit_safely", "", priority=True),
@@ -120,8 +145,12 @@ class LyrittyTui(App[None]):
         autoplay: bool = True,
         sync: bool = False,
         latency_ms: int = 0,
+        capture: Capture | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(ansi_color=True if no_color else None)
+        #: Set when the program was opened only to film: Esc then closes it instead of showing the player.
+        self.capture = capture
+        self.error: Exception | None = None
         self.workspace = workspace
         self.history = History(workspace.project)
         self.player = player or make_player(workspace, silent=silent, latency_ms=latency_ms)
@@ -129,9 +158,16 @@ class LyrittyTui(App[None]):
         self.colorful = not no_color
         self.show_levels = True
         self._theme_id = theme_id or workspace.project.theme_id
-        self._film = film
+        self._film = film or capture is not None
+        self.shown = capture or Capture()
+        self._basic = self.console.color_system in ("standard", "windows")
+        if self._basic:
+            self.ansi_color = True  # the terminal's own 16 colors, not the nearest guess at ours
         self._excerpt = loop
-        self._from = start_ms if start_ms is not None else (loop[0] if loop else 0)
+        self._lyrics_from = start_ms if start_ms is not None else (loop[0] if loop else 0)
+        self._from = max(0, self._lyrics_from - self.shown.pre_roll_ms)
+        if loop:
+            self._excerpt = (self._from, loop[1])
         self._autoplay = autoplay
         self._sync = sync
         self._mark_a: int | None = None
@@ -156,7 +192,7 @@ class LyrittyTui(App[None]):
         self.title = "LyriTTY"
         self.player.seek(self._from)
         if self._excerpt is not None:
-            self.player.set_loop(*self._excerpt)
+            self._keep_to(*self._excerpt)
         for d in self.workspace.diagnostics:
             if d.level != "info":
                 where = f" ({t('tui.line')} {d.line})" if d.line else ""
@@ -173,6 +209,24 @@ class LyrittyTui(App[None]):
             self._play()
         self._timer = self.set_interval(FRAME, self._tick)
 
+    def _keep_to(self, start: int, end: int) -> None:
+        self.player.set_loop(start, end, once=self._film and self._once)
+
+    @property
+    def _once(self) -> bool:
+        return self.shown.once or not self.history.project.film.loop
+
+    def _handle_exception(self, error: Exception) -> None:
+        """Leave the terminal clean. Textual's own report prints the source and the variables, paths included."""
+        if os.environ.get("LYRITTY_DEBUG"):
+            super()._handle_exception(error)
+        else:
+            self.error = error
+            if self._exception is None:  # Textual's own test driver raises it again from here
+                self._exception = error
+                self._exception_event.set()
+            self.exit(return_code=5)
+
     def on_unmount(self) -> None:
         self.player.close()
 
@@ -182,13 +236,13 @@ class LyrittyTui(App[None]):
         self.look: Theme = self.history.project.theme(self._theme_id)
         if self.reduced:
             self.look = calm(self.look)
-        self.stage = Stage(self.look, color=self.colorful)
+        self.stage = Stage(self.look, color=self.colorful, basic=self._basic)
         self._last_key = None
 
     def _apply_classes(self) -> None:
         self.screen.set_class(self._film, "film")
         self.screen.set_class(self._sync, "sync")
-        if self.colorful:
+        if self.colorful and not self._basic:
             self.screen.styles.background = self.look.palette.background
         self._last_key = None
 
@@ -225,7 +279,9 @@ class LyrittyTui(App[None]):
             else:
                 self._draw_countdown(int(left) + 1)
                 return
-        state = evaluate(self.timeline, self.look.motion, now, reduced_motion=self.reduced)
+        waiting = self._film and now < self._lyrics_from and self._from < self._lyrics_from
+        timeline = NOTHING if waiting else self.timeline  # the lead-in is heard, not seen
+        state = evaluate(timeline, self.look.motion, now, reduced_motion=self.reduced)
         self.state = state
         analysis = self.workspace.analysis() if self.workspace.audio and self.show_levels else None
         levels: list[float] | None = None
@@ -242,6 +298,7 @@ class LyrittyTui(App[None]):
             now // 250,
             self._sync,
             self._tap_line,
+            self.shown,
         )
         if key == self._last_key or size.width < 1 or size.height < 1:
             return
@@ -249,10 +306,33 @@ class LyrittyTui(App[None]):
         if self._sync:
             view.update(self._sync_view(size.width, size.height, now))
         else:
-            columns = portrait(size.width, size.height, self.history.project.film.aspect) if self._film else None
-            view.update(Group(*self.stage.lines(state, size.width, size.height, levels, columns)))
+            if self._film:
+                rows = self._film_rows(state, size.width, size.height, levels, now)
+            else:
+                rows = self.stage.lines(state, size.width, size.height, levels)
+            view.update(Group(*rows))
         if not self._film:
             self._draw_status(now, state)
+
+    def _film_rows(
+        self, state: FrameState, width: int, height: int, levels: list[float] | None, now: int
+    ) -> list[Text]:
+        columns = None
+        if self.shown.layout != "beside":
+            columns = portrait(width, height, self.history.project.film.aspect)
+            if self.shown.layout == "auto" and columns < READABLE:
+                columns = None  # a low panel under the code: a portrait column there would hold one word per line
+        end = self.player.loop_ms[1] if self.player.loop_ms else self.player.duration_ms
+        done = (now - self._from) / max(1, end - self._from)
+        return self.stage.film(
+            state,
+            width,
+            height,
+            levels,
+            columns,
+            title=self.workspace.title if self.shown.title else "",
+            progress=done if self.shown.progress else None,
+        )
 
     def _draw_countdown(self, n: int) -> None:
         view = self.query_one("#stage", StageView)
@@ -303,7 +383,7 @@ class LyrittyTui(App[None]):
             self._countdown_ends = None
         elif self.player.state == "playing":
             self.player.pause()
-        elif self._film and self.player.position_ms() == self._from:
+        elif self._film and (self.player.state == "ended" or self.player.position_ms() == self._from):
             self._begin_take()
         else:
             self._play()
@@ -343,15 +423,23 @@ class LyrittyTui(App[None]):
         if self._mark_a is None or end - self._mark_a < 300:
             self.notify(t("tui.need_a"), severity="warning", timeout=3)
             return
-        self._from = self._mark_a
-        self.player.set_loop(self._mark_a, end)
+        self._from = self._lyrics_from = self._mark_a
+        self._keep_to(self._mark_a, end)
         self.player.seek(self._mark_a)
         self.notify(t("tui.loop", a=clock_ms(self._mark_a), b=clock_ms(end)), timeout=3)
 
     def action_loop(self) -> None:
         self.player.set_loop(None)
-        self._from = 0
+        self._from = self._lyrics_from = 0
         self._last_key = None
+
+    def action_line(self, step: int) -> None:
+        """To the next line or marker, or back to the one being heard and then the one before."""
+        now = self.player.position_ms()
+        stops = sorted({r.start_ms for r in self.timeline.cues} | {m.t_ms for m in self.history.project.markers})
+        found = [x for x in stops if x > now + 50] if step > 0 else [x for x in stops if x < now - 700][-1:]
+        if found:
+            self.action_seek(found[0] - now)
 
     # -- look ------------------------------------------------------------------------------------------------
 
@@ -378,24 +466,44 @@ class LyrittyTui(App[None]):
         self.player.pause()
         self.player.seek(self._from)
         self._apply_classes()
-        self.notify(t("tui.film"), timeout=2.5)
+        if self.player.loop_ms:
+            self._keep_to(*self.player.loop_ms)
+        self.notify(t("tui.film_only" if self.capture else "tui.film"), timeout=2.5)
         if start:
             self._begin_take()
 
     def _begin_take(self) -> None:
         self.player.pause()
+        self.player.stop()  # also after the end of a single take, when seeking alone would start playing
         self.player.seek(self._from)
-        self._countdown_ends = time.monotonic() + self.history.project.film.countdown_s
+        wanted = self.shown.countdown_s
+        self._countdown_ends = time.monotonic() + (self.history.project.film.countdown_s if wanted is None else wanted)
         self._last_key = None
 
+    def action_title(self) -> None:
+        self.shown = replace(self.shown, title=not self.shown.title)
+
+    def action_progress(self) -> None:
+        self.shown = replace(self.shown, progress=not self.shown.progress)
+
+    def action_layout(self) -> None:
+        order: tuple[Layout, ...] = ("auto", "full", "beside")
+        self.shown = replace(self.shown, layout=order[(order.index(self.shown.layout) + 1) % 3])
+
     def action_film(self) -> None:
+        self.capture = None
         if self._film:
             self.action_leave()
         else:
             self._enter_film(True)
 
     def action_leave(self) -> None:
+        if self.capture is not None:
+            self.action_quit_safely()
+            return
         self._countdown_ends = None
+        if self._film and self.player.loop_ms:
+            self.player.set_loop(*self.player.loop_ms)
         if self._film or self._sync:
             self._film = self._sync = False
             self._apply_classes()

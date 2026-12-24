@@ -1,5 +1,16 @@
 EN: dict[str, str] = {
     # terminal player
+    "ask.hello": "A few questions, then the lyrics. Enter takes the suggestion, Ctrl+C gives up.",
+    "ask.file": "Song, lyrics or project (drag the file here): ",
+    "ask.lyrics": "No lyrics next to it. Lyrics file (drag it here, Enter to choose another song): ",
+    "ask.no_lyrics": "There are no lyrics to show yet.",
+    "ask.theme": "Theme number (Enter: the one marked): ",
+    "ask.first": "First line of the excerpt (Enter: from the start): ",
+    "ask.last": "Last line (Enter: to the end): ",
+    "ask.number": "Use a number from 1 to {n}, the first not after the last.",
+    "ask.again": "Next time, without questions:",
+    "ask.ready": "Enter to begin. Space pauses, r starts again, Esc leaves. ",
+    "tui.film_only": "Space pauses, r starts again, Esc leaves.",
     "tui.line": "line",
     "tui.silent": "SILENT PREVIEW",
     "tui.silent_fallback": "Continuing without sound.",
@@ -38,6 +49,8 @@ Excerpt and Film Mode
   a  b             set start and end, loop between them
   l                clear the loop
   f                Film Mode: only the lyrics, after a countdown
+  i  p  c          in Film Mode: title, progress line, text shape
+  page up / down   previous / next line
   esc              leave Film Mode or sync
 
 Sync

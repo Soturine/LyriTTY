@@ -33,9 +33,11 @@ dev = [
   "hypothesis>=6.100",
   "jsonschema>=4.23",
   "mypy>=1.15",
+  "pyte>=0.8",
   "pytest>=8.3",
   "pytest-asyncio>=0.25",
   "pytest-xdist>=3.6",
+  "pywinpty>=2.0 ; sys_platform == 'win32'",
   "ruff>=0.9",
 ]
 package = ["build>=1.2", "pyinstaller>=6.11"]
@@ -89,6 +91,7 @@ ignore = [
 "src/lyritty/studio/style.py" = ["E501"]
 "tools/**" = ["S"]
 "scripts/**" = ["S"]
+"examples/**" = ["S"]
 
 [tool.mypy]
 python_version = "3.12"

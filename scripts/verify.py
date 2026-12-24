@@ -213,7 +213,8 @@ def checksums() -> str:
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+    return done.stdout.decode("utf-8", "replace").strip()
 
 
 def tree_state() -> tuple[str, str]:
@@ -229,7 +230,8 @@ def plan(mode: str) -> list[list[Part]]:
     if mode != "quick":
         stages[0].append(
             tests("terminal", "tests/integration/test_tui.py", "tests/integration/test_cli.py",
-                  "tests/integration/test_network.py", "tests/integration/test_verify.py", jobs=3)
+                  "tests/integration/test_network.py", "tests/integration/test_verify.py",
+                  "tests/integration/test_terminal.py", jobs=4)
         )  # fmt: skip
         stages.append(
             [tests("studio", "tests/integration/test_studio.py", jobs=4), tests("video", "tests/system", jobs=3)]

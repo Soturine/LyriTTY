@@ -1,11 +1,13 @@
 """CLI contract: exit codes, JSON shape and messages. Runs main() in process; packaging is checked separately."""
 
 import json
+import re
 import zipfile
+from pathlib import Path
 
 import pytest
 
-from lyritty.cli import main, parse_time
+from lyritty.cli import DEMO, main, parse_time
 from lyritty.providers import lrclib
 from lyritty.storage import projects
 from tests.helpers.media import tones, write_wav
@@ -151,3 +153,51 @@ def test_search_requires_a_choice_before_saving(capsys, monkeypatch, tmp_path):
     assert "not a licence" in out
     assert run(capsys, "search", "--title", "T", "--pick", 1, "-o", tmp_path / "l.lrc")[0] == 0
     assert (tmp_path / "l.lrc").read_text("utf-8") == "[00:01.00]x"
+
+
+def test_film_never_waits_for_somebody_who_is_not_there(capsys, monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda *_: pytest.fail("asked a question"))
+    assert run_json(capsys, "film")[1]["error"]["code"] == "missing-file"
+    assert main(["film", "--non-interactive"]) == 2
+    for command in ("play", "film", "sync"):  # the tests have no terminal either
+        code, data = run_json(capsys, command, str(DEMO))
+        assert (code, data["error"]["code"]) == (2, "no-terminal")
+
+
+def test_a_theme_can_be_named_by_its_beginning(capsys, tmp_path):
+    out = tmp_path / "x.lyritty.json"
+    assert run(capsys, "project", "new", DEMO, "--theme", "late", "-o", out)[0] == 0
+    assert '"late-edition"' in out.read_text("utf-8")
+    code, data = run_json(capsys, "project", "new", str(DEMO), "--theme", "c", "-o", str(tmp_path / "y.lyritty.json"))
+    assert (code, data["error"]["code"]) == (2, "unknown-theme")  # more than one starts with c
+
+
+@pytest.mark.parametrize(
+    ("pasted", "path"),
+    [
+        ("song.mp3", "song.mp3"),
+        ('"C:\\My Music\\a b.mp3"  ', "C:\\My Music\\a b.mp3"),
+        ("& 'C:\\My Music\\a b.mp3'", "C:\\My Music\\a b.mp3"),
+        ("'it is.mp3'", "it is.mp3"),
+    ],
+)
+def test_pasted_paths(pasted, path):
+    from lyritty.tui.assistant import pasted_path
+
+    assert pasted_path(pasted) == Path(path)
+
+
+def test_vscode_tasks_are_safe_and_use_real_options():
+    """No shell, nothing at folder open, and every command line is one the program accepts."""
+    from lyritty.cli import _parser
+    from lyritty.domain.theme import BUILTIN
+
+    text = (Path(__file__).parents[2] / "examples/vscode/tasks.json").read_text("utf-8")
+    data = json.loads(re.sub(r"^\s*//.*$", "", text, flags=re.M))
+    inputs = {i["id"]: i for i in data["inputs"]}
+    assert inputs["theme"]["options"] == [t.id for t in BUILTIN]
+    for task in data["tasks"]:
+        assert (task["type"], task["command"]) == ("process", "lyritty")
+        assert "runOptions" not in task
+        args = [a.replace("${input:file}", "a & b.mp3").replace("${input:theme}", "code-desk") for a in task["args"]]
+        assert _parser().parse_args(args).command == "film"

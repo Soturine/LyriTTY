@@ -177,7 +177,7 @@ class FilmWindow(FrameView):
         start, end = doc.range_ms or (0, doc.player.duration_ms)
         self._start = start
         doc.player.pause()
-        doc.player.set_loop(*((start, end) if film.loop else (None, None)))
+        doc.player.set_loop(start, end, once=not film.loop)
 
     def begin(self) -> None:
         self.showFullScreen()
@@ -189,7 +189,7 @@ class FilmWindow(FrameView):
         return super().frame_rect()
 
     def take(self) -> None:
-        self.doc.player.pause()
+        self.doc.player.stop()  # pausing does nothing after the end, and seeking there would start the sound
         self.doc.player.seek(self._start)
         self._count = self.doc.project.film.countdown_s
         if self._count == 0:

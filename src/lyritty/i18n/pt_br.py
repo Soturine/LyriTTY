@@ -1,5 +1,18 @@
 PT_BR: dict[str, str] = {
     # player no terminal
+    "ask.hello": "Algumas perguntas e depois a letra. Enter aceita a sugestão, Ctrl+C desiste.",
+    "ask.file": "Música, letra ou projeto (arraste o arquivo para cá): ",
+    "ask.lyrics": "Não há letra ao lado dela. Arquivo da letra (arraste para cá, Enter para escolher outra música): ",
+    "ask.no_lyrics": "Ainda não há letra para mostrar.",
+    "ask.theme": "Número do tema (Enter: o marcado): ",
+    "ask.first": "Primeira linha do trecho (Enter: do início): ",
+    "ask.last": "Última linha (Enter: até o fim): ",
+    "ask.number": "Use um número de 1 a {n}, a primeira não depois da última.",
+    "ask.again": "Da próxima vez, sem perguntas:",
+    "ask.ready": "Enter para começar. Espaço pausa, r recomeça, Esc sai. ",
+    "tui.film_only": "Espaço pausa, r recomeça, Esc sai.",
+    "err.no-terminal": "Este comando desenha em um terminal, e aqui não há nenhum.",
+    "err.missing-file": "Diga qual arquivo filmar.",
     "tui.line": "linha",
     "tui.silent": "PRÉVIA SEM SOM",
     "tui.silent_fallback": "Continuando sem som.",
@@ -38,6 +51,8 @@ Trecho e filmagem
   a  b             marca início e fim e repete o trecho
   l                limpa a repetição
   f                modo de filmagem: só a letra, após a contagem
+  i  p  c          na filmagem: título, linha de progresso, forma
+  page up / down   linha anterior / próxima
   esc              sai da filmagem ou da sincronização
 
 Sincronização

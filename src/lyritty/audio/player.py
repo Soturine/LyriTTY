@@ -61,6 +61,7 @@ class Player:
         self._muted = False
         self._gain = 0.0
         self._ends_at: float | None = None
+        self._once = False
         #: User calibration for delay the system does not report (Bluetooth, HDMI). Positive = sound arrives later.
         self.latency_ms = 0
 
@@ -90,11 +91,12 @@ class Player:
                 return
             draining = self._state == "paused" and not self._drained(self._heard_now())
             self._ends_at = None
-            if self._cursor >= len(self._pcm):
+            finished = self._loop is not None and self._once and self._cursor == self._loop[1]
+            if finished or self._cursor >= len(self._pcm):
                 if draining:  # paused and resumed while the very end was still sounding
                     self._ends_at = self._segments[-1].ends
                 else:
-                    self._jump(0)
+                    self._jump(self._loop[0] if finished and self._loop else 0)
             elif not draining:
                 self._segments.clear()
             self._state = "playing"
@@ -155,7 +157,8 @@ class Player:
     def seek_by(self, delta_ms: int) -> None:
         self.seek(self.position_ms() + delta_ms)
 
-    def set_loop(self, start_ms: int | None, end_ms: int | None = None) -> None:
+    def set_loop(self, start_ms: int | None, end_ms: int | None = None, *, once: bool = False) -> None:
+        """Stay inside an excerpt: over and over, or `once`, ending exactly where it ends."""
         with self._lock:
             if start_ms is None or end_ms is None:
                 self._loop = None
@@ -163,6 +166,7 @@ class Player:
             a = max(0, start_ms * RATE // 1000)
             b = min(len(self._pcm), end_ms * RATE // 1000)
             self._loop = (a, b) if b - a >= RATE // 20 else None
+            self._once = once
 
     @property
     def loop_ms(self) -> tuple[int, int] | None:
@@ -246,10 +250,10 @@ class Player:
                     self._cursor += n * self._speed
                     done += n
                 if self._cursor >= limit:
-                    if loop and limit == loop[1]:
+                    if loop and limit == loop[1] and not self._once:
                         self._cursor = float(loop[0])
                         continue
-                    self._cursor = float(len(self._pcm))
+                    self._cursor = limit
                     self._ends_at = heard_at + done / RATE
                     break
             gain, self._gain = self._gain, target

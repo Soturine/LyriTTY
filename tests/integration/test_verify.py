@@ -186,3 +186,14 @@ def test_a_command_that_hangs_is_stopped_and_what_it_said_is_kept(verify, tmp_pa
     with pytest.raises(verify.Failed, match="stopped after 2 s"):
         verify.run("slow", sys.executable, "-c", code, timeout=2)
     assert "started" in (tmp_path / "slow.log").read_text("utf-8")
+
+
+def test_changes_in_any_alphabet_can_be_read(verify, tmp_path, monkeypatch):
+    """Git writes UTF-8; Windows' own code page has no letter for some of those bytes."""
+    monkeypatch.setattr(verify, "ROOT", tmp_path)
+    file = tmp_path / "a.txt"
+    file.write_text("x", "utf-8")
+    for args in (["init", "-q"], ["add", "a.txt"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+    file.write_text("\u0141 \u00c1 \u6c34", "utf-8")
+    assert verify.git("diff", "HEAD").endswith("+\u0141 \u00c1 \u6c34\n\\ No newline at end of file")

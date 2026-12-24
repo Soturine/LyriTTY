@@ -13,8 +13,8 @@ from lyritty.errors import DependencyError
 from lyritty.motion import graphemes
 from lyritty.motion.evaluator import evaluate
 from lyritty.storage import projects
-from lyritty.tui.app import Help, LyrittyTui
-from lyritty.tui.stage import Stage
+from lyritty.tui.app import Capture, Help, LyrittyTui
+from lyritty.tui.stage import Stage, basic_color
 from lyritty.workspace import Workspace
 from tests.helpers.clock import ManualDevice
 
@@ -178,3 +178,132 @@ def test_no_color_still_marks_the_sung_part():
     assert styles["Chasing "].bold
     assert not styles["light"].bold
     assert all(s.style.color is None and s.style.bgcolor is None for s in line.spans)
+
+
+# -- capture (lyritty film) --------------------------------------------------------------------------------------
+
+
+async def test_capture_shows_extras_only_when_asked():
+    app, device = make(capture=Capture(countdown_s=0))
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.pause(0.1)
+        device.run(1500)
+        await pilot.pause(0.1)
+        assert "Demo" not in screen(app)
+        assert "━" not in screen(app)
+        await pilot.press("i", "p")
+        device.run(50)
+        await pilot.pause(0.1)
+        rows = screen(app).split("\n")
+        assert "Demo" in rows[0]
+        assert "━" in rows[-1]
+        await pilot.press("i", "p")
+        await pilot.pause(0.1)
+        assert "Demo" not in screen(app)
+
+
+async def test_escape_closes_a_program_opened_to_film():
+    app, _ = make(capture=Capture(countdown_s=0))
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.press("escape")
+    assert app.return_code == 0
+
+
+@pytest.mark.parametrize(
+    ("layout", "size", "wide"),
+    [("auto", (100, 10), True), ("auto", (100, 45), False), ("full", (100, 10), False), ("beside", (100, 45), True)],
+)
+async def test_text_uses_the_shape_that_can_be_read(layout, size, wide):
+    line = "one two three four five six seven eight nine ten eleven"
+    app, device = make(Lyrics((Cue("a", line, 0),)), capture=Capture(layout, countdown_s=0), theme_id="high-contrast")
+    async with app.run_test(size=size) as pilot:
+        await pilot.pause(0.1)
+        device.run(5000)
+        await pilot.pause(0.1)
+        rows = [r for r in screen(app).split("\n") if r.strip()]
+        assert (max(len(r.strip()) for r in rows) > 50) is wide
+
+
+async def test_lead_in_is_heard_before_the_first_line_appears():
+    app, device = make(loop=(3000, 5000), capture=Capture(countdown_s=0, pre_roll_ms=1500))
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.pause(0.05)
+        assert app.player.loop_ms == (1500, 5000)
+        device.run(1000)
+        await pilot.pause(0.1)
+        assert app.player.state == "playing"
+        assert app.player.position_ms() == pytest.approx(2500, abs=40)
+        assert "Night" not in screen(app)  # being heard, but outside the excerpt
+        device.run(1800)
+        await pilot.pause(0.1)
+        assert "Chasing" in screen(app)
+
+
+async def test_one_take_stops_exactly_at_the_end_and_can_be_repeated():
+    app, device = make(loop=(1000, 2000), capture=Capture(countdown_s=0, once=True))
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.pause(0.1)
+        device.run(3000)
+        await pilot.pause(0.1)
+        assert app.player.state == "ended"
+        assert app.player.position_ms() == 2000
+        assert "Night turns" in screen(app)  # the last picture stays until the person moves on
+        await pilot.press("space")
+        await pilot.pause(0.1)
+        device.run(400)
+        assert app.player.state == "playing"
+        assert app.player.position_ms() == pytest.approx(1400, abs=40)
+
+
+async def test_repeating_shows_nothing_of_the_take_before():
+    app, device = make(loop=(1000, 5000), capture=Capture(countdown_s=0), theme_id="neon-typewriter")
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.pause(0.1)
+        device.run(3500)
+        await pilot.pause(0.1)
+        assert "Chasing" in screen(app)
+        await pilot.press("r")
+        await pilot.pause(0.1)
+        device.run(300)
+        await pilot.pause(0.1)
+        assert "N" in screen(app)
+        assert "Chasing" not in screen(app)
+
+
+async def test_project_that_does_not_repeat_plays_once():
+    app, device = make(film=True, loop=(1000, 2000))
+    app.history.reset(Project(title="x", lyrics=SONG, film=Film(countdown_s=0, loop=False)))
+    async with app.run_test(size=(80, 20)) as pilot:
+        await pilot.pause(0.1)
+        device.run(3000)
+        assert app.player.state == "ended"
+        await pilot.press("escape")  # back in the player the excerpt repeats, as always
+        await pilot.press("r")
+        await pilot.pause(0.05)
+        device.run(2500)
+        assert app.player.state == "playing"
+
+
+async def test_page_keys_go_from_line_to_line():
+    app, _ = make(autoplay=False)
+    async with app.run_test(size=(80, 20)) as pilot:
+        seen = []
+        for key in ("pagedown", "pagedown", "pageup", "pageup"):
+            await pilot.press(key)
+            seen.append(app.player.position_ms())
+        assert seen == [1000, 3000, 1000, 1000]
+
+
+@pytest.mark.parametrize("theme", BUILTIN, ids=lambda t: t.id)
+def test_sixteen_colors_never_hide_the_words(theme):
+    state = evaluate(TIMED, theme.motion, 1200)
+    for row in Stage(theme, basic=True).lines(state, 60, 12, [0.5] * theme.visualizer.bands):
+        for span in [row.style, *(s.style for s in row.spans)]:
+            assert getattr(span, "bgcolor", None) is None  # the terminal's own background
+            color = getattr(span, "color", None)
+            assert color is None or color.name.startswith("bright_")
+
+
+def test_basic_colors_keep_the_hue():
+    got = [basic_color(c) for c in ("#FF4FA3", "#5CFF9A", "#FFD166", "#6FC3FF", "#F0F0F0")]
+    assert got == ["bright_magenta", "bright_green", "bright_yellow", "bright_blue", "bright_white"]

@@ -13,13 +13,18 @@ import threading
 from collections.abc import Sequence
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from lyritty import __version__, i18n
 from lyritty import settings as prefs
 from lyritty.domain.cues import Diagnostic
 from lyritty.errors import InputError, LyrittyError, OutputError
 from lyritty.workspace import Workspace, background_path, open_path
+
+if TYPE_CHECKING:
+    from lyritty.tui.app import LyrittyTui
+
+DEMO = Path(__file__).parent / "assets" / "signal.elrc"
 
 
 def parse_time(text: str) -> int:
@@ -28,6 +33,12 @@ def parse_time(text: str) -> int:
     if not m or (m[1] and int(m[2]) >= 60):
         raise argparse.ArgumentTypeError(f"'{text}' is not a time; use 1:30, 1:30.250 or 90")
     return (int(m[1] or 0) * 60 + int(m[2])) * 1000 + int((m[3] or "0").ljust(3, "0"))
+
+
+def _countdown(text: str) -> int:
+    if not text.isdecimal() or int(text) > 30:
+        raise argparse.ArgumentTypeError("use whole seconds from 0 to 30")
+    return int(text)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -45,8 +56,12 @@ def _parser() -> argparse.ArgumentParser:
         c.add_argument("--json", action="store_true", help="machine-readable output")
         return c
 
-    def source(c: argparse.ArgumentParser) -> None:
-        c.add_argument("file", type=Path, help="audio, lyrics or .lyritty.json project")
+    def source(c: argparse.ArgumentParser, *, optional: bool = False) -> None:
+        text = "audio, lyrics or .lyritty.json project"
+        if optional:
+            c.add_argument("file", type=Path, nargs="?", help=text)
+        else:
+            c.add_argument("file", type=Path, help=text)
         c.add_argument("--lyrics", type=Path, help="lyrics file (default: same name next to the audio)")
         c.add_argument("--offset-ms", type=int, help="show every line this much later (negative: earlier)")
 
@@ -56,7 +71,7 @@ def _parser() -> argparse.ArgumentParser:
         c.add_argument("--clip", metavar="ID", help="use a clip saved in the project")
 
     def look(c: argparse.ArgumentParser) -> None:
-        c.add_argument("--theme", default="", metavar="ID", help="theme id (see: lyritty themes list)")
+        c.add_argument("--theme", default="", metavar="ID", help="theme id or how it starts (see: lyritty themes)")
         c.add_argument("--reduced-motion", action="store_true", help="no typing, blinking, fades or flicker")
 
     c = command("play", "Play in the terminal.")
@@ -67,6 +82,27 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("--no-color", action="store_true", help="also enabled by the NO_COLOR variable")
     c.add_argument("--silent", action="store_true", help="do not open an audio device")
     c.add_argument("--paused", action="store_true", help="open without starting playback")
+
+    c = command("film", "Film Mode at once: a clean terminal with the lyrics, to record. Without a file, it asks.")
+    source(c, optional=True)
+    excerpt(c)
+    look(c)
+    c.add_argument("--demo", action="store_true", help="film the example that comes with LyriTTY, without sound")
+    c.add_argument(
+        "--layout",
+        default="auto",
+        choices=("auto", "full", "beside"),
+        help="full: a column shaped like the video; beside: the whole panel, for a small terminal next to code",
+    )
+    c.add_argument("--show-title", action="store_true", help="title and artist on the first row (key: i)")
+    c.add_argument("--progress", action="store_true", help="a thin progress line on the last row (key: p)")
+    c.add_argument("--countdown", type=_countdown, metavar="SECONDS", help="0 to 30 (default: 3, or the project's)")
+    c.add_argument("--pre-roll", type=parse_time, default=0, metavar="TIME", help="sound to hear before the excerpt")
+    c.add_argument("--once", action="store_true", help="stop at the end of the excerpt instead of repeating it")
+    c.add_argument("--colors", default="auto", choices=("auto", "truecolor", "256", "16", "none"))
+    c.add_argument("--silent", action="store_true", help="do not open an audio device")
+    c.add_argument("--paused", action="store_true", help="wait for the space key before the first take")
+    c.add_argument("--non-interactive", action="store_true", help="never ask; a missing file is an error")
 
     c = command("sync", "Time lyrics by tapping along with the audio.")
     source(c)
@@ -217,6 +253,9 @@ def _open(args: argparse.Namespace) -> Workspace:
 
 def _theme_id(ws: Workspace, wanted: str) -> str:
     if wanted and not ws.project.has_theme(wanted):
+        near = [x.id for x in ws.project.all_themes() if x.id.startswith(wanted.lower())]
+        if len(near) == 1:
+            return near[0]
         raise InputError(
             "unknown-theme",
             f"Unknown theme '{wanted}'.",
@@ -254,28 +293,86 @@ def _show(diagnostics: Sequence[Diagnostic]) -> None:
 # -- commands ------------------------------------------------------------------------------------------------
 
 
-def _play(args: argparse.Namespace, *, sync: bool = False) -> int:
-    from lyritty.tui.app import LyrittyTui
+def _need_terminal() -> None:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise InputError(
+            "no-terminal",
+            "This command draws on a terminal, and there is none here.",
+            "Run it directly in a terminal window. To make a video file instead, use: lyritty render",
+        )
+
+
+def _run(app: LyrittyTui) -> int:
+    app.run()
+    if app.error is not None:
+        raise app.error
+    return app.return_code or 0
+
+
+def _film(args: argparse.Namespace) -> int:
+    asks = args.file is None and not args.demo
+    if asks and (args.non_interactive or args.json):
+        raise InputError("missing-file", "Say which file to film.", "For example: lyritty film song.mp3")
+    _need_terminal()
+    if args.demo:
+        args.file, args.silent = DEMO, True
+    elif asks:
+        from lyritty.tui.assistant import fill_in
+
+        try:
+            fill_in(args)
+        except EOFError:
+            return 130
+    if args.colors == "none":
+        os.environ["NO_COLOR"] = "1"
+    elif args.colors != "auto":
+        # Textual reads this once, while it is imported.
+        os.environ["TEXTUAL_COLOR_SYSTEM"] = "standard" if args.colors == "16" else args.colors
+    from lyritty.tui.app import Capture, LyrittyTui
 
     ws = _open(args)
+    chosen = prefs.load()
+    theme = _theme_id(ws, args.theme)
+    excerpt = args.start is not None or args.end is not None or args.clip
+    return _run(
+        LyrittyTui(
+            ws,
+            theme_id=theme,
+            loop=_range(ws, args) if excerpt or args.once else None,
+            reduced_motion=args.reduced_motion or chosen.reduced_motion,
+            no_color=bool(os.environ.get("NO_COLOR")) or args.colors == "none",
+            silent=args.silent,
+            autoplay=not args.paused,
+            latency_ms=chosen.latency_ms,
+            capture=Capture(args.layout, args.show_title, args.progress, args.countdown, args.pre_roll, args.once),
+        )
+    )
+
+
+def _play(args: argparse.Namespace, *, sync: bool = False) -> int:
+    ws = _open(args)
+    _need_terminal()
+    from lyritty.tui.app import LyrittyTui
+
     chosen = prefs.load()
     theme = _theme_id(ws, args.theme)
     loop = None
     if not sync and (args.start is not None or args.end is not None or args.clip):
         loop = _range(ws, args)
-    LyrittyTui(
-        ws,
-        theme_id=theme,
-        film=not sync and args.film,
-        loop=loop,
-        sync=sync,
-        reduced_motion=args.reduced_motion or chosen.reduced_motion,
-        no_color=bool(os.environ.get("NO_COLOR")) or (not sync and args.no_color),
-        silent=not sync and args.silent,
-        autoplay=sync or not args.paused,
-        latency_ms=chosen.latency_ms,
-    ).run()
-    return 0
+    return _run(
+        LyrittyTui(
+            ws,
+            theme_id=theme,
+            film=not sync and args.film,
+            loop=loop,
+            sync=sync,
+            reduced_motion=args.reduced_motion or chosen.reduced_motion,
+            no_color=bool(os.environ.get("NO_COLOR")) or (not sync and args.no_color),
+            silent=not sync and args.silent,
+            autoplay=sync or not args.paused,
+            latency_ms=chosen.latency_ms,
+        )
+    )
 
 
 def _sync(args: argparse.Namespace) -> int:

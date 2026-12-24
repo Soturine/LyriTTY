@@ -1042,3 +1042,19 @@ def test_dropping_hint_comes_and_goes(piece, song):
     assert piece.drop_hint.isVisible()
     piece.dragLeaveEvent(QDragLeaveEvent())
     assert not piece.drop_hint.isVisible()
+
+
+def test_filming_without_repeat_stops_at_the_end_of_the_excerpt(piece):
+    piece.doc.apply(replace(piece.doc.project, film=replace(piece.doc.project.film, loop=False, countdown_s=0)), "x")
+    piece.doc.set_range(4000, 4600)
+    film = FilmWindow(piece.doc)
+    try:
+        film.show()
+        film.take()
+        until(lambda: piece.doc.player.state == "ended")
+        assert piece.doc.player.position_ms() == 4600
+        piece.doc.apply(replace(piece.doc.project, film=replace(piece.doc.project.film, countdown_s=3)), "x")
+        QTest.keyClick(film, Key.Key_R)
+        assert (piece.doc.player.state, piece.doc.player.position_ms()) == ("stopped", 4000)  # counting, in silence
+    finally:
+        film.close()
