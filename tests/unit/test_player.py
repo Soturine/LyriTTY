@@ -49,6 +49,46 @@ def test_position_moves_between_blocks_and_freezes_when_the_device_stalls():
     assert p.position_ms() == 300  # three 100 ms blocks were handed out, not one more
 
 
+@pytest.mark.parametrize("sign", ["says so", "goes quiet"])
+def test_a_device_that_disappears_pauses_there_and_play_opens_the_next_one(sign):
+    p, d = make()
+    p.play()
+    d.run(1000)
+    assert not p.paused_by_lost_device()
+    d.stalled = True
+    d.run(300)
+    assert not p.paused_by_lost_device()  # a hiccup is not a lost device
+    if sign == "says so":
+        d.alive = False
+    else:
+        d.run(1300)
+    assert p.paused_by_lost_device()
+    assert not p.paused_by_lost_device()  # told once
+    assert p.state == "paused"
+    at = p.position_ms()
+    assert at == pytest.approx(1000, abs=11)  # all that was handed out, and nothing after
+    d.alive, d.stalled = True, False
+    p.play()
+    assert (d.starts, p.state) == (2, "playing")
+    d.run(500)
+    assert p.position_ms() == pytest.approx(at + 500 - LAT, abs=11)
+
+
+def test_a_long_pause_or_a_finished_song_is_not_a_lost_device():
+    p, d = make(seconds=1)
+    p.play()
+    d.run(300)
+    p.pause()
+    d.run(10_000)
+    assert not p.paused_by_lost_device()
+    p.play()
+    d.run(5000)
+    assert p.state == "ended"
+    assert not p.paused_by_lost_device()
+    p.play()
+    assert d.starts == 1
+
+
 def test_pause_holds_and_resume_continues_without_losing_or_repeating_audio():
     p, d = make()
     p.play()

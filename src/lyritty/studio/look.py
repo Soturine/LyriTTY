@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args, get_type_hints
 
 from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
 from PySide6.QtWidgets import (
@@ -33,14 +33,20 @@ from lyritty.studio import style
 from lyritty.studio.document import Document
 from lyritty.studio.widgets import ColorButton, muted
 
-CHOICES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    ("motion", "reveal", ("cut", "typewriter", "word", "fade", "slide")),
-    ("motion", "highlight", ("none", "word", "sweep")),
-    ("motion", "cursor", ("none", "block", "bar", "underscore")),
-    ("layout", "align", ("left", "center", "right")),
-    ("layout", "vertical", ("top", "center", "bottom")),
-    ("layout", "chrome", ("none", "border", "window")),
-    ("visualizer", "kind", ("none", "bars", "mirror", "wave", "blocks")),
+
+def _options(section: str, name: str) -> tuple[str, str, tuple[str, ...]]:
+    """What the theme format allows, so the editor can never offer less or more."""
+    return section, name, get_args(get_type_hints(get_type_hints(Theme)[section])[name])
+
+
+CHOICES = (
+    _options("motion", "reveal"),
+    _options("motion", "highlight"),
+    _options("motion", "cursor"),
+    _options("layout", "align"),
+    _options("layout", "vertical"),
+    _options("layout", "chrome"),
+    _options("visualizer", "kind"),
 )
 NUMBERS: tuple[tuple[str, str, float, float, float], ...] = (
     ("type", "size", 2, 24, 0.2),

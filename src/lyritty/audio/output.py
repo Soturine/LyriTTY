@@ -21,6 +21,9 @@ class Output(Protocol):
     name: str
     audible: bool
 
+    @property
+    def alive(self) -> bool: ...
+
     def start(self, fill: Fill) -> None: ...
 
     def close(self) -> None: ...
@@ -122,13 +125,15 @@ class SilentOutput:
         self._thread: threading.Thread | None = None
 
     def start(self, fill: Fill) -> None:
+        stop = self._stop = threading.Event()
+
         def run() -> None:
             origin, sent = time.perf_counter(), 0
-            while not self._stop.is_set():
+            while not stop.is_set():
                 due = origin + sent / RATE
                 wait = due - time.perf_counter()
                 if wait > 0:
-                    self._stop.wait(wait)
+                    stop.wait(wait)
                 elif wait < -1:  # the machine slept; do not race to catch up
                     origin -= wait
                 fill(self._block, due + self._block / RATE)

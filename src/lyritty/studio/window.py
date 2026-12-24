@@ -437,6 +437,8 @@ class Window(QMainWindow):
     def _tick(self) -> None:
         if not self.editing:
             return
+        if self.doc.player.paused_by_lost_device():
+            self.say(t("player.device_lost"), 12_000)
         now = self.doc.player.position_ms()
         self.time.setText(timecode(now))
         playing = self.doc.player.state == "playing"

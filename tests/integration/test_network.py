@@ -116,15 +116,19 @@ def test_bad_answers(answer, code):
     with pytest.raises(DependencyError) as err:
         search(Query("Song"), Server(answer))
     assert err.value.code == code
+    assert search(Query("Song"), Server(OK))  # the broken answer was not kept
 
 
 def test_offline_and_empty_title():
-    def down(url):
-        raise TimeoutError
+    failures = [TimeoutError(), http.client.IncompleteRead(b"half"), http.client.BadStatusLine("?")]
 
-    with pytest.raises(DependencyError) as err:
-        search(Query("Song"), down)
-    assert err.value.code == "lookup-offline"
+    def down(url):
+        raise failures.pop()
+
+    while failures:
+        with pytest.raises(DependencyError) as err:
+            search(Query("Song"), down)
+        assert err.value.code == "lookup-offline"
     with pytest.raises(InputError):
         search(Query("  "), down)
 

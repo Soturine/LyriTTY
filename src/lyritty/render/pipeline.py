@@ -34,6 +34,7 @@ from lyritty.render import ffmpeg
 from lyritty.render.spec import MAX_GIF_MS, SUFFIX, RenderSpec
 
 STALL_S = 120
+GIF_PASS_S = 600
 Progress = Callable[[int, int, float], None]
 """progress(done_frames, total_frames, elapsed_seconds)"""
 
@@ -367,17 +368,26 @@ def _gif(tmp: Path, cancel: threading.Event) -> None:
         ["-i", "v.mkv", "-vf", "palettegen=stats_mode=diff", "palette.png"],
         ["-i", "v.mkv", "-i", "palette.png", "-lavfi", "paletteuse=dither=bayer:bayer_scale=4", "v.gif"],
     ):
+        proc = subprocess.Popen(
+            [*base, *args],
+            cwd=tmp,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            creationflags=ffmpeg.NO_WINDOW,
+        )
+        if proc.stderr is None:
+            raise OutputError("encoder-failed", "FFmpeg could not be started.")
+        tail = ffmpeg.Tail(proc.stderr)
+        until = time.monotonic() + GIF_PASS_S
+        while proc.poll() is None:
+            if cancel.wait(0.1) or time.monotonic() > until:
+                proc.kill()
+                proc.wait()
         if cancel.is_set():
             raise Cancelled
-        done = subprocess.run(
-            [*base, *args], cwd=tmp, capture_output=True, timeout=600, check=False, creationflags=ffmpeg.NO_WINDOW
-        )
-        if done.returncode != 0:
-            raise OutputError(
-                "encoder-failed",
-                "The GIF could not be created.",
-                ffmpeg.redact(done.stderr.decode("utf-8", "replace"))[-600:],
-            )
+        if proc.returncode != 0:
+            raise OutputError("encoder-failed", "The GIF could not be created.", tail.text()[-600:])
 
 
 def _verify(job: Job, made: Path, frames: int, with_audio: bool) -> dict[str, Any]:

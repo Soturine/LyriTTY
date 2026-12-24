@@ -51,6 +51,13 @@ def test_validate_finds_the_sidecar_and_reports_lines(capsys, song):
     assert ("bad-time", 2) in [(d["code"], d["line"]) for d in data["diagnostics"]]
 
 
+def test_every_importable_format_is_found_beside_the_audio():
+    from lyritty.lyrics.files import IMPORT_SUFFIXES
+    from lyritty.workspace import SIDECARS
+
+    assert set(SIDECARS) == set(IMPORT_SUFFIXES)
+
+
 def test_errors_have_stable_codes_and_exit_codes(capsys, tmp_path, song):
     assert run_json(capsys, "validate", tmp_path / "no.wav")[1]["error"]["code"] == "audio-missing"
     code, data = run_json(capsys, "render", song, "--theme", "nope")

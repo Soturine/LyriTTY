@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import threading
+import time
 from dataclasses import replace
 from fractions import Fraction
 
@@ -146,6 +147,18 @@ def test_cancel_removes_everything_and_keeps_the_previous_file(tmp_path):
         render(job(tmp_path, project(("X", 0, 9000)), 0, 20_000, overwrite=True), progress, stop)
     assert target.read_bytes() == b"previous"
     assert [p.name for p in tmp_path.iterdir()] == ["out.mp4"]
+
+
+def test_cancel_also_interrupts_the_last_step_of_a_gif(tmp_path):
+    source = ["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=6", "-c:v", "ffv1", "v.mkv"]
+    subprocess.run([ffmpeg.find("ffmpeg"), "-v", "error", *source], cwd=tmp_path, check=True)
+    stop = threading.Event()
+    threading.Timer(0.3, stop.set).start()
+    begun = time.perf_counter()
+    with pytest.raises(Cancelled):
+        pipeline._gif(tmp_path, stop)
+    assert time.perf_counter() - begun < 1.5
+    (tmp_path / "v.mkv").unlink()  # the encoder has really gone: Windows refuses this while it is open
 
 
 def test_existing_output_needs_explicit_permission(tmp_path):

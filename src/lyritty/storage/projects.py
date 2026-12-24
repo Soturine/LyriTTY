@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import time
 import zipfile
+import zlib
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -232,7 +233,8 @@ def unbundle(source: Path, folder: Path) -> Path:
                 out.parent.mkdir(parents=True, exist_ok=True)
                 with z.open(info) as src, out.open("xb") as dst:
                     shutil.copyfileobj(src, dst, 1 << 20)
-    except (zipfile.BadZipFile, zipfile.LargeZipFile) as exc:
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, EOFError, RuntimeError) as exc:
+        # RuntimeError covers password-protected members and compression methods Python does not know.
         raise InputError("bundle-invalid", "This file is not a readable ZIP.") from exc
     except OSError as exc:
         raise OutputError("write-failed", f"Cannot extract the bundle: {exc.strerror or exc}") from exc

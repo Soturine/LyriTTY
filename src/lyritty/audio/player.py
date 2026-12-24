@@ -22,6 +22,8 @@ from lyritty.audio.output import Output
 
 State = Literal["stopped", "playing", "paused", "ended"]
 SPEEDS = (0.5, 0.75, 1.0, 1.25, 1.5)
+#: A device that asks for nothing for this long is gone (unplugged, or taken by another program).
+LOST_S = 1.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +46,7 @@ class Player:
         self._generation = 0
         self._state: State = "stopped"
         self._opened = False
+        self._last_fill = 0.0
         self._loop: tuple[int, int] | None = None
         self._speed = 1.0
         self._volume = 1.0
@@ -71,6 +74,9 @@ class Player:
             return self._state
 
     def play(self) -> None:
+        if self._opened and self._device_gone():
+            self._output.close()
+            self._opened = False
         with self._lock:
             if self._state == "playing" and self._ends_at is None:
                 return
@@ -88,12 +94,30 @@ class Player:
                 with self._lock:
                     self._state = "stopped"
                 raise
+            self._last_fill = self._clock()
 
     def pause(self) -> None:
         with self._lock:
             if self._state == "playing":
                 self._state = "paused"
                 self._ends_at = None
+
+    def _device_gone(self) -> bool:
+        return not self._output.alive or self._clock() - self._last_fill > LOST_S
+
+    def paused_by_lost_device(self) -> bool:
+        """Asked regularly by the interface. If the device vanished while playing, pause where the sound stopped;
+        the next play() opens whatever device there is then."""
+        if not self._opened or self.state != "playing" or not self._device_gone():
+            return False
+        at = self.position_ms()
+        with self._lock:
+            self._state = "paused"
+            self._ends_at = None
+            self._jump(at * RATE // 1000)
+        self._output.close()
+        self._opened = False
+        return True
 
     def toggle(self) -> None:
         if self.state == "playing":
@@ -187,6 +211,7 @@ class Player:
 
     def _fill(self, frames: int, heard_at: float) -> Pcm:
         out = np.zeros((frames, CHANNELS), dtype=np.int16)
+        self._last_fill = self._clock()
         with self._lock:
             target = 0.0 if self._muted else self._volume
             if self._state != "playing" or self._ends_at is not None:

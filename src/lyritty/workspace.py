@@ -18,7 +18,7 @@ from lyritty.lyrics.files import IMPORT_SUFFIXES, load_lyrics
 from lyritty.lyrics.lrc import ParsedLyrics
 from lyritty.storage import projects
 
-SIDECARS = (".elrc", ".lrc", ".srt", ".vtt", ".ass", ".txt")
+SIDECARS = (".elrc", ".lrc", ".srt", ".vtt", ".ass", ".ssa", ".txt")  # best first
 SILENT_TAIL_MS = 3000
 
 

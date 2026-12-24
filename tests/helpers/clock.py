@@ -19,6 +19,8 @@ class ManualDevice:
         self.heard: list[np.ndarray] = []
         self.stalled = False
         self.closed = False
+        self.alive = True
+        self.starts = 0
         self._next = 0.0
 
     def clock(self) -> float:
@@ -27,6 +29,7 @@ class ManualDevice:
     def start(self, fill) -> None:
         self.fill = fill
         self._next = self.now
+        self.starts += 1
 
     def close(self) -> None:
         self.closed = True

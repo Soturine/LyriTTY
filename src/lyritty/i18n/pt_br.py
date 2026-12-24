@@ -3,6 +3,7 @@ PT_BR: dict[str, str] = {
     "tui.line": "linha",
     "tui.silent": "PRÉVIA SEM SOM",
     "tui.silent_fallback": "Continuando sem som.",
+    "player.device_lost": "O dispositivo de som parou de responder. Aperte play para continuar no dispositivo atual.",
     "tui.calm": "menos movimento",
     "tui.estimated": "tempo das palavras estimado",
     "tui.unsaved": "não salvo",

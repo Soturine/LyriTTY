@@ -20,7 +20,7 @@ if ($Uninstall) {
 }
 if (-not (Test-Path (Join-Path $PSScriptRoot 'LyriTTY Studio.exe'))) { throw 'Run this from the unpacked LyriTTY folder.' }
 $staging = "$Target.new"
-if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+if (Test-Path $staging) { throw "$staging is left from an interrupted installation. Look inside, delete it, and try again." }
 Copy-Item $PSScriptRoot $staging -Recurse
 if (Test-Path $Target) { Remove-Item $Target -Recurse -Force }
 Move-Item $staging $Target

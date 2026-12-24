@@ -188,6 +188,28 @@ def test_hostile_bundles_write_nothing(tmp_path, name):
     assert not (tmp_path / "out").exists()
 
 
+@pytest.mark.parametrize("damage", ["password", "method", "data"])
+def test_packages_that_cannot_be_read_give_a_clear_error(tmp_path, damage):
+    z = tmp_path / "b.zip"
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
+        f.writestr("project.lyritty.json", projects.dumps(Project()))
+    raw = bytearray(z.read_bytes())
+    listing = raw.index(b"PK\x01\x02")
+    if damage == "password":
+        raw[6] |= 1
+        raw[listing + 8] |= 1
+    elif damage == "method":
+        raw[8] = raw[listing + 10] = 99
+    else:
+        start = 30 + len("project.lyritty.json")
+        raw[start : start + 12] = b"\xff" * 12
+    z.write_bytes(raw)
+    with pytest.raises(InputError) as err:
+        projects.unbundle(z, tmp_path / "out")
+    assert err.value.code == "bundle-invalid"
+    assert not (tmp_path / "out").exists()
+
+
 def test_zip_bomb_and_symlink_are_refused(tmp_path):
     z = tmp_path / "b.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:

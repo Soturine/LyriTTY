@@ -475,6 +475,20 @@ def test_closing_with_unsaved_changes_can_be_cancelled(piece):
 # -- output --------------------------------------------------------------------------------------------------------
 
 
+def test_a_lost_sound_device_is_announced_and_play_continues_from_there(piece):
+    piece.doc.player.seek(2000)
+    piece.doc.play_pause()
+    until(lambda: piece.doc.player.position_ms() > 2100)
+    piece.doc.player.output.close()  # what unplugging does: nothing asks for sound any more
+    until(lambda: piece.doc.player.state == "paused")
+    assert "sound device" in piece.statusBar().currentMessage()
+    at = piece.doc.player.position_ms()
+    assert 2100 < at < 4000
+    piece.doc.play_pause()
+    until(lambda: piece.doc.player.position_ms() > at + 100)
+    assert piece.doc.player.state == "playing"
+
+
 @pytest.fixture
 def export(piece, tmp_path):
     piece.doc.set_range(1000, 2000)

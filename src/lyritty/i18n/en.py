@@ -3,6 +3,7 @@ EN: dict[str, str] = {
     "tui.line": "line",
     "tui.silent": "SILENT PREVIEW",
     "tui.silent_fallback": "Continuing without sound.",
+    "player.device_lost": "The sound device stopped answering. Press play to continue on the current one.",
     "tui.calm": "reduced motion",
     "tui.estimated": "estimated word times",
     "tui.unsaved": "unsaved",

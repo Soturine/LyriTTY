@@ -214,6 +214,8 @@ class LyrittyTui(App[None]):
     # -- drawing ---------------------------------------------------------------------------------------------
 
     def _tick(self) -> None:
+        if self.player.paused_by_lost_device():
+            self.notify(t("player.device_lost"), severity="warning", timeout=10)
         now = self.player.position_ms()
         if self._countdown_ends is not None:
             left = self._countdown_ends - time.monotonic()

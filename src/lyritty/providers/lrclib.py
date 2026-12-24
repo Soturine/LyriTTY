@@ -6,6 +6,7 @@ Results are candidates: the user picks one. Finding lyrics here grants no right 
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import random
@@ -70,7 +71,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def _http_get(url: str) -> tuple[int, Message, bytes]:
     contact = os.environ.get("LYRITTY_CONTACT", "").strip()
-    agent = f"{AGENT} ({contact})" if contact.isprintable() and contact else AGENT
+    agent = f"{AGENT} ({contact})" if contact.isascii() and contact.isprintable() and contact else AGENT
     request = urllib.request.Request(url, headers={"User-Agent": agent, "Accept": "application/json"})  # noqa: S310
     opener = urllib.request.build_opener(_NoRedirect)
     try:
@@ -86,16 +87,18 @@ def search(query: Query, get: Get = _http_get, sleep: Callable[[float], None] = 
         raise InputError("no-title", "Type a song title to search.")
     params = {"track_name": title, **({"artist_name": artist} if artist else {})}
     url = f"{URL}?{urllib.parse.urlencode(params)}"
-    body = _cached(url)
+    body, fresh = _cached(url), False
     if body is None:
         body = _fetch(url, get, sleep)
-        _store(url, body)
+        fresh = True
     try:
         rows = json.loads(body)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise DependencyError("lookup-invalid", "The lyrics service sent an unreadable answer.") from exc
     if not isinstance(rows, list):
         raise DependencyError("lookup-invalid", "The lyrics service sent an unreadable answer.")
+    if fresh:
+        _store(url, body)  # only a usable answer, or a broken one would be repeated until it expires
     found = [m for r in rows[:100] if (m := _match(r, query.duration_ms)) is not None]
     # Same length first: another edit of the same song is the usual cause of drifting lyrics.
     found.sort(
@@ -108,7 +111,7 @@ def _fetch(url: str, get: Get, sleep: Callable[[float], None]) -> bytes:
     for attempt in (1, 2):
         try:
             status, headers, body = get(url)
-        except (OSError, TimeoutError) as exc:
+        except (OSError, http.client.HTTPException) as exc:
             raise DependencyError(
                 "lookup-offline",
                 "The lyrics service could not be reached.",
