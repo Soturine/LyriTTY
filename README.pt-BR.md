@@ -64,7 +64,7 @@ São dez visuais, e todos podem ser editados, salvos e compartilhados como arqui
 
 ## Comece
 
-**No navegador.** A [página](https://soturine.github.io/LyriTTY/pt-BR/) cria um vídeo simples com a sua música: escolha o arquivo, marque o tempo, escolha o visual e salve um MP4. A música e a letra ficam no seu computador. Ela só foi testada no Chrome; o programa para Windows faz mais.
+**No navegador.** A [página](https://soturine.github.io/LyriTTY/pt-BR/) cria um vídeo simples com a sua música: escolha o arquivo, marque o tempo, escolha o visual e salve um MP4. A música e a letra ficam no seu computador. Ela faz vídeos no Chrome, no Edge e no Firefox do computador; o Safari e os celulares ainda não foram testados. O programa para Windows faz mais.
 
 **Sem Python.** Baixe o zip portátil em [Releases](https://github.com/Soturine/LyriTTY/releases), descompacte e abra `LyriTTY Studio.exe`. O Windows pode avisar que o programa não é assinado. Para exportar vídeo, instale também o FFmpeg:
 
@@ -126,7 +126,7 @@ Alguns dos problemas resolvidos:
 
 **Medido** num notebook (Ryzen 5 7535HS, sem codificar pela placa de vídeo): exporta 1080×1920 de 47 a 75 quadros por segundo, e o relógio do tocador fica a no máximo 6 ms de uma linha reta. No arquivo exportado, o som fica a até 5 ms do lugar e a linha aparece no quadro exato. [Métodos e limites](docs/engineering/measurements.md) (em inglês).
 
-**Testado** por mais de 500 testes automáticos: unidade, terminal, Studio e exportações reais do FFmpeg conferidas quadro a quadro. Outra ferramenta quebra as regras de propósito, uma por vez, para ver se algum teste percebe.
+**Testado** por mais de 600 testes automáticos: unidade, terminal, Studio e exportações reais do FFmpeg conferidas quadro a quadro. Outra ferramenta quebra as regras de propósito, uma por vez, para ver se algum teste percebe.
 
 Python 3.12, Qt (PySide6), Textual, NumPy, miniaudio, PortAudio e FFmpeg. As razões de cada escolha estão nas [decisões](docs/architecture/decisions.md), e o resto da documentação técnica está ligado no [README em inglês](README.md#how-it-is-built).
 

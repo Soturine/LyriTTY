@@ -6,7 +6,7 @@ The state of the work, for whoever continues it. Update it when a checkpoint clo
 - Version 0.6.0rc2 went to `main` through PR #8 on 2026-12-25. The owner decided to merge it, publish it as a pre-release (tag `v0.6.0-rc.2`) and publish the web page again, without an independent review, which is still open (G-19).
 - Version 0.6.0rc1 went to `main` through PR #3 (`feat/premium-rc`), also without that review and by decision of the owner.
 - The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks `ecdf3d8`, a commit of that pull request, and the GitHub release is marked as a pre-release.
-- The web page (`web/`, [ADR-023](../architecture/decisions.md)) is published at https://soturine.github.io/LyriTTY/ since 2026-12-24, by decision of the owner. The commit it was built from is in the last message of the branch `gh-pages`. A change on `main` does not reach it by itself: [web/README.md](../../web/README.md) says how to publish again.
+- The web page (`web/`, [ADR-023](../architecture/decisions.md)) is published at https://soturine.github.io/LyriTTY/ since 2026-12-24, by decision of the owner. The commit it was built from is in the last message of the branch `gh-pages`. Since [ADR-025](../architecture/decisions.md), a change on `main` publishes it again by itself: [web/README.md](../../web/README.md).
 - PR #2 was merged on 2026-12-24 as `1bb1136` without an independent review, by decision of the owner.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 
@@ -59,4 +59,4 @@ The files of the release carry their own evidence: `BUILD.json` names the exact 
 ## Waiting for the owner
 1. A person who did not write the code reviews 0.6.0rc2, with the [review packet](release-candidate-0.6.0.md#for-the-reviewer). It was merged and published before that review.
 2. Try the zip on another computer, and film one take with a phone (G-03, G-17).
-3. Code signing (G-09) and CI (G-11).
+3. Code signing (G-09) and checks on each pull request (G-11).

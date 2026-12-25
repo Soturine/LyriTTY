@@ -64,7 +64,7 @@ Ten looks come with it, and all of them can be edited, saved and shared as a fil
 
 ## Start
 
-**In the browser.** The [web page](https://soturine.github.io/LyriTTY/) makes a simple lyric video from your own song: load it, tap along, choose a look and save an MP4. The song and the lyrics stay on your computer. It was tested in Chrome only; the Windows program does more.
+**In the browser.** The [web page](https://soturine.github.io/LyriTTY/) makes a simple lyric video from your own song: load it, tap along, choose a look and save an MP4. The song and the lyrics stay on your computer. It makes videos in Chrome, Edge and Firefox on a computer; Safari and phones have not been tried. The Windows program does more.
 
 **Without Python.** Download the portable zip from [Releases](https://github.com/Soturine/LyriTTY/releases), unpack it and open `LyriTTY Studio.exe`. Windows may warn that the program is not signed. Exporting video also needs FFmpeg:
 
@@ -126,7 +126,7 @@ Some of the problems behind it:
 
 **Measured** on one laptop (Ryzen 5 7535HS, no video card encoder): 1080×1920 exports at 47 to 75 frames per second, and the player clock stays within 6 ms of a straight line. In the exported file, the sound is within 5 ms of its place and the line is on the exact frame. [Methods and limits](docs/engineering/measurements.md).
 
-**Tested** by more than 500 automated tests: unit, terminal, Studio, and real FFmpeg exports read back frame by frame. Another tool breaks the rules on purpose, one at a time, to check that some test notices.
+**Tested** by more than 600 automated tests: unit, terminal, Studio, and real FFmpeg exports read back frame by frame. Another tool breaks the rules on purpose, one at a time, to check that some test notices.
 
 Python 3.12, Qt (PySide6), Textual, NumPy, miniaudio, PortAudio and FFmpeg. The reasons for each are in the [decisions](docs/architecture/decisions.md).
 

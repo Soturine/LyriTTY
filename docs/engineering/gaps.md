@@ -12,7 +12,7 @@ What is missing, why, and what would close it. A gap leaves this list only with 
 | G-06 | Delay between speaker and picture | NOT_MEASURED | Needs a microphone. The even advance of the clock is measured instead | A loopback or microphone recording; until then the user can set the delay by ear |
 | G-09 | Code signing | NEEDS_OWNER | Costs money and needs an identity | A certificate; until then Windows may warn on first run |
 | G-10 | Installer in the usual Windows format | DEFERRED | Compared on 2026-12-24. MSIX needs a signature to install at all. Inno Setup or NSIS would add a second unsigned program that asks to be trusted, and give little beyond the per-user script in the zip | Signing first (G-09), then Inno Setup |
-| G-11 | Continuous integration | NOT_CONFIGURED | The local command covers the same checks, and billing must not be touched | The owner allows Actions; the workflow then calls `scripts/verify.py` |
+| G-11 | Continuous integration | PARTIAL | [One workflow](../../.github/workflows/site.yml) runs the tests the web page depends on before it publishes the page. Pull requests are not checked by it, and all the other tests run only on the developer's computer | The owner wants it; a workflow then calls `scripts/verify.py full` on each pull request |
 | G-12 | Linux and macOS | PARTIAL | `verify.py full` passes on Debian in a container: no window, no sound device. macOS was never tried | A run on a real Linux desktop and on a Mac |
 | G-13 | Audio longer than 90 minutes | LIMIT | The whole song stays in memory, about 11 MB per minute | Decoding in parts, if someone needs it |
 | G-14 | Slower playback without changing pitch | LIMIT | Tapping does not need it, and a good time-stretcher is a new dependency | User demand |

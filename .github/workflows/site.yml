@@ -1,0 +1,109 @@
+# Publishes the web page when something it is made of changes on main. How and why: web/README.md, "Publishing".
+name: Web page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "src/**"
+      - "docs/media/**"
+      - "tools/build_site.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  # Installs packages from other people, so it may read the repository and nothing else.
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest # the pictures use the fonts of Windows
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      UV_PYTHON: "3.12"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python -m pip install uv==0.14.0
+      - run: python -m uv sync --frozen --extra studio
+      # What the page depends on. The other tests need FFmpeg, sound or a terminal: scripts/verify.py, before the merge.
+      - run: >-
+          python -m uv run --no-sync python -m pytest -q -n auto tests/unit/test_web.py tests/unit/test_lrc.py
+          tests/unit/test_motion.py tests/unit/test_timeline.py tests/unit/test_docs.py
+      - run: python -m uv run --no-sync python tools/build_site.py site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # May write, so it runs no code of the project: it only moves the finished files.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+      - name: Commit the new files to gh-pages
+        run: |
+          for page in index.html pt-BR/index.html; do
+            [ -s "site/$page" ] || { echo "$page is missing or empty"; exit 1; }
+          done
+          find pages -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a site/. pages/
+          cd pages
+          git add -A
+          if git diff --cached --quiet; then echo "The page is already like this."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Site built from ${GITHUB_SHA::7}"
+          git push -q origin HEAD:gh-pages
+      # A push made with the workflow's own token does not start GitHub Pages, so it is asked to.
+      - name: Publish and wait
+        run: |
+          want=$(git -C pages rev-parse HEAD)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          for _ in $(seq 60); do
+            now=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')
+            echo "$now"
+            [ "$now" = "$want built" ] && exit 0
+            [ "$now" = "$want errored" ] && exit 1
+            sleep 5
+          done
+          exit 1
+      - name: Compare what is published with what was built
+        run: |
+          home=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          cd site
+          for try in 1 2 3 4 5 6; do
+            different=0
+            while read -r file; do
+              curl -fsS "${home%/}/$file?v=$GITHUB_SHA-$try" | cmp -s - "$file" || { echo "different: $file"; different=1; }
+            done < <(find . -type f -printf '%P\n')
+            [ "$different" = 0 ] && exit 0
+            sleep 20
+          done
+          exit 1
