@@ -186,6 +186,44 @@ def test_srt_and_vtt_import():
     assert (vtt.start_ms, vtt.end_ms, vtt.text) == (1000, 2000, "A & B")
 
 
+@pytest.mark.parametrize(
+    ("written", "ms"),
+    [
+        ("01:02:03,004", 3_723_004),
+        ("00:00:59,5", 59_500),
+        ("23:59:59.999", 86_399_999),
+        ("24:00:00,000", 86_400_000),
+        ("24:00:00,001", None),
+        ("00:59:59,000", 3_599_000),
+        ("00:60:00,000", None),
+        ("00:00:60,000", None),
+    ],
+)
+def test_subtitle_clock(written, ms):
+    cue = parse_text(f"1\n00:00:00,000 --> {written}\nx\n", ".srt").lyrics.cues[0]
+    assert (cue.text, cue.end_ms) == ("x", ms)
+    assert cue.start_ms == (None if ms is None else 0)
+
+
+def test_a_bad_subtitle_does_not_take_the_next_ones_with_it():
+    one, same, two = "00:00:01.000 --> 00:00:02.000", "00:00:03.000 --> 00:00:03.000", "00:00:04.000 --> 00:00:05.000"
+    wanted = [("one", 1000, 2000), ("same", None, None), ("two", 4000, 5000)]
+    srt = parse_text(f"\ufeff1\n{one}\none\n\n2\n{same}\nsame\n\n3\n{two}\ntwo\n", ".srt")
+    assert [(c.text, c.start_ms, c.end_ms) for c in srt.lyrics.cues] == wanted
+    assert [(c.id, c.source_order) for c in srt.lyrics.cues] == [("c0001", 0), ("c0002", 1), ("c0003", 2)]
+    assert codes(srt) == [("bad-time", 6)]
+    rows = "".join(
+        f"dialogue: {x.replace(' --> ', ',')},{text}, too\n" for x, text in ((one, "one"), (same, "same"), (two, "two"))
+    )
+    ass = parse_text(f"\ufeff[Script Info]\n{rows}[events]\nFORMAT: Start, End, Text\n{rows}[Fonts]\n{rows}", ".ass")
+    assert [(c.text, c.start_ms, c.end_ms) for c in ass.lyrics.cues] == [
+        ("one, too", 1000, 2000),
+        ("two, too", 4000, 5000),
+    ]
+    assert [(c.id, c.source_order) for c in ass.lyrics.cues] == [("c0001", 0), ("c0002", 1)]
+    assert codes(ass, "error") == [("bad-time", 8)]
+
+
 def test_ass_karaoke_times_accumulate():
     ass = (
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
@@ -227,6 +265,35 @@ def test_exports_report_what_they_lose():
     assert text == "[00:01.000]<00:01.000>x <00:01.500>y\n[00:02.000]\n"
     srt, _ = export_lyrics(lyrics, "srt", offset_ms=500)
     assert srt == "1\n00:00:01,500 --> 00:00:02,500\nx y\n"
+
+
+def test_subtitle_exports_word_for_word():
+    """The second line, the characters HTML reserves, hours, both offsets, and lines that end before the music."""
+    lyrics = Lyrics(
+        (
+            Cue("a", "gone", 0, 500),
+            Cue("b", "Q & A <3", 3_600_000, 3_601_500, 1, offset_ms=100, translation="P e R"),
+            Cue("c", "", 3_602_000, 3_603_000, 2),
+        )
+    )
+    vtt, lost = export_lyrics(lyrics, "vtt", offset_ms=-600)
+    assert (vtt, lost) == ("WEBVTT\n\n00:59:59.500 --> 01:00:01.000\nQ &amp; A &lt;3\nP e R\n", [])
+    srt, _ = export_lyrics(lyrics, "srt", offset_ms=-600)
+    assert srt == "1\n00:59:59,500 --> 01:00:01,000\nQ & A <3\nP e R\n"
+
+
+def test_lrc_export_applies_both_offsets_to_lines_words_and_ends():
+    words = (Word("one ", 10_000, 10_400), Word("two", 10_500, 10_900))
+    song = Lyrics(
+        (
+            Cue("a", "one two", 10_000, 12_000, 0, words, "manual", 50),
+            Cue("b", "next", 12_000, 13_000, 1, offset_ms=50),
+        )
+    )
+    text, lost = export_lyrics(song, "elrc", offset_ms=1000)
+    assert text == "[00:11.050]<00:11.050>one <00:11.550>two<00:11.950>\n[00:13.050]next\n[00:14.050]\n"
+    assert lost == []
+    assert export_lyrics(song, "lrc")[0] == "[00:10.050]one two\n[00:12.050]next\n[00:13.050]\n"
 
 
 printable = st.characters(codec="utf-8", exclude_categories=("Cc", "Cs", "Zl", "Zp"), exclude_characters="[]<>\ufeff")

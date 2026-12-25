@@ -147,7 +147,7 @@ python scripts/verify.py full       # plus terminal, Studio and FFmpeg tests: ab
 
 ## State
 
-Version 0.6.0rc1 is a release candidate, used and tested on Windows 10. It has not been tried on a computer that never had Python, on Windows 11, Linux or macOS, nor with outside users. It does not find word times by listening: they come from the file, from tapping, or from an estimate that is labelled as one. The full list is in the [gap register](docs/engineering/gaps.md).
+Version 0.6.0rc2 is a release candidate, used and tested on Windows 10. Its tests also pass on Linux, in a container without a window or sound. It has not been tried on a computer that never had Python, on Windows 11, on a Linux desktop or on macOS, nor with outside users. It does not find word times by listening: they come from the file, from tapping, or from an estimate that is labelled as one. The full list is in the [gap register](docs/engineering/gaps.md).
 
 ## Your rights and your privacy
 

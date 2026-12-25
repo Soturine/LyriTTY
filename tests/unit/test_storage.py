@@ -276,6 +276,57 @@ def test_bundle_carries_the_picture_too(packed, tmp_path):
     assert not list(tmp_path.rglob(".lyritty-unpack-*"))
 
 
+def test_the_size_of_a_package_is_the_sum_of_its_files(packed, tmp_path, monkeypatch):
+    with zipfile.ZipFile(packed) as z:
+        sizes = [i.file_size for i in z.infolist()]
+    assert max(sizes) < sum(sizes) - 1
+    monkeypatch.setattr(projects, "MAX_BUNDLE_BYTES", sum(sizes) - 1)
+    with refused("bundle-unsafe"):
+        projects.unbundle(packed, tmp_path / "out")
+    monkeypatch.setattr(projects, "MAX_BUNDLE_BYTES", sum(sizes))
+    monkeypatch.setattr(projects, "MAX_BUNDLE_FILES", len(sizes) - 1)
+    with refused("bundle-unsafe"):
+        projects.unbundle(packed, tmp_path / "out")
+    monkeypatch.setattr(projects, "MAX_BUNDLE_FILES", len(sizes))
+    assert projects.unbundle(packed, tmp_path / "out").is_file()
+
+
+def test_a_song_and_a_picture_with_one_name_both_arrive(tmp_path):
+    (tmp_path / "x").mkdir()
+    song, picture, file = tmp_path / "same.bin", tmp_path / "x" / "SAME.bin", tmp_path / "p.lyritty.json"
+    song.write_bytes(b"song")
+    picture.write_bytes(b"picture")
+    render = RenderPrefs(background=str(picture))
+    p = projects.save(Project(media=projects.make_media(song, 10, file), render=render), file)
+    out = projects.unbundle(projects.bundle(p, file, tmp_path / "all.zip", include_media=True), tmp_path / "out")
+    back = projects.load(out).project
+    assert projects.media_path(back, out).read_bytes() == b"song"
+    assert (out.parent / back.render.background).read_bytes() == b"picture"
+    # without the files, only their names travel: no folder of this computer
+    bare = projects.unbundle(projects.bundle(p, file, tmp_path / "no.zip", include_media=False), tmp_path / "bare")
+    back = projects.load(bare).project
+    assert (back.media.path, back.render.background) == ("same.bin", "background-SAME.bin")
+
+
+def test_a_package_is_written_beside_its_final_place(packed, tmp_path, monkeypatch):
+    """Only then is taking the final name one step."""
+    file = projects.unbundle(packed, tmp_path / "work")
+    target, real, seen = tmp_path / "a" / "b" / "new.zip", os.fsync, []
+    monkeypatch.setattr(os, "fsync", lambda fd: (seen.append([x.name for x in target.parent.iterdir()]), real(fd)))
+    projects.bundle(projects.load(file).project, file, target, include_media=True)
+    assert [len(names) for names in seen] == [1]
+    assert seen[0] != ["new.zip"]
+    assert [x.name for x in target.parent.iterdir()] == ["new.zip"]
+
+
+@pytest.mark.parametrize(
+    ("title", "name"),
+    [("Olá: mundo/1", "Olá- mundo-1"), ("...", "project"), ("", "project"), (" -x- ", "x"), ("y" * 90, "y" * 60)],
+)
+def test_the_suggested_file_name_is_only_a_name(title, name):
+    assert projects.default_name(title) == name + ".lyritty.json"
+
+
 BAD = {
     "duplicate": (lambda m: [*m, ("media/a.wav", b"again")], "bundle-unsafe"),
     "same name in other case": (lambda m: [*m, ("media/A.WAV", b"x")], "bundle-unsafe"),
@@ -536,9 +587,11 @@ def test_a_package_cut_short_is_refused_and_leaves_nothing(packed, tmp_path, cut
 def test_a_package_that_cannot_be_written_says_so_and_keeps_the_old_one(packed, tmp_path, monkeypatch, fail):
     file = projects.unbundle(packed, tmp_path / "work")
     project, target = projects.load(file).project, tmp_path / "x" / "new.lyritty.zip"
+    before = []
     if fail == "disk full":
         target.parent.mkdir()
         target.write_bytes(b"the old package")
+        before = [(target, b"the old package")]
         monkeypatch.setattr(os, "fsync", lambda fd: Disk.full(None))
     elif fail == "folder":
         monkeypatch.setattr(os, "mkdir", lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "denied")))
@@ -546,9 +599,7 @@ def test_a_package_that_cannot_be_written_says_so_and_keeps_the_old_one(packed, 
         monkeypatch.setattr(projects.tempfile, "NamedTemporaryFile", lambda **k: Disk.full(None))
     with refused("write-failed"):
         projects.bundle(project, file, target, include_media=True, overwrite=True)
-    if fail == "disk full":
-        assert target.read_bytes() == b"the old package"
-        assert list(target.parent.iterdir()) == [target]
+    assert [(x, x.read_bytes()) for x in target.parent.glob("*")] == before
 
 
 def test_a_backup_that_fails_halfway_does_not_destroy_the_last_one(tmp_path, monkeypatch):

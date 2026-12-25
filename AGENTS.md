@@ -1,6 +1,6 @@
 # LyriTTY — agent operating contract
 
-> **Status (2026-12-24):** working software, version 0.6.0rc1, a release candidate. Read the [execution ledger](docs/engineering/execution-ledger.md) for the last checked revision and the [gap register](docs/engineering/gaps.md) for what is missing. Run `python scripts/verify.py full` before and after a change. Documentation still does not prove implementation: check the code.
+> **Status (2026-12-24):** working software, version 0.6.0rc2, a release candidate. Read the [execution ledger](docs/engineering/execution-ledger.md) for the last checked revision and the [gap register](docs/engineering/gaps.md) for what is missing. Run `python scripts/verify.py full` before and after a change. Documentation still does not prove implementation: check the code.
 
 ## Start here (progressive disclosure)
 1. [README](README.md) — intended product, current state, document index.

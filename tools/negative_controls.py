@@ -108,7 +108,7 @@ def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
 
 def main() -> int:
     wanted = " ".join(sys.argv[1:])  # part of a name runs only the matching rules
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
         rules = [r for r in RULES if wanted in r[0]]
         whole = list(pool.map(check, [r for r in WHOLE if r[4] in {x[4] for x in rules}]))
         results = list(pool.map(check, rules))

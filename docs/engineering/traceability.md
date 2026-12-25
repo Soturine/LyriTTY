@@ -64,7 +64,7 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | FR-033 | English and Brazilian Portuguese interface | EXECUTED_PASS | `unit/test_i18n.py` |  |
 | FR-034 | Safe area guides in the preview; exports carry no watermark and come with a manifest | EXECUTED_PASS | `system/test_render.py` |  |
 | FR-035 | Slower playback for tapping and a manual sound delay setting | EXECUTED_PASS | `unit/test_player.py` |  |
-| FR-036 | Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass | EXECUTED_PASS | `integration/test_terminal.py` | Real Windows console, and VS Code by hand. Not in Windows Terminal, WSL or Linux |
+| FR-036 | Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass | EXECUTED_PASS | `integration/test_terminal.py` | Real Windows console, and VS Code by hand. A Linux terminal in a container. Not in Windows Terminal or WSL |
 | FR-037 | Large letters in the terminal for filming | EXECUTED_PASS | `integration/test_tui.py` | Other scripts use normal letters |
 | FR-038 | A tutorial in the Studio that follows the first video | EXECUTED_PASS | `integration/test_studio.py` | Not tried by new users (G-04) |
 | FR-039 | Theme gallery that shows each look with the words of the piece | EXECUTED_PASS | `integration/test_studio.py` |  |

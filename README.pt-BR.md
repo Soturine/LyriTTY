@@ -132,7 +132,7 @@ Python 3.12, Qt (PySide6), Textual, NumPy, miniaudio, PortAudio e FFmpeg. As raz
 
 ## Estado
 
-A versão 0.6.0rc1 é uma candidata a lançamento, usada e testada no Windows 10. Ela ainda não foi testada num computador que nunca teve Python, no Windows 11, no Linux ou no macOS, nem com outras pessoas. Ela não descobre o tempo das palavras ouvindo a música: ele vem do arquivo, da sua marcação ou de uma estimativa identificada como estimativa. A lista completa está nas [lacunas](docs/engineering/gaps.md) (em inglês).
+A versão 0.6.0rc2 é uma candidata a lançamento, usada e testada no Windows 10. Os testes também passam no Linux, num contêiner sem janela nem som. Ela ainda não foi testada num computador que nunca teve Python, no Windows 11, num Linux com área de trabalho ou no macOS, nem com outras pessoas. Ela não descobre o tempo das palavras ouvindo a música: ele vem do arquivo, da sua marcação ou de uma estimativa identificada como estimativa. A lista completa está nas [lacunas](docs/engineering/gaps.md) (em inglês).
 
 ## Direitos e privacidade
 

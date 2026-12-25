@@ -7,9 +7,15 @@ import signal
 import sys
 
 if sys.platform == "win32":
+    import ctypes
+
     from winpty import PtyProcess
 
-    spawn = PtyProcess.spawn
+    def spawn(*args, **kw):
+        # Programs started by an editor or an agent may inherit "ignore Ctrl+C", and pass it on. A terminal that a
+        # person opened has it off, and that is what these tests are about.
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
+        return PtyProcess.spawn(*args, **kw)
 else:
     import codecs
     import fcntl

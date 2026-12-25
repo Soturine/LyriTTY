@@ -1,6 +1,6 @@
 # Roadmap
 
-State on 2026-12-24. **Implemented** means the code exists and its tests pass on the development computer. Version 0.6.0rc1 is a release candidate.
+State on 2026-12-24. **Implemented** means the code exists and its tests pass on the development computer. Version 0.6.0rc2 is a release candidate.
 
 | Checkpoint | Scope | State |
 |---|---|---|
