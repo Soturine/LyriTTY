@@ -127,8 +127,13 @@ async function visit(name) {
       await make();
       ok("no encoder is explained", /cannot make videos/.test(await toast()), said.at(-1));
     } else {
-      await page.locator(".record").click();
-      await page.waitForFunction(() => /[1-9]\d*%/.test(document.querySelector("#record-text").textContent));
+      // pressed inside the page: from outside, a fast browser has finished these few seconds before the click arrives
+      await page.evaluate(() => {
+        const text = document.querySelector("#record-text");
+        new MutationObserver((_, seen) => {
+          if (/[1-9]\d*%/.test(text.textContent)) { seen.disconnect(); document.querySelector(".record").click(); }
+        }).observe(text, { childList: true, characterData: true, subtree: true });
+      });
       await page.locator(".record").click();
       await page.waitForFunction(() => !document.body.classList.contains("recording"));
       ok("stopping leaves no video", /not made/.test(await toast()) && await page.locator("#result").isHidden(), said.at(-1));
