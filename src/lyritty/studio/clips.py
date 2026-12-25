@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 
 from lyritty.domain import editing
 from lyritty.domain.project import Clip
-from lyritty.errors import LyrittyError
+from lyritty.errors import InputError, LyrittyError
 from lyritty.i18n import explain, t
 from lyritty.render import batch
 from lyritty.render.spec import PROFILES
@@ -193,7 +193,11 @@ class ClipsPanel(QWidget):
         if self.doc.range_ms is None:
             return
         count = len(self.doc.project.clips) + 1
-        project, _ = editing.new_clip(self.doc.project, *self.doc.range_ms, t("st.clip_name", n=count))
+        try:
+            project, _ = editing.new_clip(self.doc.project, *self.doc.range_ms, t("st.clip_name", n=count))
+        except InputError as exc:
+            self.doc.refused.emit(exc)
+            return
         self.doc.apply(project, t("edit.clip"))
         self.list.setCurrentRow(count - 1)
 

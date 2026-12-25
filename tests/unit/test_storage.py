@@ -1,7 +1,13 @@
 """FR-015, NFR-004, NFR-005: projects are data, saves are atomic, bundles cannot escape their folder."""
 
+import errno
+import io
 import json
+import os
 import shutil
+import subprocess
+import sys
+import threading
 import unicodedata
 import warnings
 import zipfile
@@ -15,7 +21,7 @@ from lyritty.domain.codec import from_json, json_schema, to_json
 from lyritty.domain.cues import Cue, Lyrics, Word
 from lyritty.domain.project import Clip, Marker, Media, Project, RenderPrefs
 from lyritty.domain.theme import BUILTIN, Palette, Theme
-from lyritty.errors import InputError
+from lyritty.errors import InputError, LyrittyError
 from lyritty.storage import files, projects, themes
 from lyritty.workspace import Workspace, background_path
 from tests.helpers.errors import refused
@@ -338,6 +344,253 @@ def test_unpacking_that_fails_halfway_cleans_up_after_itself(packed, tmp_path, m
     assert sorted(tmp_path.rglob("*")) == before
     monkeypatch.undo()
     assert projects.unbundle(packed, out).is_file()
+
+
+class Disk:
+    """Counts what is asked of the disk (folders, writes, flushes, renames) and makes the n-th request fail."""
+
+    def __init__(self, monkeypatch, fail_at=0, act=None):
+        self.n, self.fail_at, self.done = 0, fail_at, []
+        self.act = act or self.full
+        for name in ("mkdir", "rename", "link", "fsync"):
+            monkeypatch.setattr(os, name, self.watched(name, getattr(os, name)))
+        real = io.open
+        monkeypatch.setattr(io, "open", lambda f, mode="r", *a, **k: self.opened(real(f, mode, *a, **k), mode))
+
+    def full(self):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    def step(self, name):
+        self.n += 1
+        self.done.append(name)
+        return self.n == self.fail_at
+
+    def watched(self, name, real):
+        def call(*a, **k):
+            if self.step(name):
+                self.act()
+            return real(*a, **k)
+
+        return call
+
+    def opened(self, file, mode):
+        if "r" in mode:
+            return file
+        real = file.write
+
+        def write(data):
+            if self.step("write"):
+                real(data[: len(data) // 2])
+                file.flush()
+                self.act()
+            return real(data)
+
+        class Watched:
+            def __getattr__(self, name):
+                return write if name == "write" else getattr(file, name)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                file.close()
+
+        return Watched()
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_whatever_the_disk_refuses_nothing_is_left_and_trying_again_works(packed, tmp_path, monkeypatch, existing):
+    """One failure at a time, at every single request the extraction makes of the disk."""
+
+    def attempt(n):
+        out = tmp_path / f"try{n}" / "out"
+        if existing:
+            out.mkdir(parents=True)
+        before = sorted(tmp_path.rglob("*"))
+        with monkeypatch.context() as m:
+            disk = Disk(m, n)
+            try:
+                file = projects.unbundle(packed, out)
+            except LyrittyError as exc:
+                file, code = None, exc.code
+        if file is None:
+            assert code == "write-failed"
+            assert sorted(tmp_path.rglob("*")) == before, disk.done
+            file = projects.unbundle(packed, out)
+        elif n:  # a folder that was already there, or a disk without links, for which there is another way
+            assert disk.done[n - 1] in ("mkdir", "link")
+        back = projects.load(file).project
+        assert files.sha256_file(projects.media_path(back, file)) == back.media.sha256
+        return disk.done
+
+    steps = attempt(0)
+    assert {"mkdir", "write", "fsync", "rename"} <= set(steps)
+    assert steps.count("write") >= 3
+    for n in range(1, len(steps) + 1):
+        attempt(n)
+
+
+KILLED = """
+import os, sys
+from pathlib import Path
+import pytest
+from lyritty.storage import projects
+from tests.unit.test_storage import Disk
+with pytest.MonkeyPatch.context() as m:
+    Disk(m, int(sys.argv[3]), lambda: os._exit(7))
+    projects.unbundle(Path(sys.argv[1]), Path(sys.argv[2]))
+"""
+
+
+def test_being_killed_halfway_never_leaves_half_a_project(packed, tmp_path):
+    root = Path(__file__).resolve().parents[2]
+    codes = []
+    runs = []
+    for n in range(1, 16):
+        out = tmp_path / f"kill{n}"
+        out.mkdir()
+        argv = [sys.executable, "-c", KILLED, str(packed), str(out), str(n)]
+        runs.append((out, subprocess.Popen(argv, cwd=root)))
+        if len(runs) % 5 == 0:
+            codes += [p.wait(60) for _, p in runs[-5:]]
+    assert codes.count(7) >= 8
+    assert set(codes) <= {0, 7}
+    for (out, _), code in zip(runs, codes, strict=True):
+        file = out / "project.lyritty.json"
+        assert file.exists() or code == 7
+        if file.exists():  # then all of it is there
+            back = projects.load(file).project
+            assert files.sha256_file(projects.media_path(back, file)) == back.media.sha256
+
+
+def test_what_cannot_be_undone_is_said(packed, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    out.mkdir()
+    real, calls = os.rename, []
+
+    def rename(a, b, **k):
+        calls.append(a)
+        if len(calls) > 1:
+            raise OSError(errno.EIO, "gone")
+        real(a, b, **k)
+
+    monkeypatch.setattr(os, "rename", rename)
+    monkeypatch.setattr(os, "link", rename)
+    with refused("unpack-leftovers"):
+        projects.unbundle(packed, out)
+    assert not (out / "project.lyritty.json").exists()
+
+
+def test_a_file_held_for_a_moment_is_waited_for(packed, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    out.mkdir()
+    real, held = os.rename, [2]
+
+    def rename(a, b, **k):
+        if held[0]:
+            held[0] -= 1
+            raise PermissionError(errno.EACCES, "used by another program")
+        real(a, b, **k)
+
+    monkeypatch.setattr(os, "rename", rename)
+    assert projects.unbundle(packed, out).is_file()
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_of_two_extractions_into_one_folder_one_wins_whole(packed, tmp_path, existing):
+    for n in range(8):
+        out, results, start = tmp_path / f"race{n}", [], threading.Barrier(2)
+        if existing:
+            out.mkdir()
+
+        def work(out=out, results=results, start=start):
+            start.wait()
+            try:
+                results.append(projects.unbundle(packed, out))
+            except LyrittyError as exc:
+                results.append(exc.code)
+
+        both = [threading.Thread(target=work) for _ in range(2)]
+        for thread in both:
+            thread.start()
+        for thread in both:
+            thread.join(30)
+        file = out / "project.lyritty.json"
+        assert results.count(file) == 1, results
+        assert {r for r in results if r != file} <= {"write-failed", "folder-not-empty"}
+        assert sorted(p.name for p in out.rglob("*")) == ["a.wav", "capa ação.png", "media", "project.lyritty.json"]
+        assert not list(tmp_path.glob(".lyritty-unpack-*"))
+
+
+@pytest.mark.parametrize("cut", [0.2, 0.6, 0.95])
+def test_a_package_cut_short_is_refused_and_leaves_nothing(packed, tmp_path, cut):
+    data = packed.read_bytes()
+    short = tmp_path / "short.zip"
+    short.write_bytes(data[: int(len(data) * cut)])
+    with refused("bundle-invalid"):
+        projects.unbundle(short, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("fail", ["folder", "temporary file", "disk full"])
+def test_a_package_that_cannot_be_written_says_so_and_keeps_the_old_one(packed, tmp_path, monkeypatch, fail):
+    file = projects.unbundle(packed, tmp_path / "work")
+    project, target = projects.load(file).project, tmp_path / "x" / "new.lyritty.zip"
+    if fail == "disk full":
+        target.parent.mkdir()
+        target.write_bytes(b"the old package")
+        monkeypatch.setattr(os, "fsync", lambda fd: Disk.full(None))
+    elif fail == "folder":
+        monkeypatch.setattr(os, "mkdir", lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "denied")))
+    else:
+        monkeypatch.setattr(projects.tempfile, "NamedTemporaryFile", lambda **k: Disk.full(None))
+    with refused("write-failed"):
+        projects.bundle(project, file, target, include_media=True, overwrite=True)
+    if fail == "disk full":
+        assert target.read_bytes() == b"the old package"
+        assert list(target.parent.iterdir()) == [target]
+
+
+def test_a_backup_that_fails_halfway_does_not_destroy_the_last_one(tmp_path, monkeypatch):
+    path = tmp_path / "p.lyritty.json"
+    for title in ("one", "two"):
+        projects.save(Project(title=title), path)
+    real, calls = projects.write_atomic, []
+
+    def first_fails(target, data):
+        calls.append(target.name)
+        if len(calls) == 1:
+            monkeypatch.setattr(os, "fsync", lambda fd: Disk.full(None))
+        try:
+            real(target, data)
+        finally:
+            monkeypatch.setattr(os, "fsync", lambda fd: None)
+
+    monkeypatch.setattr(projects, "write_atomic", first_fails)
+    projects.save(Project(title="three"), path)
+    assert calls == ["p.lyritty.json.bak", "p.lyritty.json"]
+    assert projects.loads(path.with_name(path.name + ".bak").read_bytes(), tmp_path).project.title == "one"
+    assert projects.load(path).project.title == "three"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"title": "x" * 201},
+        {"global_offset_ms": 600_001},
+        {"lyrics": Lyrics((Cue("a", "x" * 2001),))},
+        {"markers": tuple(Marker(f"m{i}") for i in range(501))},
+        {"lyrics": Lyrics((Cue("a", "x", 1, None, 0, (Word("x", 1, 90_000_000),), "manual"),))},
+    ],
+)
+def test_what_could_not_be_opened_again_is_never_saved_over_good_work(tmp_path, change):
+    path = tmp_path / "p.lyritty.json"
+    projects.save(Project(title="good"), path)
+    before = path.read_bytes()
+    with refused("project-limits"):
+        projects.save(Project(**change), path)
+    assert path.read_bytes() == before
+    assert not path.with_name(path.name + ".bak").exists()
 
 
 def test_a_huge_manifest_is_refused_before_it_is_read(tmp_path, monkeypatch):

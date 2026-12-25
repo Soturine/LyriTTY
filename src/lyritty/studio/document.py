@@ -62,6 +62,8 @@ class Document(QObject):
     range_changed = Signal()
     #: No sound device could be opened; playback continues as a silent clock.
     went_silent = Signal(object)
+    #: An edit was not made; carries the reason.
+    refused = Signal(object)
 
     def __init__(self, workspace: Workspace, settings: prefs.Settings) -> None:
         super().__init__()

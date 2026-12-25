@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from lyritty.domain.codec import plain
-from lyritty.domain.cues import Diagnostic, Lyrics
+from lyritty.domain.cues import Diagnostic, Lyrics, check_length
 from lyritty.domain.timeline import Timeline
 from lyritty.errors import InputError
 from lyritty.lyrics.lrc import ParsedLyrics, lines_to_lyrics, parse_lrc, write_lrc
@@ -17,7 +17,13 @@ MAX_BYTES = 4 * 1024 * 1024
 MAX_CUES = 20_000
 IMPORT_SUFFIXES = (".lrc", ".elrc", ".txt", ".srt", ".vtt", ".ass", ".ssa")
 EXPORT_FORMATS = ("lrc", "elrc", "srt", "vtt", "ass", "txt")
-_ANY_TIME_TAG = re.compile(r"^\s*\[\d{1,3}:\d{1,2}", re.M)
+_ANY_TIME_TAG = re.compile(r"^\s*\[[0-9]{1,3}:[0-9]{1,2}", re.M)
+_LINE_END = re.compile(r"\r\n|[\r\x0b\x0c\x85\u2028\u2029]")  # a break inside a paragraph, copied from Word, is \x0b
+
+
+def clean(text: str) -> str:
+    """Every kind of line end becomes a line end; other controls and invisible byte order marks go away."""
+    return plain(_LINE_END.sub("\n", text).replace("\ufeff", ""))
 
 
 def decode_text(data: bytes) -> tuple[str, list[Diagnostic]]:
@@ -32,14 +38,15 @@ def decode_text(data: bytes) -> tuple[str, list[Diagnostic]]:
         except UnicodeDecodeError:
             text = data.decode("cp1252", errors="replace")
             diags.append(Diagnostic("warning", "encoding-guess", "Not UTF-8; read as Windows-1252. Check accents."))
-    clean = plain(text)
-    if clean != text:
+    text = _LINE_END.sub("\n", text.removeprefix("\ufeff"))
+    kept = clean(text)
+    if kept != text:
         diags.append(Diagnostic("warning", "control-characters", "Control characters were removed."))
-    return clean, diags
+    return kept, diags
 
 
 def parse_text(text: str, suffix: str = ".lrc") -> ParsedLyrics:
-    suffix = suffix.lower()
+    suffix, text = suffix.lower(), clean(text)
     if suffix in (".srt", ".vtt"):
         parsed = parse_srt_vtt(text)
     elif suffix in (".ass", ".ssa"):
@@ -50,6 +57,8 @@ def parse_text(text: str, suffix: str = ".lrc") -> ParsedLyrics:
         parsed = ParsedLyrics(lines_to_lyrics(text.splitlines()))
     if len(parsed.lyrics.cues) > MAX_CUES:
         raise InputError("too-many-cues", f"Lyrics are limited to {MAX_CUES} lines.")
+    for cue in parsed.lyrics.cues:
+        check_length(cue)
     return parsed
 
 

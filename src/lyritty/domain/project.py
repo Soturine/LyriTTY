@@ -11,6 +11,8 @@ from lyritty.domain.theme import BUILTIN, SLUG, Theme, builtin
 from lyritty.domain.timeline import Timeline
 
 SCHEMA_VERSION = 1
+MAX_MARKERS = 500
+MAX_CLIPS = 200
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,8 +79,8 @@ class Project:
     global_offset_ms: int = spec(0, lo=-600_000, hi=600_000)
     theme_id: str = spec("classic-terminal", pattern=SLUG)
     themes: tuple[Theme, ...] = spec((), max_len=64)
-    markers: tuple[Marker, ...] = spec((), max_len=500)
-    clips: tuple[Clip, ...] = spec((), max_len=200)
+    markers: tuple[Marker, ...] = spec((), max_len=MAX_MARKERS)
+    clips: tuple[Clip, ...] = spec((), max_len=MAX_CLIPS)
     film: Film = field(default_factory=Film)
     render: RenderPrefs = field(default_factory=RenderPrefs)
 

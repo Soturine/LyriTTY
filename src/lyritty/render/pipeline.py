@@ -423,8 +423,15 @@ def _publish(made: Path, out: Path, overwrite: bool) -> str:
         if out.exists():
             if not overwrite or not _only_frames(out):
                 raise OutputError("output-exists", f"{out.name} exists and is not a LyriTTY image sequence.")
-            shutil.rmtree(out)
-        made.rename(out)
+            old = made.with_name("old")  # inside the temporary folder: gone at the end, and back again on failure
+            out.rename(old)
+            try:
+                made.rename(out)
+            except OSError:
+                old.rename(out)
+                raise
+        else:
+            made.rename(out)
         return digest.hexdigest()
     with made.open("rb") as f:
         value = hashlib.file_digest(f, "sha256").hexdigest()
@@ -541,16 +548,17 @@ def contact_sheet(job: Job, columns: int = 4, rows: int = 2) -> Path:
 
 
 def _save_image(image: Any, out: Path) -> Path:
-    out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.stem}.tmp{out.suffix}")
     try:
+        out.parent.mkdir(parents=True, exist_ok=True)
         if not image.save(str(tmp)):
             raise OutputError("write-failed", "The image could not be written.")
         tmp.replace(out)
     except OSError as exc:
         raise OutputError("write-failed", f"The image could not be written: {exc.strerror or exc}") from exc
     finally:
-        tmp.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
     return out
 
 

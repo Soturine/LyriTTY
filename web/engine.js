@@ -22,17 +22,20 @@ var Engine = (() => {
   const count = (text) => split(text).length;
 
   // -- reading ------------------------------------------------------------------------------------------------
+  const MAX_OFFSET = 600000;
   const TIME = "(\\d{1,3}):(\\d{1,2})(?:([.:])(\\d{1,3}))?";
   const LINE_TAG = new RegExp("\\s*\\[" + TIME + "\\]", "y");
   const WORD_TAG = new RegExp("<" + TIME + ">", "g");
   const WORD_LIKE = /<[-+]?\d+:[^<>]{0,16}>/g;
   const META = /^\s*\[([A-Za-z#][A-Za-z0-9_#-]*)\s*:(.*)\]\s*$/;
   const TIME_LIKE = /^\s*\[\s*[-+]?\d[^\]]*\]?/;
+  const NEXT_TIME_LIKE = /^\s*\[\s*[-+]?\d[^\]:]*:[^\]]*\]?/; // "[2x] la la" after a time is part of the song
   const ANY_TIME = /^\s*\[\d{1,3}:\d{1,2}/m;
   const CLOCK = /^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/;
   const ARROW = /^\s*(\S+)\s*-->\s*(\S+)/;
-  const lines = (text) => text.replace(/^\ufeff/, "").split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
-  const clean = (text) => text.replace(/[\x00-\x08\x0e-\x1b\x1f\x7f-\x84\x86-\x9f]/g, "");
+  const lines = (text) => text.split("\n");
+  /** Every kind of line end becomes one; other controls and invisible byte order marks go away. */
+  const clean = (text) => text.replace(/\r\n|[\r\v\f\x85\u2028\u2029]/g, "\n").replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\ufeff]/g, "");
   const squeeze = (text) => text.split(/\s+/).filter(Boolean).join(" ");
 
   function ms(minutes, seconds, fraction) {
@@ -54,7 +57,11 @@ var Engine = (() => {
       if (plain !== body) problems.push(number);
       return [plain.trim(), []];
     }
-    const plain = squeeze(body.replace(WORD_LIKE, ""));
+    const plain = squeeze(body.replace(WORD_LIKE, "")), rest = body.replace(WORD_TAG, "");
+    if (rest.replace(WORD_LIKE, "") !== rest) { // good and broken times on one line
+      problems.push(number);
+      return [plain, []];
+    }
     const times = [];
     for (const m of marks) {
       const t = ms(m[1], m[2], m[4]);
@@ -108,7 +115,7 @@ var Engine = (() => {
         if ((m = META.exec(raw))) {
           const value = m[2].trim();
           if (m[1].toLowerCase() !== "offset") meta[m[1].toLowerCase()] = value;
-          else if (/^[-+]?\d+$/.test(value)) offset = -parseInt(value, 10) || 0;
+          else if (/^[-+]?\d{1,9}$/.test(value) && Math.abs(+value) <= MAX_OFFSET) offset = -value || 0;
           else problems.push(number);
           return;
         }
@@ -116,12 +123,13 @@ var Engine = (() => {
         add(rest.trim(), null);
         return;
       }
-      if ((m = TIME_LIKE.exec(rest))) { bad = true; problems.push(number); rest = rest.slice(m[0].length); }
+      if ((m = NEXT_TIME_LIKE.exec(rest))) { bad = true; problems.push(number); rest = rest.slice(m[0].length); }
       const [body, words] = readWords(rest, problems, number);
       if (!times.length && bad) add(body, null);
+      const last = words.reduce((a, w) => Math.max(a, w.end === null ? w.start : w.end), 0);
       for (const t of times) {
         const by = t - times[0];
-        const fits = words.length && words[words.length - 1].start + by <= MAX_TIME && words[0].start + by >= 0;
+        const fits = words.length && last + by <= MAX_TIME && words[0].start + by >= 0;
         add(body, t, !fits ? [] : words.map((w) => (
           { text: w.text, start: w.start + by, end: w.end === null ? null : w.end + by })));
       }
@@ -138,7 +146,12 @@ var Engine = (() => {
 
   function readSubtitles(text) {
     const all = lines(text), cues = [], problems = [];
-    const names = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: "\u00a0", "#39": "'" };
+    const names = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", lrm: "\u200e", rlm: "\u200f" };
+    const entity = (all, name) => {
+      if (name[0] !== "#") return names[name];
+      const n = /x/i.test(name[1]) ? parseInt(name.slice(2), 16) : +name.slice(1);
+      return n >= 32 && n <= 0x10ffff && !(n >= 0x7f && n < 0xa0) && !(n >= 0xd800 && n < 0xe000) ? String.fromCodePoint(n) : all;
+    };
     const vtt = all[0].startsWith("WEBVTT");
     for (let i = 0; i < all.length;) {
       const m = ARROW.exec(all[i]);
@@ -146,7 +159,7 @@ var Engine = (() => {
       const number = i + 1, start = clock(m[1]), end = clock(m[2]), body = [];
       for (i++; i < all.length && all[i].trim(); i++) body.push(all[i].replace(/<[^>]*>/g, "").trim());
       let content = body.filter(Boolean).join(" ");
-      if (vtt) content = content.replace(/&(amp|lt|gt|quot|nbsp|#39);/g, (_, x) => names[x]);
+      if (vtt) content = content.replace(/&(amp|lt|gt|quot|apos|nbsp|lrm|rlm|#\d{1,7}|#[xX][\da-fA-F]{1,6});/g, entity);
       const ok = start !== null && end !== null && end > start;
       if (!ok) problems.push(number);
       cues.push(ok ? cue(content, cues.length, start, end) : cue(content, cues.length));
@@ -180,7 +193,7 @@ var Engine = (() => {
     const timed = cues.filter((c) => c.start !== null)
       .map((c) => [c.start + offset, c.order, c]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const starts = new Set(timed.map((x) => x[0]));
-    const out = [], ends = new Set();
+    const rows = [], ends = new Set();
     for (const [t, , c] of timed) {
       let body = c.text;
       if (c.words.length) {
@@ -188,15 +201,12 @@ var Engine = (() => {
         const last = c.words[c.words.length - 1].end;
         if (last !== null) body += stamp(last + offset, "<>");
       }
-      out.push(stamp(t) + body);
+      rows.push([Math.max(0, t), stamp(t) + body]);
       if (c.end !== null && !starts.has(c.end + offset)) ends.add(c.end + offset);
     }
-    if (ends.size) { // an explicit end is an empty line, which is how LRC players clear the screen
-      for (const t of ends) out.push(stamp(t));
-      const key = (s) => s.slice(0, s.indexOf("]"));
-      out.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
-    }
-    return out.join("\n") + "\n";
+    // an explicit end is an empty line, which is how LRC players clear the screen
+    for (const t of Array.from(ends).sort((a, b) => a - b)) rows.push([Math.max(0, t), stamp(t)]);
+    return rows.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join("\n") + "\n";
   }
 
   // -- timeline -----------------------------------------------------------------------------------------------
@@ -326,7 +336,7 @@ var Engine = (() => {
       if (leave > 0 && r.end - t < leave) opacity = Math.min(opacity, (r.end - t) / leave);
       if (motion.glitch > 0 && elapsed < 160) glitch = motion.glitch * (1 - elapsed / 160);
       if (motion.pulse > 0) {
-        const origin = r.words.reduce((a, w) => (w.start <= t ? Math.max(a, w.start) : a), r.start);
+        const origin = r.words.reduce((a, w) => (w.start <= t && (a === null || w.start > a) ? w.start : a), null) ?? r.start;
         pulse = motion.pulse * Math.max(0, 1 - (t - origin) / 260);
       }
     }

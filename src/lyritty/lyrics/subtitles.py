@@ -9,11 +9,11 @@ from lyritty.domain.cues import MAX_TIME_MS, Cue, Diagnostic, Lyrics, Word
 from lyritty.domain.timeline import Timeline
 from lyritty.lyrics.lrc import ParsedLyrics
 
-_CLOCK = re.compile(r"(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})")
+_CLOCK = re.compile(r"(?:([0-9]{1,2}):)?([0-9]{1,2}):([0-9]{2})[.,]([0-9]{1,3})")
 _ARROW = re.compile(r"^\s*(\S+)\s*-->\s*(\S+)")
 _TAG = re.compile(r"<[^>]*>")
 _ASS_BLOCK = re.compile(r"\{([^}]*)\}")
-_ASS_K = re.compile(r"\\(?:k|K|kf|ko)(\d+)")
+_ASS_K = re.compile(r"\\(?:k|K|kf|ko)([0-9]+)")
 
 
 def _clock(text: str) -> int | None:
@@ -70,6 +70,11 @@ def parse_ass(text: str) -> ParsedLyrics:
                 diags.append(Diagnostic("error", "bad-time", "Unreadable Dialogue line.", number))
                 continue
             plain, words = _ass_text(values["text"], start)
+            if words and (words[-1].end_ms or 0) > MAX_TIME_MS:
+                words = ()
+                diags.append(
+                    Diagnostic("error", "bad-word-time", "Unreadable word timestamp; line timing kept.", number)
+                )
             n = len(cues)
             cues.append(Cue(f"c{n + 1:04d}", plain, start, end, n, words, "source" if words else "none"))
     if cues:
@@ -136,15 +141,19 @@ def write_ass(timeline: Timeline) -> str:
             continue
         safe = _both(r.cue).replace("{", "(").replace("}", ")").replace("\n", "\\N")
         if r.words:
-            parts, at = [], r.start_ms
-            for w in r.words:
-                if w.start_ms > at:
-                    parts.append(f"{{\\k{(w.start_ms - at) // 10}}}")
-                parts.append(
-                    f"{{\\k{max(0, w.end_ms - w.start_ms) // 10}}}" + w.text.replace("{", "(").replace("}", ")")
-                )
-                at = w.end_ms
-            safe = "".join(parts)
+            # Lengths come from rounded moments, not from rounded lengths: those errors would add up along the line.
+            parts, at = [], max(0, r.start_ms) // 10
+            for i, w in enumerate(r.words):
+                begin, end = max(at, w.start_ms // 10), w.end_ms // 10
+                if i + 1 < len(r.words):
+                    end = min(end, r.words[i + 1].start_ms // 10)
+                end = max(begin, end)
+                if begin > at:
+                    parts.append(f"{{\\k{begin - at}}}")
+                parts.append(f"{{\\k{end - begin}}}" + w.text.replace("{", "(").replace("}", ")"))
+                at = end
+            second = f"\n{r.cue.translation}" if r.cue.translation else ""
+            safe = "".join(parts) + second.replace("{", "(").replace("}", ")").replace("\n", "\\N")
         rows.append(f"Dialogue: 0,{clock(r.start_ms)},{clock(r.end_ms)},Default,,0,0,0,,{safe}")
     return head + "\n".join(rows) + "\n"
 

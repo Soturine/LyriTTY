@@ -8,6 +8,7 @@ from lyritty.domain.cues import Cue, Lyrics, Word
 from lyritty.errors import InputError
 from lyritty.lyrics.files import decode_text, export_lyrics, load_lyrics, parse_text
 from lyritty.lyrics.lrc import parse_lrc, write_lrc
+from tests.helpers.errors import refused
 
 
 def codes(parsed, level=None):
@@ -85,6 +86,54 @@ def test_bad_word_times_degrade_to_line_timing_and_say_so(body):
     assert parsed.errors
 
 
+def test_one_broken_word_time_among_good_ones_never_shows_as_lyrics():
+    parsed = parse_lrc("[00:01.00]<00:01.00>one <-0:02.00>two <00:03.00>three")
+    assert (parsed.lyrics.cues[0].text, parsed.lyrics.cues[0].words) == ("one two three", ())
+    assert codes(parsed, "error") == [("bad-word-time", 1)]
+
+
+def test_a_number_in_brackets_after_the_time_is_part_of_the_song():
+    parsed = parse_lrc("[00:01.00][2x] la la")
+    assert parsed.lyrics.cues[0].text == "[2x] la la"
+    assert not parsed.diagnostics
+
+
+@pytest.mark.parametrize("value", ["1_000", "--5", "1e3", "\u0663", "600001", "9" * 5000])
+def test_an_offset_that_is_not_plain_or_is_absurd_is_ignored_and_reported(value):
+    parsed = parse_lrc(f"[offset:{value}]\n[00:01.00]a")
+    assert parsed.offset_ms == 0
+    assert codes(parsed, "error") == [("bad-offset", 1)]
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n", "\r", "\x0b", "\x0c", "\x85", "\u2028"])
+def test_every_kind_of_line_break_separates_lines(tmp_path, end):
+    file = tmp_path / "a.lrc"
+    file.write_bytes(f"[00:01.00]one{end}[00:02.00]two\ufeff".encode())
+    parsed = load_lyrics(file)
+    assert [(c.start_ms, c.text) for c in parsed.lyrics.cues] == [(1000, "one"), (2000, "two")]
+    if end == "\r\n":
+        file.write_bytes(b"[00:01.00]one\r\n")
+        assert not load_lyrics(file).diagnostics
+
+
+def test_lines_stay_in_order_past_one_hundred_minutes():
+    minute = 60_000
+    lyrics = Lyrics((Cue("a", "early", 99 * minute), Cue("b", "late", 100 * minute, 100 * minute + 5, 1)))
+    assert write_lrc(lyrics)[0] == "[99:00.000]early\n[100:00.000]late\n[100:00.005]\n"
+
+
+def test_too_much_metadata_is_left_out_and_reported_but_the_song_loads():
+    parsed = parse_lrc("\n".join(f"[k{i}:v]" for i in range(201)) + f"\n[by:{'x' * 5000}]\n[00:01.00]a")
+    assert len(parsed.lyrics.metadata) == 200
+    assert codes(parsed) == [("lost-metadata", 201), ("lost-metadata", 202)]
+
+
+@pytest.mark.parametrize("text", ["x" * 2001, "<00:01.00>" + "x" * 401, "<00:01.00>a " * 1001])
+def test_a_line_no_project_could_hold_is_refused_when_it_is_read(text):
+    with refused("line-too-long"):
+        parse_text("[00:01.00]" + text)
+
+
 def test_repeated_enhanced_line_shifts_words():
     cues = parse_lrc("[00:01.00][00:11.00]<00:01.00>a <00:01.40>b").lyrics.cues
     assert [w.start_ms for w in cues[1].words] == [11_000, 11_400]
@@ -145,6 +194,29 @@ def test_ass_karaoke_times_accumulate():
     cue = parse_text(ass, ".ass").lyrics.cues[0]
     assert cue.text == "One, two"
     assert cue.words == (Word("One, ", 1000, 1500), Word("two", 1500, 1750))
+
+
+def test_absurd_karaoke_lengths_keep_the_line_and_drop_the_word_times():
+    parsed = parse_text("[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,D,,0,0,0,,{\\k9999999999}a{\\k5}b\n", ".ass")
+    assert (parsed.lyrics.cues[0].text, parsed.lyrics.cues[0].words) == ("ab", ())
+    assert [d.code for d in parsed.errors] == ["bad-word-time"]
+
+
+def test_karaoke_does_not_drift_and_keeps_the_second_line():
+    """Each length is cut to hundredths of a second. The cuts must not add up: 60 words once came out 0.3 s early."""
+    words = tuple(Word(f"w{i} ", 1005 + i * 155, 1005 + i * 155 + 155) for i in range(60))
+    cue = Cue("a", "".join(w.text for w in words), 1005, 20_000, 0, words, "source", 0, "segunda {linha}")
+    text, lost = export_lyrics(Lyrics((cue,)), "ass")
+    assert not lost
+    assert text.endswith("\\Nsegunda (linha)\n")
+    back = parse_text(text, ".ass").lyrics.cues[0].words
+    assert [abs(a.start_ms - b.start_ms) < 10 for a, b in zip(words, back, strict=True)] == [True] * 60
+
+
+def test_karaoke_survives_overlapping_words_and_a_start_before_the_music():
+    words = (Word("a ", 0, 900), Word("b ", 500, 600), Word("c", 1000))
+    text, _ = export_lyrics(Lyrics((Cue("a", "a b c", 0, 2000, 0, words, "source"),)), "ass", offset_ms=-300)
+    assert text.splitlines()[-1].endswith(",,{\\k20}a {\\k10}b {\\k40}{\\k100}c")
 
 
 def test_exports_report_what_they_lose():

@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import random
 import re
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
 from tools import build_site
 
-from lyritty.domain.cues import Cue, Word
+from lyritty.domain.cues import Cue, Lyrics, Word
 from lyritty.domain.theme import BUILTIN
 from lyritty.domain.timeline import Timeline
 from lyritty.lyrics.files import parse_text
@@ -72,6 +72,34 @@ def test_the_page_reads_lyrics_as_the_program_does(js, name):
     assert set(there["problems"]) == errors
 
 
+PIECES = [
+    "[00:01.00]", "[00:02.5]", "[0:3]", "[99:59.999]", "[100:00.00]", "[00:61.00]", "[1:2:30]", "[-1:00]", "[00:04.00",
+    "[2x]", "<00:01.00>", "<00:02.00>", "<00:02.50>", "<00:61>", "<1:2:3>", "<-0:02>", "<0x:1>", "[offset:-250]",
+    "[offset:1_0]", "[offset:+7 ]", "[offset:9999999]", "[ti:x]", "[ar : y]", "[#:z]", "Night", "turns", "ação", " ",
+    "  ",
+    "\t", "\u00a0", "\u200b", "\ufeff", "\x1c", "\x85", "\u2028", "\r", "\r\n", "\n", "\n", "\n", "\x0b", "\x00",
+    "\x1b[2J",
+    "\u0663", "[\u0660\u0660:\u0660\u0661]", "<", "]", ":", "1", "-->", "00:00:01,000 --> 00:00:02,000",
+    "WEBVTT", "&amp;",
+    "00:01.000 --> 00:03.5", "1:00:00.000 --> 1:00:01.000", "&lt;b&gt;", "&#233;", "&#x41;", "<i>", "</i>", "\u3000",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("suffix", [".lrc", ".srt", ".vtt", ".txt"])
+def test_any_mixture_of_lyrics_markup_is_read_the_same_way(js, suffix):
+    rng = random.Random(suffix)
+    texts = ["".join(rng.choices(PIECES, k=rng.randint(1, 20))) for _ in range(500)]
+    got = js(f"""JSON.stringify({json.dumps(texts)}.map((text) => {{
+      const r = Engine.read(text, {json.dumps(suffix)});
+      return [r.cues, r.offset, Array.from(new Set(r.problems)).sort((a, b) => a - b), Engine.write(r.cues, 40)];
+    }}))""")
+    for text, there in zip(texts, got, strict=True):
+        here = parse_text(text, suffix)
+        errors = sorted({d.line for d in here.diagnostics if d.level == "error"})
+        saved = write_lrc(Lyrics(here.lyrics.cues), enhanced=True, offset_ms=40)[0]
+        assert there == [as_js(here.lyrics.cues), here.offset_ms, errors, saved], ascii(text)
+
+
 def random_cues(rng: random.Random) -> tuple[Cue, ...]:
     cues, at = [], 0
     for i in range(rng.randint(1, 12)):
@@ -93,6 +121,8 @@ def test_at_every_moment_the_page_shows_what_the_program_shows(js):
     for case in range(60):
         cues, theme = random_cues(rng), BUILTIN[case % len(BUILTIN)]
         duration, offset, calm = rng.choice((None, 30_000)), rng.choice((0, -900, 450)), case % 7 == 0
+        if case % 5 == 0:  # word times that begin before their own line
+            cues = tuple(replace(c, start_ms=c.start_ms + 400, end_ms=None) if c.words else c for c in cues)
         moments = [rng.randint(-500, 34_000) for _ in range(60)]
         moments += [m for c in cues if c.start_ms is not None for m in (c.start_ms + offset, c.start_ms + offset - 1)]
         timeline = Timeline(cues, duration, offset)

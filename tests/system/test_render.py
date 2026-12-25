@@ -7,6 +7,7 @@ import threading
 import time
 from dataclasses import replace
 from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -105,6 +106,29 @@ def test_png_sequence_and_transparency(tmp_path):
     assert img.pixelColor(1, 1).alpha() == 0
     alphas = {img.pixelColor(x, y).alpha() for x in range(0, 180, 2) for y in range(120, 200, 2)}
     assert 255 in alphas
+
+
+def test_replacing_an_image_sequence_gives_the_old_one_back_when_the_new_one_cannot_be_placed(tmp_path, monkeypatch):
+    def again(end):
+        one = replace(SMALL, format="png")
+        return render(job(tmp_path, project(("X", 0, 900)), 0, end, "seq", one, overwrite=True)).out
+
+    out = again(200)
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    real = Path.rename
+
+    def rename(self, target):
+        if self.name == "seq" and Path(target) == out:
+            raise PermissionError(13, "a picture is open in another program")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    with refused("write-failed"):
+        again(400)
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+    monkeypatch.undo()
+    assert len(list(again(400).iterdir())) == 2 * len(before)
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".lyritty")] == []
 
 
 def test_alpha_webm_keeps_transparency(tmp_path):

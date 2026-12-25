@@ -52,7 +52,7 @@ from lyritty.audio.decode import SUFFIXES as AUDIO
 from lyritty.audio.player import SPEEDS
 from lyritty.domain import editing
 from lyritty.domain.project import Project
-from lyritty.errors import LyrittyError
+from lyritty.errors import InputError, LyrittyError
 from lyritty.i18n import explain, explain_code, hint, t
 from lyritty.lyrics.files import EXPORT_FORMATS, IMPORT_SUFFIXES, export_lyrics, parse_text
 from lyritty.render.pipeline import Job, still
@@ -175,6 +175,7 @@ class Window(QMainWindow):
         self.doc.changed.connect(self._refresh)
         self.doc.opened.connect(self._opened)
         self.doc.range_changed.connect(self._refresh_range)
+        self.doc.refused.connect(lambda exc: self.say(explain(exc), 12_000))
         self.doc.went_silent.connect(lambda exc: self.say(f"{explain(exc)} {t('tui.silent_fallback')}", 12_000))
         self.tape.status.connect(lambda m: self.say(m, 2500))
         self.lines.picked.connect(self._line_picked)
@@ -826,7 +827,10 @@ class Window(QMainWindow):
         self.say(f"{t('st.global_offset')}: {offset:+d} ms")
 
     def add_marker(self) -> None:
-        self.doc.apply(editing.add_marker(self.doc.project, self.doc.player.position_ms()), t("st.marker"))
+        try:
+            self.doc.apply(editing.add_marker(self.doc.project, self.doc.player.position_ms()), t("st.marker"))
+        except InputError as exc:
+            self.doc.refused.emit(exc)
 
     def _fill_markers(self) -> None:
         self.m_markers.clear()

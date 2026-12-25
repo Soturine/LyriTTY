@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import json
+import os
 import shutil
 import tempfile
 import time
@@ -14,7 +15,7 @@ import zlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path, PureWindowsPath
-from typing import Any
+from typing import IO, Any
 
 from lyritty.domain.codec import from_json, to_json
 from lyritty.domain.project import SCHEMA_VERSION, Media, Project
@@ -38,7 +39,13 @@ class Loaded:
 
 
 def dumps(project: Project) -> bytes:
-    body = {"kind": KIND, **to_json(project)}
+    """The file's content. Refuses what `loads` would refuse, so no project is saved that cannot be opened again."""
+    body = to_json(project)
+    try:
+        from_json(Project, body)
+    except InputError as exc:
+        raise InputError("project-limits", "This project goes over a limit, so it was not written.", str(exc)) from exc
+    body = {"kind": KIND, **body}
     return (json.dumps(body, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
 
 
@@ -187,10 +194,11 @@ def save(project: Project, path: Path, *, base: Path | None = None, backup: bool
     `base` is the project file this work was opened from: its relative names are resolved there, not at `path`.
     """
     project = rebase(project, base, path)
+    data = dumps(project)
     if backup and path.exists():
-        with contextlib.suppress(OSError):
-            shutil.copy2(path, path.with_name(path.name + ".bak"))
-    write_atomic(path, dumps(project))
+        with contextlib.suppress(OSError, OutputError):  # the last good backup stays until the new one is whole
+            write_atomic(path.with_name(path.name + ".bak"), path.read_bytes())
+    write_atomic(path, data)
     autosave_path(path).unlink(missing_ok=True)
     return project
 
@@ -247,20 +255,31 @@ def bundle(project: Project, project_file: Path, target: Path, *, include_media:
             name = f"background-{name}"
         path = f"media/{name}" if include_media else name
         packed, files[path] = replace(packed, render=replace(packed.render, background=path)), picture
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".bundle", suffix=".tmp", delete=False) as f:
-        tmp = Path(f.name)
+    manifest = dumps(packed)
+    tmp: Path | None = None
     try:
-        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("project" + SUFFIX, dumps(packed))
-            for path, file in files.items() if include_media else ():
-                z.write(file, path, zipfile.ZIP_STORED)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".bundle", suffix=".tmp", delete=False) as f:
+            tmp = Path(f.name)
+            with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("project" + SUFFIX, manifest)
+                for path, file in files.items() if include_media else ():
+                    z.write(file, path, zipfile.ZIP_STORED)
+            _to_disk(f)
         tmp.replace(target)
     except OSError as exc:
         raise OutputError("write-failed", f"Cannot write the bundle: {exc.strerror or exc}") from exc
     finally:
-        tmp.unlink(missing_ok=True)
+        if tmp is not None:
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
     return target
+
+
+def _to_disk(file: IO[bytes]) -> None:
+    """Contents first, name afterwards: a power cut must not leave a finished name on an empty file."""
+    file.flush()
+    os.fsync(file.fileno())
 
 
 _RESERVED = {"con", "prn", "aux", "nul", "conin$", "conout$"} | {f"{d}{n}" for d in ("com", "lpt") for n in range(10)}
@@ -332,12 +351,19 @@ def _references(project: Project) -> list[str]:
 def unbundle(source: Path, folder: Path) -> Path:
     """Extract a bundle into a new or empty folder: all of it, or nothing.
 
-    Everything is unpacked and checked in a temporary folder next to the target, then moved into place. The project
-    file goes last, so a folder that has one is complete.
+    Everything is unpacked, checked and flushed in a temporary folder on the same disk, then renamed into place. The
+    project file goes last and arrives whole, so a folder that has one is complete. If LyriTTY is killed halfway, what
+    can remain is the hidden temporary folder, and for an instant `media` without a project; never half a project.
     """
-    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
-        raise OutputError("folder-not-empty", "Extract bundles into a new or empty folder.")
-    home = folder.absolute().parent
+    try:
+        there = folder.exists()
+        if there and (not folder.is_dir() or any(folder.iterdir())):
+            raise OutputError("folder-not-empty", "Extract bundles into a new or empty folder.")
+        home = folder.absolute().parent
+        if there and folder.stat().st_dev != home.stat().st_dev:  # another disk mounted on it: renames stay inside
+            home = folder.absolute()
+    except OSError as exc:
+        raise OutputError("write-failed", f"Cannot use this folder: {exc.strerror or exc}") from exc
     made = [p for p in (home, *home.parents) if not p.exists()]
     stage: Path | None = None
     done = False
@@ -356,10 +382,11 @@ def unbundle(source: Path, folder: Path) -> Path:
                 out.parent.mkdir(exist_ok=True)
                 with z.open(info) as src, out.open("xb") as dst:
                     shutil.copyfileobj(src, dst, 1 << 20)  # never more than the size checked above; ends with the CRC
+                    _to_disk(dst)
         media = project.media
         if media and media.sha256 and media.path in members and sha256_file(ready / media.path) != media.sha256:
             raise InputError("bundle-invalid", "The recording in this bundle is damaged.")
-        _publish(ready, folder)
+        _publish(ready, folder, stage)
         done = True
     except (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, EOFError, RuntimeError) as exc:
         # RuntimeError covers password-protected members and compression methods Python does not know.
@@ -376,7 +403,7 @@ def unbundle(source: Path, folder: Path) -> Path:
     return folder / ("project" + SUFFIX)
 
 
-def _publish(ready: Path, folder: Path) -> None:
+def _publish(ready: Path, folder: Path, stage: Path) -> None:
     if not folder.exists():
         _rename(ready, folder)
         return
@@ -388,12 +415,32 @@ def _publish(ready: Path, folder: Path) -> None:
                 raise FileExistsError(errno.EEXIST, "The folder is no longer empty")
             _rename(ready / "media", moved)
             taken = True
-        with (folder / ("project" + SUFFIX)).open("xb") as f:
-            f.write((ready / ("project" + SUFFIX)).read_bytes())
-    except BaseException:
+        _place(ready / ("project" + SUFFIX), folder / ("project" + SUFFIX))
+    except BaseException as exc:
         if taken:
-            shutil.rmtree(moved, ignore_errors=True)
+            try:
+                _rename(moved, stage / "media")  # one step, so the folder is empty again or untouched
+            except OSError:
+                raise OutputError(
+                    "unpack-leftovers",
+                    "The bundle was not extracted, and its 'media' folder could not be taken away again.",
+                    "Delete the 'media' folder there before trying again.",
+                ) from exc
         raise
+
+
+def _place(source: Path, target: Path) -> None:
+    """Give a finished file its name, but never over a file that somebody else put there meanwhile."""
+    if os.name != "nt":  # there, renaming replaces silently; a second name does not
+        try:
+            os.link(source, target)
+            return
+        except FileExistsError:
+            raise
+        except OSError:  # a disk without links, such as an SD card
+            if target.exists():
+                raise FileExistsError(errno.EEXIST, "The folder is no longer empty") from None
+    _rename(source, target)
 
 
 def _rename(source: Path, target: Path) -> None:

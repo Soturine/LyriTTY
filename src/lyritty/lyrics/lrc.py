@@ -11,12 +11,18 @@ from dataclasses import dataclass
 
 from lyritty.domain.cues import MAX_TIME_MS, Cue, Diagnostic, Lyrics, Word
 
-_TIME = r"(\d{1,3}):(\d{1,2})(?:([.:])(\d{1,3}))?"
+_TIME = r"([0-9]{1,3}):([0-9]{1,2})(?:([.:])([0-9]{1,3}))?"
 _LINE_TAG = re.compile(r"\s*\[" + _TIME + r"\]")
 _WORD_TAG = re.compile(r"<" + _TIME + r">")
-_WORD_LIKE = re.compile(r"<[-+]?\d+:[^<>]{0,16}>")
+_WORD_LIKE = re.compile(r"<[-+]?[0-9]+:[^<>]{0,16}>")
 _META = re.compile(r"\s*\[([A-Za-z#][A-Za-z0-9_#-]*)\s*:(.*)\]\s*$")
-_TIME_LIKE = re.compile(r"\s*\[\s*[-+]?\d[^\]]*\]?")
+_TIME_LIKE = re.compile(r"\s*\[\s*[-+]?[0-9][^\]]*\]?")
+#: After a good time only something with a colon is a broken time; "[2x] la la" is part of the song.
+_NEXT_TIME_LIKE = re.compile(r"\s*\[\s*[-+]?[0-9][^\]:]*:[^\]]*\]?")
+_OFFSET = re.compile(r"[-+]?[0-9]{1,9}")
+MAX_OFFSET_MS = 600_000
+MAX_METADATA = 200
+MAX_METADATA_TEXT = 4000
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +56,9 @@ def _words(body: str, line: int, diags: list[Diagnostic]) -> tuple[str, tuple[Wo
             return _WORD_LIKE.sub("", body).strip(), ()
         return body.strip(), ()
     plain = _WORD_LIKE.sub("", body)
+    if _WORD_LIKE.search(_WORD_TAG.sub("", body)):  # good and broken times on one line
+        diags.append(Diagnostic("error", "bad-word-time", "Unreadable word timestamp; line timing kept.", line))
+        return " ".join(plain.split()), ()
     times: list[int] = []
     for m in marks:
         t = _ms(m[1], m[2], m[4])
@@ -121,12 +130,23 @@ def parse_lrc(text: str) -> ParsedLyrics:
             if m := _META.match(raw):
                 key, value = m[1], m[2].strip()
                 if key.lower() == "offset":
-                    try:
+                    if _OFFSET.fullmatch(value) and abs(int(value)) <= MAX_OFFSET_MS:
                         offset = -int(value)
-                    except ValueError:
-                        diags.append(Diagnostic("error", "bad-offset", "Offset must be whole milliseconds.", number))
-                else:
+                    else:
+                        diags.append(
+                            Diagnostic(
+                                "error",
+                                "bad-offset",
+                                "Offset must be whole milliseconds, at most ten minutes; it was ignored.",
+                                number,
+                            )
+                        )
+                elif len(meta) < MAX_METADATA and len(key) + len(value) <= MAX_METADATA_TEXT:
                     meta.append((key, value))
+                else:
+                    diags.append(
+                        Diagnostic("warning", "lost-metadata", "Too much extra information; tag left out.", number)
+                    )
                 continue
             if m := _TIME_LIKE.match(raw):
                 diags.append(Diagnostic("error", "bad-time", f"Invalid timestamp {m[0].strip()[:24]}.", number))
@@ -135,7 +155,7 @@ def parse_lrc(text: str) -> ParsedLyrics:
             diags.append(Diagnostic("warning", "untimed-line", "This line has no timestamp.", number))
             add(rest.strip(), None)
             continue
-        if m := _TIME_LIKE.match(rest):
+        if m := _NEXT_TIME_LIKE.match(rest):
             bad = True
             diags.append(Diagnostic("error", "bad-time", f"Invalid timestamp {m[0].strip()[:24]}.", number))
             rest = rest[m.end() :]
@@ -148,7 +168,8 @@ def parse_lrc(text: str) -> ParsedLyrics:
             )
         for t in times:
             shift = t - times[0]
-            if words and words[-1].start_ms + shift <= MAX_TIME_MS and words[0].start_ms + shift >= 0:
+            last = max((w.end_ms or w.start_ms for w in words), default=0) + shift
+            if words and last <= MAX_TIME_MS and words[0].start_ms + shift >= 0:
                 add(
                     body,
                     t,
@@ -179,7 +200,8 @@ def write_lrc(lyrics: Lyrics, *, enhanced: bool = False, offset_ms: int = 0) -> 
                 "warning", "lost-untimed", f"{len(lyrics.cues) - len(timed)} line(s) without time were not written."
             )
         )
-    clears: list[int] = []
+    clears: set[int] = set()
+    lines: list[tuple[int, str]] = []
     for t, _, cue in timed:
         shift = offset_ms + cue.offset_ms
         if t < 0:
@@ -189,21 +211,19 @@ def write_lrc(lyrics: Lyrics, *, enhanced: bool = False, offset_ms: int = 0) -> 
             body = "".join(_stamp(w.start_ms + shift, "<>") + w.text for w in cue.words)
             if cue.words[-1].end_ms is not None:
                 body += _stamp(cue.words[-1].end_ms + shift, "<>")
-        out.append(_stamp(t, "[]") + body)
+        lines.append((t, _stamp(t, "[]") + body))
         if cue.end_ms is not None and cue.end_ms + shift not in starts:
-            clears.append(cue.end_ms + shift)
+            clears.add(cue.end_ms + shift)
     if not enhanced and any(c.words for _, _, c in timed):
         lost.append(
             Diagnostic("warning", "lost-words", "Plain LRC has no word times; export enhanced LRC to keep them.")
         )
     if any(c.translation for c in lyrics.cues):
         lost.append(Diagnostic("warning", "lost-translation", "LRC cannot carry the second text line."))
-    if clears:  # an explicit end is written as an empty line, which is how LRC players clear the screen
-        head = len(lyrics.metadata)
-        body_lines = out[head:] + [_stamp(t, "[]") for t in sorted(set(clears))]
-        body_lines.sort(key=lambda s: s[: s.index("]")])
-        out = out[:head] + body_lines
-    return "\n".join(out) + "\n", lost
+    # an explicit end is written as an empty line, which is how LRC players clear the screen
+    lines += [(t, _stamp(t, "[]")) for t in sorted(clears)]
+    lines.sort(key=lambda x: max(0, x[0]))
+    return "\n".join(out + [text for _, text in lines]) + "\n", lost
 
 
 def lines_to_lyrics(lines: Iterable[str]) -> Lyrics:
