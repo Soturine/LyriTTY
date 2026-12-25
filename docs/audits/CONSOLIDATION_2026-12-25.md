@@ -59,7 +59,9 @@ What it taught: WebVTT export had no test, nor had hours in subtitles, the sum o
 | Tool | Result |
 |---|---|
 | Derivanta Engine 0.1.0 (`b8d92d6f`), `inspect` with traceability | Exit 0. Five requirements without a test, as before: two are not built, three are checked by the release check or by looking. Hints about long functions and repeated lists: PARTIAL, as in the [previous audit](RELEASE_CANDIDATE_2026-12-24.md) |
-| Assertiva 1.3.7 (`c2a742d0`, then `f4bd3a5d`), on a separate clone | No CI: CONFIRMED, owner decision (G-11). Tests that check the message instead of the code: PARTIAL. One test that "can pass while broken": FALSE_POSITIVE |
+| Derivanta Engine, `evaluate` | NEEDS_REVIEW: it requires an independent review, which has not happened (G-19) |
+| Assertiva 1.3.7 (`c2a742d0`, then `f4bd3a5d`), static, on a separate clone | No CI: CONFIRMED, owner decision (G-11). Tests that check the message instead of the code: PARTIAL. Tests that do not look at the state after a refusal: PARTIAL, most of them test code that writes nothing. One test that "can pass while broken": FALSE_POSITIVE |
+| Assertiva with the tests, in its own copy | All 638 passed on the source of `898fd14`. On the installed package 636 passed and 2 failed: CONFIRMED, but in the tool that builds the web page, which looked for the example song in the source folder. The package had it. Fixed |
 
 **Correction in a tool:** Assertiva called a test conditional although it expects an exception on every run. Reproduced on an invented example, fixed in its own repository with a test and two controls, and merged after its checks passed. The LyriTTY test was made stricter anyway.
 

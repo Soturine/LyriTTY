@@ -9,6 +9,7 @@ The second release candidate: it corrects what a complete check of the first one
 ### New
 - **A web page that also works as a small editor.** Load a song, write or open the lyrics, mark the time, choose one of the ten looks and save an MP4, all inside the browser. Nothing is uploaded. It is at [soturine.github.io/LyriTTY](https://soturine.github.io/LyriTTY/). It makes correct videos in Chrome, Edge and Firefox.
 - Python 3.13 and 3.14 also work.
+- On Linux, `lyritty doctor` says which sound library to install when it is missing.
 
 ### Changed
 - **Reduced motion now stops everything that moves**, the bars of the visualizer too. Before, they kept moving in the preview, in the terminal and in the videos.
