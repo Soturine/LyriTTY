@@ -92,7 +92,7 @@ The Python engine cannot run in a page without a download of many megabytes, so 
 **Limit:** if the program is killed halfway, the hidden folder can remain, and for an instant `media` without a project. A power cut was not tried. **Cost:** preparing a project of 5,000 lines takes 0.35 s, once per save.
 
 ## ADR-025 The web page follows `main` by itself
-**Proposed on 2026-12-25; it takes effect when the owner merges it.** Until then, somebody had to remember to publish the page, and it kept defects that `main` had already corrected. A workflow now publishes it when something it is made of changes.
+**Decided by the owner on 2026-12-25; in force since then.** Before, somebody had to remember to publish the page, and it kept defects that `main` had already corrected. A workflow now publishes it when something it is made of changes.
 
 GitHub does not charge for standard machines in public repositories ([billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)). If the repository becomes private, the runs use the monthly allowance. The part that installs packages can only read; the part that writes to `gh-pages` runs no code of the project. The actions are pinned to exact commits. The page is built on Windows because its pictures use Windows fonts.
 
