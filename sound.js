@@ -52,7 +52,11 @@ var Sound = (() => {
 
   class Refused extends Error {}
 
+  /** Some builds of WebKit have no sound at all: no song can be read there, and the page says so. */
+  const deaf = typeof OfflineAudioContext === "undefined" || typeof AudioContext === "undefined";
+
   async function decode(file) {
+    if (deaf) throw new Refused("deaf");
     if (file.size > MAX_BYTES) throw new Refused("big");
     let buffer;
     try {
@@ -124,13 +128,18 @@ var Sound = (() => {
 
   /** Plays a buffer and says which millisecond is being heard. Without sound it follows the page's clock. */
   class Player {
-    constructor() { this.buffer = null; this.duration = 0; this.at = 0; this.playing = false; this.muted = true; }
+    constructor() { this.buffer = null; this.duration = 0; this.at = 0; this.playing = false; this.muted = true; this.interrupted = () => {}; }
 
     load(buffer) { this.pause(); this.buffer = buffer; this.duration = Math.round(buffer.duration * 1000); this.at = 0; }
 
     context() {
       if (!this.ctx) {
-        this.ctx = new AudioContext({ latencyHint: "interactive" });
+        try { this.ctx = new AudioContext({ latencyHint: "interactive" }); } catch { return null; }
+        this.ctx.onstatechange = () => {
+          if (this.ctx.state === "running" || !this.source) return;
+          this.pause();
+          this.interrupted();
+        };
         this.out = this.ctx.createGain();
         this.out.connect(this.ctx.destination);
       }
@@ -150,8 +159,9 @@ var Sound = (() => {
       if (this.at >= this.duration) this.at = 0;
       if (!this.muted) {
         const ctx = this.context();
-        if (ctx.state !== "running") await ctx.resume();
+        if (ctx && ctx.state !== "running") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
         if (this.playing) return;
+        if (!ctx || ctx.state !== "running") { this.muted = true; return this.play(); } // waiting longer would look broken
         this.source = ctx.createBufferSource();
         this.source.buffer = this.buffer;
         this.source.connect(this.out);
@@ -183,5 +193,5 @@ var Sound = (() => {
     }
   }
 
-  return { example, decode, analyse, Player, Refused, BANDS };
+  return { deaf, example, decode, analyse, Player, Refused, BANDS };
 })();

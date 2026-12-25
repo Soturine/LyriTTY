@@ -22,6 +22,7 @@
 <script defer src="engine.js"></script>
 <script defer src="painter.js"></script>
 <script defer src="sound.js"></script>
+<script defer src="mp4.js"></script>
 <script defer src="film.js"></script>
 <script defer src="page.js"></script>
 </head>
@@ -118,9 +119,11 @@
         <label for="to">To</label><input id="to" inputmode="decimal" autocomplete="off"><button type="button" data-do="to">Use this moment</button>
       </div>
       <p><button type="button" class="main record" data-do="record"><i aria-hidden="true"></i><span id="record-text">Make the video</span></button></p>
-      <p class="note" id="record-note">Every frame is drawn in its exact place, so it can take a while. You can use other tabs meanwhile.</p>
+      <p class="note" id="record-note">Every frame is drawn in its exact place, so it can take a while. You can use other tabs meanwhile, but keep this one open.</p>
+      <p class="note" id="calm-note"></p>
       <div id="result" hidden>
         <a class="button main" id="film-link">Save the video</a>
+        <p class="note" id="film-note"></p>
         <video id="film" controls playsinline></video>
       </div>
       <p class="row"><button type="button" data-do="lrc">Save the lyrics with their times (.lrc)</button></p>
@@ -188,17 +191,17 @@
   <h2>Get LyriTTY</h2>
   <p class="intro">Unpack the portable zip and open <b>LyriTTY Studio.exe</b>. It needs no Python and no account. Free and open source.</p>
   <p class="go"><a class="button main" href="https://github.com/Soturine/LyriTTY/releases">Download for Windows</a><a class="button" href="https://github.com/Soturine/LyriTTY/blob/main/docs/guide/user-guide.md">Read the guide</a><button type="button" data-do="make">Use your own song</button></p>
-  <p class="note">Version 0.6.0rc1 is a release candidate, tested on Windows 10. It is not signed, so Windows may warn before opening it. Exporting video also needs FFmpeg, which is free.</p>
+  <p class="note">Version 0.6.0rc2 is a release candidate, tested on Windows 10. It is not signed, so Windows may warn before opening it. Exporting video also needs FFmpeg, which is free.</p>
 </section>
 </main>
 
 <footer class="wide">
   <p>Having a song does not give the right to publish it. Check that you have permission before posting. The example's words and tune were made for this project.</p>
   <p>No cookies, no trackers, no accounts. Your lyrics are remembered in this browser until you start over; the song is not.</p>
-  <p>LyriTTY 0.6.0rc1. <a href="https://github.com/Soturine/LyriTTY/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
+  <p>LyriTTY 0.6.0rc2. <a href="https://github.com/Soturine/LyriTTY/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
 </footer>
 
 <div id="toast" role="status"><span></span><button type="button" hidden>Undo</button></div>
-<script type="application/json" id="said">{"play": "Play", "pause": "Pause", "sound_on": "Sound on", "sound_off": "Sound off", "tap_play": "Play and get ready", "tap_mark": "Mark this line", "tap_done": "Every line has its time", "tap_none": "Write the lyrics first", "tap_song": "Choose a song first", "tap_listen": "Listen to the result", "count": "{n} lines, {t} with time", "count_one": "1 line, {t} with time", "count_none": "No lines yet", "reading": "Reading the song", "drawing": "Drawing the wave: {n}%", "song_ready": "{t}. Drop another file to change it", "big": "That file is over 120 MB. Try an MP3.", "long": "That song is over 15 minutes. Cut the part you need first.", "unreadable": "This browser could not read that file as audio. Try MP3 or WAV.", "lyrics_bad": "That file does not have lyrics this page can read. Use LRC, SRT, WebVTT or plain text.", "lyrics_long": "Lyrics can have up to 2,000 lines.", "times_read": "Times read from the text", "times_partly": "Times read. Lines with a time that could not be understood: {n}", "cleared": "Times cleared", "line_removed": "Line removed", "blank_line": "(clear screen)", "no_time": "no time", "now": "Now", "set_now": "Set to this moment", "sooner": "Earlier", "later": "Later", "remove": "Remove", "bad_time": "Write the time as 0:42 or 0:42.500", "record": "Make the video", "recording": "{n}% done. Press to stop", "recorded": "The video is ready", "stopped": "The video was not made", "failed": "The browser could not make the video. Try a shorter excerpt.", "no_record": "This browser cannot make videos. Use a recent Chrome or Edge, or the Windows program.", "no_song": "Choose a song first", "no_timed": "Mark the time of the lyrics first", "stage_song": "Your song goes here", "stage_words": "Now the lyrics", "restored": "Your last lyrics are here. Choose the song again to go on.", "film_play": "Play the recording", "film_stop": "Stop the recording", "drop_anywhere": "Drop the song or the lyrics"}</script>
+<script type="application/json" id="said">{"play": "Play", "pause": "Pause", "sound_on": "Sound on", "sound_off": "Sound off", "tap_play": "Play and get ready", "tap_mark": "Mark this line", "tap_done": "Every line has its time", "tap_none": "Write the lyrics first", "tap_song": "Choose a song first", "tap_listen": "Listen to the result", "count": "{n} lines, {t} with time", "count_one": "1 line, {t} with time", "count_none": "No lines yet", "reading": "Reading the song", "drawing": "Drawing the wave: {n}%", "song_ready": "{t}. Drop another file to change it", "deaf": "This browser cannot open sound. Use a recent Chrome, Edge, Firefox or Safari.", "big": "That file is over 120 MB. Try an MP3.", "long": "That song is over 15 minutes. Cut the part you need first.", "unreadable": "This browser could not read that file as audio. Try MP3 or WAV.", "lyrics_bad": "That file does not have lyrics this page can read. Use LRC, SRT, WebVTT or plain text.", "lyrics_long": "Lyrics can have up to 2,000 lines.", "times_read": "Times read from the text", "times_partly": "Times read. Lines with a time that could not be understood: {n}", "cleared": "Times cleared", "line_removed": "Line removed", "blank_line": "(clear screen)", "no_time": "no time", "now": "Now", "set_now": "Set to this moment", "sooner": "Earlier", "later": "Later", "remove": "Remove", "bad_time": "Write the time as 0:42 or 0:42.500", "record": "Make the video", "recording": "{n}% done. Press to stop", "recorded": "The video is ready", "stopped": "The video was not made", "failed": "The browser could not make the video. Try a shorter excerpt.", "no_record": "This browser cannot make videos. Use a recent Chrome or Edge, or the Windows program.", "no_song": "Choose a song first", "no_timed": "Mark the time of the lyrics first", "no_sound": "This browser could not open a sound output, so it goes on without sound.", "opus": "The sound of this video is in Opus. YouTube and browsers read it, some phones and editors do not. Chrome or Edge on Windows makes one that plays everywhere.", "smaller": "This browser cannot make 1080 lines, so the video has 720.", "calm": "Your system asks for less motion, so the preview holds still. The video has all of its movement.", "stage_song": "Your song goes here", "stage_words": "Now the lyrics", "restored": "Your last lyrics are here. Choose the song again to go on.", "film_play": "Play the recording", "film_stop": "Stop the recording", "drop_anywhere": "Drop the song or the lyrics"}</script>
 </body>
 </html>

@@ -22,6 +22,7 @@
 <script defer src="../engine.js"></script>
 <script defer src="../painter.js"></script>
 <script defer src="../sound.js"></script>
+<script defer src="../mp4.js"></script>
 <script defer src="../film.js"></script>
 <script defer src="../page.js"></script>
 </head>
@@ -118,9 +119,11 @@
         <label for="to">Até</label><input id="to" inputmode="decimal" autocomplete="off"><button type="button" data-do="to">Usar este momento</button>
       </div>
       <p><button type="button" class="main record" data-do="record"><i aria-hidden="true"></i><span id="record-text">Criar o vídeo</span></button></p>
-      <p class="note" id="record-note">Cada quadro é desenhado no lugar exato, então pode demorar um pouco. Você pode usar outras abas enquanto isso.</p>
+      <p class="note" id="record-note">Cada quadro é desenhado no lugar exato, então pode demorar um pouco. Você pode usar outras abas enquanto isso, mas deixe esta aberta.</p>
+      <p class="note" id="calm-note"></p>
       <div id="result" hidden>
         <a class="button main" id="film-link">Salvar o vídeo</a>
+        <p class="note" id="film-note"></p>
         <video id="film" controls playsinline></video>
       </div>
       <p class="row"><button type="button" data-do="lrc">Salvar a letra com os tempos (.lrc)</button></p>
@@ -188,17 +191,17 @@
   <h2>Baixe o LyriTTY</h2>
   <p class="intro">Descompacte o zip portátil e abra <b>LyriTTY Studio.exe</b>. Não precisa de Python nem de conta. É gratuito e de código aberto.</p>
   <p class="go"><a class="button main" href="https://github.com/Soturine/LyriTTY/releases">Baixar para Windows</a><a class="button" href="https://github.com/Soturine/LyriTTY/blob/main/docs/pt-BR/guia.md">Ler o guia</a><button type="button" data-do="make">Usar minha música</button></p>
-  <p class="note">A versão 0.6.0rc1 é uma candidata a lançamento, testada no Windows 10. Ela não é assinada, então o Windows pode avisar antes de abrir. Para exportar vídeo, instale também o FFmpeg, que é gratuito.</p>
+  <p class="note">A versão 0.6.0rc2 é uma candidata a lançamento, testada no Windows 10. Ela não é assinada, então o Windows pode avisar antes de abrir. Para exportar vídeo, instale também o FFmpeg, que é gratuito.</p>
 </section>
 </main>
 
 <footer class="wide">
   <p>Ter uma música não dá o direito de publicá-la. Confira se você tem permissão antes de postar. A letra e a melodia do exemplo foram feitas para este projeto.</p>
   <p>Sem cookies, sem rastreadores, sem conta. Sua letra fica guardada neste navegador até você recomeçar; a música, não.</p>
-  <p>LyriTTY 0.6.0rc1. <a href="https://github.com/Soturine/LyriTTY/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
+  <p>LyriTTY 0.6.0rc2. <a href="https://github.com/Soturine/LyriTTY/blob/main/LICENSE">Apache License 2.0</a>. Copyright 2026 Soturine.</p>
 </footer>
 
 <div id="toast" role="status"><span></span><button type="button" hidden>Desfazer</button></div>
-<script type="application/json" id="said">{"play": "Tocar", "pause": "Pausar", "sound_on": "Ligar o som", "sound_off": "Desligar o som", "tap_play": "Tocar e se preparar", "tap_mark": "Marcar este verso", "tap_done": "Todos os versos têm tempo", "tap_none": "Escreva a letra primeiro", "tap_song": "Escolha a música primeiro", "tap_listen": "Ouvir o resultado", "count": "{n} versos, {t} com tempo", "count_one": "1 verso, {t} com tempo", "count_none": "Nenhum verso ainda", "reading": "Lendo a música", "drawing": "Desenhando a onda: {n}%", "song_ready": "{t}. Solte outro arquivo para trocar", "big": "Esse arquivo passa de 120 MB. Tente um MP3.", "long": "Essa música passa de 15 minutos. Corte antes o trecho que você precisa.", "unreadable": "O navegador não conseguiu ler esse arquivo como áudio. Tente MP3 ou WAV.", "lyrics_bad": "Esse arquivo não tem uma letra que esta página saiba ler. Use LRC, SRT, WebVTT ou texto simples.", "lyrics_long": "A letra pode ter até 2.000 linhas.", "times_read": "Tempos lidos do texto", "times_partly": "Tempos lidos. Linhas com um tempo que não deu para entender: {n}", "cleared": "Tempos apagados", "line_removed": "Verso removido", "blank_line": "(tela limpa)", "no_time": "sem tempo", "now": "Agora", "set_now": "Usar este momento", "sooner": "Antes", "later": "Depois", "remove": "Remover", "bad_time": "Escreva o tempo como 0:42 ou 0:42.500", "record": "Criar o vídeo", "recording": "{n}% pronto. Aperte para parar", "recorded": "O vídeo está pronto", "stopped": "O vídeo não foi criado", "failed": "O navegador não conseguiu criar o vídeo. Tente um trecho menor.", "no_record": "Este navegador não cria vídeos. Use um Chrome ou Edge recente, ou o programa para Windows.", "no_song": "Escolha a música primeiro", "no_timed": "Marque o tempo da letra primeiro", "stage_song": "Sua música entra aqui", "stage_words": "Agora a letra", "restored": "Sua última letra está aqui. Escolha a música de novo para continuar.", "film_play": "Ver a gravação", "film_stop": "Parar a gravação", "drop_anywhere": "Solte a música ou a letra"}</script>
+<script type="application/json" id="said">{"play": "Tocar", "pause": "Pausar", "sound_on": "Ligar o som", "sound_off": "Desligar o som", "tap_play": "Tocar e se preparar", "tap_mark": "Marcar este verso", "tap_done": "Todos os versos têm tempo", "tap_none": "Escreva a letra primeiro", "tap_song": "Escolha a música primeiro", "tap_listen": "Ouvir o resultado", "count": "{n} versos, {t} com tempo", "count_one": "1 verso, {t} com tempo", "count_none": "Nenhum verso ainda", "reading": "Lendo a música", "drawing": "Desenhando a onda: {n}%", "song_ready": "{t}. Solte outro arquivo para trocar", "deaf": "Este navegador não abre som. Use uma versão recente do Chrome, Edge, Firefox ou Safari.", "big": "Esse arquivo passa de 120 MB. Tente um MP3.", "long": "Essa música passa de 15 minutos. Corte antes o trecho que você precisa.", "unreadable": "O navegador não conseguiu ler esse arquivo como áudio. Tente MP3 ou WAV.", "lyrics_bad": "Esse arquivo não tem uma letra que esta página saiba ler. Use LRC, SRT, WebVTT ou texto simples.", "lyrics_long": "A letra pode ter até 2.000 linhas.", "times_read": "Tempos lidos do texto", "times_partly": "Tempos lidos. Linhas com um tempo que não deu para entender: {n}", "cleared": "Tempos apagados", "line_removed": "Verso removido", "blank_line": "(tela limpa)", "no_time": "sem tempo", "now": "Agora", "set_now": "Usar este momento", "sooner": "Antes", "later": "Depois", "remove": "Remover", "bad_time": "Escreva o tempo como 0:42 ou 0:42.500", "record": "Criar o vídeo", "recording": "{n}% pronto. Aperte para parar", "recorded": "O vídeo está pronto", "stopped": "O vídeo não foi criado", "failed": "O navegador não conseguiu criar o vídeo. Tente um trecho menor.", "no_record": "Este navegador não cria vídeos. Use um Chrome ou Edge recente, ou o programa para Windows.", "no_song": "Escolha a música primeiro", "no_sound": "O navegador não conseguiu abrir uma saída de som, então continua sem som.", "opus": "O som deste vídeo está em Opus. O YouTube e os navegadores leem; alguns celulares e editores, não. O Chrome ou o Edge no Windows faz um que toca em qualquer lugar.", "smaller": "Este navegador não consegue fazer 1080 linhas, então o vídeo tem 720.", "calm": "Seu sistema pede menos movimento, então a prévia fica parada. O vídeo tem todo o movimento.", "no_timed": "Marque o tempo da letra primeiro", "stage_song": "Sua música entra aqui", "stage_words": "Agora a letra", "restored": "Sua última letra está aqui. Escolha a música de novo para continuar.", "film_play": "Ver a gravação", "film_stop": "Parar a gravação", "drop_anywhere": "Solte a música ou a letra"}</script>
 </body>
 </html>
