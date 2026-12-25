@@ -134,6 +134,20 @@ def test_a_line_no_project_could_hold_is_refused_when_it_is_read(text):
         parse_text("[00:01.00]" + text)
 
 
+def test_a_space_between_two_word_times_belongs_to_the_line():
+    """Some editors close every word: <start>word<end> <start>word<end>."""
+    parsed = parse_lrc("[00:01.00]<00:01.00>one<00:01.40> <00:01.50>two<00:02.00>\n[00:03.00]<00:03.00>a<00:03.00>b")
+    first, second = parsed.lyrics.cues
+    assert (first.text, first.words) == ("one two", (Word("one ", 1000, 1400), Word("two", 1500, 2000)))
+    assert (second.text, second.words) == ("ab", (Word("a", 3000), Word("b", 3000)))
+    assert not parsed.diagnostics
+
+
+def test_line_times_stop_at_a_day():
+    parsed = parse_lrc("[999:59.99]long\n[00:60.00]no\n[00:59.99]yes")
+    assert [(c.text, c.start_ms) for c in parsed.lyrics.cues] == [("long", 59_999_990), ("no", None), ("yes", 59_990)]
+
+
 def test_repeated_enhanced_line_shifts_words():
     cues = parse_lrc("[00:01.00][00:11.00]<00:01.00>a <00:01.40>b").lyrics.cues
     assert [w.start_ms for w in cues[1].words] == [11_000, 11_400]

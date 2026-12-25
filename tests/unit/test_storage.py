@@ -319,6 +319,30 @@ def test_a_package_is_written_beside_its_final_place(packed, tmp_path, monkeypat
     assert [x.name for x in target.parent.iterdir()] == ["new.zip"]
 
 
+def test_a_package_is_unpacked_beside_its_folder_and_leaves_only_that(packed, tmp_path, monkeypatch):
+    real, seen = projects._publish, []
+    monkeypatch.setattr(projects, "_publish", lambda *a: (seen.append(a[2]), real(*a)))
+    out = projects.unbundle(packed, tmp_path / "new" / "place")
+    assert seen[0].parent == tmp_path / "new"  # not the system folder for temporary files: that may be another disk
+    assert out == tmp_path / "new" / "place" / "project.lyritty.json"
+    assert sorted(x.name for x in out.parent.iterdir()) == ["media", "project.lyritty.json"]
+    assert [x.name for x in (tmp_path / "new").iterdir()] == ["place"]
+    assert not seen[0].exists()
+
+
+@pytest.mark.parametrize(("version", "advice"), [(2, "Update"), (0, "damaged"), ("x", "damaged"), (None, "damaged")])
+def test_an_unknown_version_says_what_to_do(tmp_path, version, advice):
+    with pytest.raises(InputError) as err:
+        projects.loads(json.dumps({"kind": projects.KIND, "schema_version": version}).encode(), tmp_path)
+    assert err.value.code == "project-version"
+    assert advice in err.value.hint
+
+
+def test_the_barest_draft_still_opens(tmp_path):
+    got = projects.loads(b'{"schema_version": "0.1-draft", "media": "x", "preset": "y", "lyrics": "z"}', tmp_path)
+    assert got.project == Project()
+
+
 @pytest.mark.parametrize(
     ("title", "name"),
     [("Olá: mundo/1", "Olá- mundo-1"), ("...", "project"), ("", "project"), (" -x- ", "x"), ("y" * 90, "y" * 60)],

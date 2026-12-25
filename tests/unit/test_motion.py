@@ -105,6 +105,34 @@ def test_reduced_motion_removes_everything_that_moves():
         assert (theme.visualizer.kind, theme.effects.scanlines, theme.motion.blink_ms) == ("none", 0.0, 0), theme.id
 
 
+def test_what_a_frame_says_about_its_line():
+    song = Timeline(
+        (Cue("a", "one", 1000, 2000, 0, translation="um"), Cue("b", "two", 3000, 4000, 1, translation="dois")), 5000
+    )
+    s = evaluate(song, Motion(lines_after=1), 1250)
+    assert (s.t_ms, s.line.translation, s.after[0].cue_id, s.after[0].translation) == (1250, "um", "b", "dois")
+    assert (s.progress, s.next_in_ms) == (0.25, 1750)
+    assert evaluate(song, Motion(), 1999).progress == 0.999
+    assert s.seed == evaluate(song, Motion(), 1299).seed != evaluate(song, Motion(), 1300).seed
+    untimed = Timeline(tuple(Cue(x, x, translation=x * 2, source_order=i) for i, x in enumerate("xyz")))
+    s = evaluate(untimed, Motion(lines_after=1), 70)
+    assert (s.t_ms, [(x.cue_id, x.text, x.translation) for x in s.after]) == (70, [("x", "x", "xx"), ("y", "y", "yy")])
+
+
+def test_a_line_slides_in_and_fades_out_at_exact_moments():
+    line, m = tl(Cue("a", "hello", 0, 1000)), Motion(reveal="slide", enter_ms=200, exit_ms=100)
+    got = {t: evaluate(line, m, t) for t in (0, 100, 200, 899, 900, 950, 999)}
+    assert [(s.opacity, s.slide) for s in got.values()] == [
+        (0.0, 1.0),
+        (0.875, 0.125),
+        (1.0, 0.0),
+        (1.0, 0.0),
+        (1.0, 0.0),
+        (0.5, 0.0),
+        (0.01, 0.0),
+    ]
+
+
 motions = st.builds(
     Motion,
     reveal=st.sampled_from(["cut", "typewriter", "word", "fade", "slide"]),
