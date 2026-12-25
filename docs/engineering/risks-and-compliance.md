@@ -17,6 +17,7 @@
 | R-10 | Misleading portfolio benchmarks and screenshots | High | Real captured runs, frozen fixtures and explicit measured vs hypothetical claims |
 | R-11 | Accessibility/motion sensitivity | Medium | No flashy default, reduced motion, high contrast, keyboard and no-color |
 | R-12 | Offline privacy regression | Medium | Consent on lookup, no telemetry by default, never upload local tracks silently |
+| R-13 | The page and the program read lyrics differently | Medium | One reading rule, tested with random files on both; Python first, then the page |
 
 ## Spotify
 The [Spotify Developer Policy](https://developer.spotify.com/policy), read on 2026-12-24 (version effective 2027-01-07), says: "Do not synchronize any sound recordings with any visual media". Do not design a Spotify-recording-to-video engine or automatic capture workaround. Metadata-only functions would need their own policy analysis and user authorization; unsupported integrations remain out of scope.
@@ -37,6 +38,8 @@ Imported LRC/project/theme is untrusted; reject path traversals, absolute path l
 | `ffmpeg.exe` planted in the current folder | Only absolute folders are searched, never the current one | code review |
 | Web page reading the overlay | `127.0.0.1` only, `Host` checked, fixed addresses | `test_network.py` |
 | Broken export taken for a good one | Checked with ffprobe before it gets its final name | `test_render.py` |
+| Half a project after a full disk, a crash or a second program | Written aside, flushed, renamed; the project file goes last | `test_storage.py`, with a refusal at every step and a killed process |
+| Web page that sends a song or lyrics somewhere | Its policy forbids connections and other sites; no network call in the code | `test_web.py`, `tools/check_browsers.mjs` |
 | Private paths in shared files | None in manifests or `doctor` | `test_render.py` |
 
 Remaining risk: audio and picture decoders are native code reading files the user chose. They run inside the program, not in a sandbox.

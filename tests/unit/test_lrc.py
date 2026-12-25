@@ -149,8 +149,8 @@ def test_line_times_stop_at_a_day():
 
 
 def test_repeated_enhanced_line_shifts_words():
-    cues = parse_lrc("[00:01.00][00:11.00]<00:01.00>a <00:01.40>b").lyrics.cues
-    assert [w.start_ms for w in cues[1].words] == [11_000, 11_400]
+    cues = parse_lrc("[00:01.00][00:11.00]<00:01.00>a <00:01.40>b<00:01.90>").lyrics.cues
+    assert [(w.start_ms, w.end_ms) for w in cues[1].words] == [(11_000, None), (11_400, 11_900)]
 
 
 def test_encodings(tmp_path):
@@ -292,6 +292,14 @@ def test_subtitle_exports_word_for_word():
     )
     vtt, lost = export_lyrics(lyrics, "vtt", offset_ms=-600)
     assert (vtt, lost) == ("WEBVTT\n\n00:59:59.500 --> 01:00:01.000\nQ &amp; A &lt;3\nP e R\n", [])
+    more = Lyrics((*lyrics.cues, Cue("d", "last\nrow {x}", 3_604_000, 3_605_000, 3)))
+    ass, _ = export_lyrics(more, "ass", offset_ms=-600)
+    assert [
+        row.split(",", 9)[1:3] + row.split(",,")[-1:] for row in ass.splitlines() if row.startswith("Dialogue")
+    ] == [
+        ["0:59:59.50", "1:00:01.00", "Q & A <3\\NP e R"],
+        ["1:00:03.40", "1:00:04.40", "last\\Nrow (x)"],
+    ]
     srt, _ = export_lyrics(lyrics, "srt", offset_ms=-600)
     assert srt == "1\n00:59:59,500 --> 01:00:01,000\nQ & A <3\nP e R\n"
 

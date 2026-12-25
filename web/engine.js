@@ -206,7 +206,8 @@ var Engine = (() => {
     }
     // an explicit end is an empty line, which is how LRC players clear the screen
     for (const t of Array.from(ends).sort((a, b) => a - b)) rows.push([Math.max(0, t), stamp(t)]);
-    return rows.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join("\n") + "\n";
+    // rows of the same moment keep their order, whatever the browser's sort does with equals
+    return rows.map((x, i) => [x[0], i, x[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]).join("\n") + "\n";
   }
 
   // -- timeline -----------------------------------------------------------------------------------------------

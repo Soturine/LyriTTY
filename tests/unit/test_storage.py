@@ -121,6 +121,7 @@ def test_draft_project_migrates(tmp_path):
     assert got.migrated_from == "0.1-draft"
     assert (got.project.title, got.project.theme_id, got.project.global_offset_ms) == ("demo", "neon-typewriter", 140)
     assert got.project.lyrics.cues[0].start_ms == 1000
+    assert projects.media_path(got.project, path) == tmp_path / "assets" / "demo.wav"
     draft["lyrics"]["path"] = "../secret.lrc"
     path.write_text(json.dumps(draft), "utf-8")
     with refused("path-outside"):
@@ -717,7 +718,8 @@ def test_saving_elsewhere_keeps_pointing_at_the_same_files(tmp_path, place):
         assert projects.media_path(project, file).read_bytes() == b"sound"
         assert (file.parent / project.render.background).read_bytes() == b"picture"
         assert (project.media.sha256, project.media.duration_ms) == (p.media.sha256, 7)
-    assert (q.media.path == song.name) == (second == music)  # beside the song the folder can move as a whole
+    beside = second == music  # then the folder can move as a whole
+    assert (q.media.path == song.name, q.render.background == picture.name) == (beside, beside)
 
 
 def test_rebasing_leaves_missing_empty_and_network_references_meaningful(tmp_path):
@@ -762,6 +764,14 @@ def test_a_project_never_makes_the_computer_contact_another(raw, tmp_path):
     project = Project()
     with refused("media-network-path"):
         background_path(Workspace(replace(project, render=replace(project.render, background=raw)), file))
+
+
+def test_a_folder_of_one_letter_is_not_another_computer(tmp_path):
+    (tmp_path / "c").mkdir()
+    (tmp_path / "c" / "d.png").write_bytes(b"x")
+    project = Project(media=Media("a/b.wav", "", 1), render=RenderPrefs(background="c/d.png"))
+    assert projects.media_path(project, tmp_path / "p.lyritty.json") == tmp_path / "a" / "b.wav"
+    assert background_path(Workspace(project, tmp_path / "p.lyritty.json")) == tmp_path / "c" / "d.png"
 
 
 def test_text_from_others_cannot_drive_the_terminal(tmp_path):

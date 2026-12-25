@@ -1,6 +1,6 @@
-# Release candidate 0.6.0rc1
+# Release candidate 0.6.0rc2
 
-What changed for users is in the [changelog](../../CHANGELOG.md). This page is for whoever checks or publishes the version.
+Prepared, not released. What changed for users is in the [changelog](../../CHANGELOG.md). This page is for whoever checks or publishes the version.
 
 ## Files
 `python scripts/verify.py release` writes them to `dist/`:
@@ -19,12 +19,12 @@ What changed for users is in the [changelog](../../CHANGELOG.md). This page is f
 The author of the code cannot do this review. It takes the commit named in `BUILD.json`.
 
 1. **Run** `python scripts/verify.py full` and `python tools/negative_controls.py`. The second one breaks rules on purpose and expects red tests.
-2. **Read first**, because a mistake there is expensive: `storage/projects.py` (packages from strangers), `render/ffmpeg.py` and `render/pipeline.py` (running another program, replacing files), `providers/lrclib.py` (the only network request), `overlay/server.py` (the only open port), `audio/player.py` (the clock).
+2. **Read first**, because a mistake there is expensive: `storage/projects.py` (packages from strangers), `render/ffmpeg.py` and `render/pipeline.py` (running another program, replacing files), `providers/lrclib.py` (the only network request), `overlay/server.py` (the only open port), `audio/player.py` (the clock), `web/film.js` and `web/mp4.js` (the video made in the browser).
 3. **Question** the decisions made in this version: a project may name files by absolute path ([ADR-022](../architecture/decisions.md)); the search is off until there is a contact; Film Mode restores the terminal on every way out.
 4. **Try** the portable zip on another computer, and film one take.
 5. Write what you found in the pull request, including what you did not look at.
 
-Known and accepted: [gap register](gaps.md). Findings of the tools and what was done about them: [audit](../audits/RELEASE_CANDIDATE_2026-12-24.md).
+Known and accepted: [gap register](gaps.md). Findings of the tools and what was done about them: audits of [rc1](../audits/RELEASE_CANDIDATE_2026-12-24.md) and [rc2](../audits/CONSOLIDATION_2026-12-25.md).
 
 ## From candidate to 0.6.0
 1. The review above, with its findings settled.

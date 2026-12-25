@@ -101,6 +101,12 @@ def test_any_mixture_of_lyrics_markup_is_read_the_same_way(js, suffix):
         assert there == [as_js(here.lyrics.cues), here.offset_ms, errors, saved], ascii(text)
 
 
+def test_lines_of_the_same_moment_are_saved_in_their_order(js):
+    text = "[00:01.00][00:01.00]\n[00:01.00][1:2:30]1"
+    saved = js(f"JSON.stringify(Engine.write(Engine.read({json.dumps(text)}, '.lrc').cues))")
+    assert saved == "[00:01.000]\n[00:01.000]\n[00:01.000]1\n[01:02.300]1\n"
+
+
 def random_cues(rng: random.Random) -> tuple[Cue, ...]:
     cues, at = [], 0
     for i in range(rng.randint(1, 12)):

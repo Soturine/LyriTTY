@@ -8,7 +8,7 @@
 - Use separate local checkouts or compatible installed wheels of Derivanta-Engine and Assertiva. The Framework is documents; it does not require installation to be applicable.
 - Inspect licenses and source safety before running downloaded third-party binaries/tests. Local virtualenv is isolation for dependencies, **not** a machine sandbox.
 - If something is not installed or allowed, mark `BLOCKED`/`NOT_RUN` with reason. Never produce synthetic success reports.
-- Versions used on 2026-12-24: Engine 0.1.0 at `e0e9d819`, Assertiva 1.3.7. Check the current ones first.
+- Versions used on 2026-12-24: Engine 0.1.0 at `b8d92d6f`, Assertiva 1.3.7 at `f4bd3a5d`. Check the current ones first.
 
 ## 1. Derivanta agent analysis (semantic)
 The agent selects applicable workflows based on user intent, risk, and task scope, not a monolithic checklist: (a) problem/DoR, (b) requirements/architecture, (c) quality threats, (d) implementation slice, (e) test/retest, (f) release. The agent checks source/version freshness, contradictions, missing requirements, overengineering, dependency fitness and UX. Write findings that tools did **not** detect too; the agent is not a passive CLI operator.
