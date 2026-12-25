@@ -21,7 +21,7 @@ from lyritty.domain.codec import from_json, to_json
 from lyritty.domain.project import SCHEMA_VERSION, Media, Project
 from lyritty.errors import InputError, OutputError
 from lyritty.lyrics.files import decode_text, parse_text
-from lyritty.storage.files import sha256_file, write_atomic
+from lyritty.storage.files import move, sha256_file, write_atomic
 
 SUFFIX = ".lyritty.json"
 BUNDLE_SUFFIX = ".lyritty.zip"
@@ -266,7 +266,7 @@ def bundle(project: Project, project_file: Path, target: Path, *, include_media:
                 for path, file in files.items() if include_media else ():
                     z.write(file, path, zipfile.ZIP_STORED)
             _to_disk(f)
-        tmp.replace(target)
+        move(tmp, target, over=True)
     except OSError as exc:
         raise OutputError("write-failed", f"Cannot write the bundle: {exc.strerror or exc}") from exc
     finally:
@@ -405,7 +405,7 @@ def unbundle(source: Path, folder: Path) -> Path:
 
 def _publish(ready: Path, folder: Path, stage: Path) -> None:
     if not folder.exists():
-        _rename(ready, folder)
+        move(ready, folder)
         return
     # The user's own empty folder stays as it is; its contents arrive one by one, the project last.
     moved, taken = folder / "media", False
@@ -413,13 +413,13 @@ def _publish(ready: Path, folder: Path, stage: Path) -> None:
         if (ready / "media").exists():
             if moved.exists():
                 raise FileExistsError(errno.EEXIST, "The folder is no longer empty")
-            _rename(ready / "media", moved)
+            move(ready / "media", moved)
             taken = True
         _place(ready / ("project" + SUFFIX), folder / ("project" + SUFFIX))
     except BaseException as exc:
         if taken:
             try:
-                _rename(moved, stage / "media")  # one step, so the folder is empty again or untouched
+                move(moved, stage / "media")  # one step, so the folder is empty again or untouched
             except OSError:
                 raise OutputError(
                     "unpack-leftovers",
@@ -440,19 +440,7 @@ def _place(source: Path, target: Path) -> None:
         except OSError:  # a disk without links, such as an SD card
             if target.exists():
                 raise FileExistsError(errno.EEXIST, "The folder is no longer empty") from None
-    _rename(source, target)
-
-
-def _rename(source: Path, target: Path) -> None:
-    """Antivirus programs hold freshly written files for a moment on Windows."""
-    for wait in (0.05, 0.1, 0.2, 0.4, 0.0):
-        try:
-            source.rename(target)
-            return
-        except PermissionError:
-            if not wait:
-                raise
-            time.sleep(wait)
+    move(source, target)
 
 
 def default_name(title: str) -> str:

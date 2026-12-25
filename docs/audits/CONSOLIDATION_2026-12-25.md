@@ -14,6 +14,7 @@ Severity is about the user: **high** loses work, **medium** gives a wrong or mis
 | LYR-STORAGE-002 | High | Some projects were saved but never opened again: a line over 2,000 characters, over 500 marks, over 200 lines of information, an offset over ten minutes | Limits were checked only when reading | `2d9e8b0` | `test_what_could_not_be_opened_again_is_never_saved_over_good_work`, `test_edits_stop_at_the_limits_of_a_project_file` |
 | LYR-STORAGE-003 | High | A full disk destroyed the last good backup | The backup was copied over the old one | `2d9e8b0` | `test_a_backup_that_fails_halfway_does_not_destroy_the_last_one` |
 | LYR-RENDER-001 | High | A new sequence of pictures that could not take its place deleted the old one | The old folder was removed first | `2d9e8b0` | `test_replacing_an_image_sequence_gives_the_old_one_back_when_the_new_one_cannot_be_placed` |
+| LYR-RENDER-002 | High | On Windows a finished export was sometimes thrown away with "Access denied". Seen in one run of the whole check, not on purpose | Another program still held the new files, and the export tried only once, unlike packages | The commit after `5e2c0fc` | `test_a_finished_export_waits_for_an_antivirus_that_still_reads_it` |
 | LYR-LRC-001 | Medium | Lines after 100 minutes were written out of order | Sorted as text | `2d9e8b0` | `test_lines_stay_in_order_past_one_hundred_minutes` |
 | LYR-ASS-001 | Medium | Karaoke words drifted, 0.3 s after 60 words, and the second line was lost | Each length was rounded by itself | `2d9e8b0` | `test_karaoke_does_not_drift_and_keeps_the_second_line` |
 | LYR-LRC-002 | Medium | One damaged word time showed the tags as lyrics; lines copied from Word stayed glued | Only some kinds of damage and line end were known | `2d9e8b0` | `test_one_broken_word_time_among_good_ones_never_shows_as_lyrics`, `test_every_kind_of_line_break_separates_lines` |
@@ -34,14 +35,14 @@ One difference was found that harms nobody: rows saved for the same moment kept 
 | `verify.py full` on Windows, Python 3.12 | Result for the exact commit in the pull request |
 | The same in a Debian container without window, sound or network | As above |
 | All tests on Python 3.13.18 and 3.14.11, Windows | Passed |
-| `tools/negative_controls.py` | 42 of 42 broken rules noticed. It now also proves that the untouched copy passes, or a red result would mean nothing |
+| `tools/negative_controls.py` | 43 of 43 broken rules noticed. It now also proves that the untouched copy passes, or a red result would mean nothing |
 | Same lyrics in the Python and the page's engine | 200,000 random files, no difference, after the correction above (before it, 6 in 80,000) |
 | `tools/check_browsers.mjs` | Chrome 159, Edge 159, Firefox 162 on Windows; WebKit 27.2 and Firefox on Linux in a container |
 | Known vulnerabilities (`pip-audit`) in the 50 packages of the development environment | 12, all in `pip` 24.2 itself, which is not shipped |
 | Private paths, names and keys in the files | None found |
 
 ### Mutation testing
-`mutmut` in a container, on the reading of lyrics, the timeline, motion and project files. It made 3,153 small changes.
+`mutmut` in a container, on the reading of lyrics, the timeline, motion and project files. It made 3,153 small changes to the code of `8f48556`; the survivors were tried again on `3bdd2d3`.
 
 | Changes | Result |
 |---|---|

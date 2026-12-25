@@ -131,6 +131,30 @@ def test_replacing_an_image_sequence_gives_the_old_one_back_when_the_new_one_can
     assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".lyritty")] == []
 
 
+@pytest.mark.parametrize(("name", "format"), [("seq", "png"), ("o.mp4", "mp4")])
+def test_a_finished_export_waits_for_an_antivirus_that_still_reads_it(tmp_path, monkeypatch, name, format):
+    """Windows refuses to move files while another program looks at them, usually for a few milliseconds."""
+    refusals = []
+
+    def busy(real):
+        def move(self, target):
+            if Path(target).name in (name, "old") and refusals.count(Path(target).name) < 2:
+                refusals.append(Path(target).name)
+                raise PermissionError(13, "Access is denied")
+            return real(self, target)
+
+        return move
+
+    spec = replace(SMALL, format=format)
+    first = render(job(tmp_path, project(("X", 0, 900)), 0, 200, name, spec)).sha256
+    monkeypatch.setattr(Path, "rename", busy(Path.rename))
+    monkeypatch.setattr(Path, "replace", busy(Path.replace))
+    result = render(job(tmp_path, project(("Y", 0, 900)), 0, 200, name, spec, overwrite=True))
+    assert result.sha256 != first
+    assert sorted(refusals) == (["old", "old"] if format == "png" else []) + [name, name]
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".lyritty")] == []
+
+
 def test_alpha_webm_keeps_transparency(tmp_path):
     spec = replace(SMALL, format="webm-alpha")
     out = render(job(tmp_path, project(("X", 0, 900)), 0, 300, "o.webm", spec)).out

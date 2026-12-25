@@ -402,7 +402,7 @@ def test_unpacking_that_fails_halfway_cleans_up_after_itself(packed, tmp_path, m
         source.write_bytes(raw)
         expected = refused("bundle-invalid")
     elif when == "publishing":
-        monkeypatch.setattr(projects, "_rename", lambda a, b: (_ for _ in ()).throw(PermissionError(13, "busy")))
+        monkeypatch.setattr(projects, "move", lambda a, b: (_ for _ in ()).throw(PermissionError(13, "busy")))
     else:
         real, error = shutil.copyfileobj, OSError(28, "No space left") if when == "disk full" else KeyboardInterrupt()
 

@@ -32,6 +32,7 @@ from lyritty.errors import Cancelled, InputError, LyrittyError, OutputError
 from lyritty.motion.evaluator import FrameState, evaluate
 from lyritty.render import ffmpeg
 from lyritty.render.spec import MAX_GIF_MS, SUFFIX, RenderSpec
+from lyritty.storage.files import move
 
 STALL_S = 120
 GIF_PASS_S = 600
@@ -424,18 +425,18 @@ def _publish(made: Path, out: Path, overwrite: bool) -> str:
             if not overwrite or not _only_frames(out):
                 raise OutputError("output-exists", f"{out.name} exists and is not a LyriTTY image sequence.")
             old = made.with_name("old")  # inside the temporary folder: gone at the end, and back again on failure
-            out.rename(old)
+            move(out, old)
             try:
-                made.rename(out)
+                move(made, out)
             except OSError:
-                old.rename(out)
+                move(old, out)
                 raise
         else:
-            made.rename(out)
+            move(made, out)
         return digest.hexdigest()
     with made.open("rb") as f:
         value = hashlib.file_digest(f, "sha256").hexdigest()
-    made.replace(out)
+    move(made, out, over=True)
     return value
 
 
@@ -553,7 +554,7 @@ def _save_image(image: Any, out: Path) -> Path:
         out.parent.mkdir(parents=True, exist_ok=True)
         if not image.save(str(tmp)):
             raise OutputError("write-failed", "The image could not be written.")
-        tmp.replace(out)
+        move(tmp, out, over=True)
     except OSError as exc:
         raise OutputError("write-failed", f"The image could not be written: {exc.strerror or exc}") from exc
     finally:

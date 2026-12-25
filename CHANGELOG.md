@@ -20,6 +20,7 @@ Projects and files:
 - Opening a project package on a full disk, or closing LyriTTY in the middle, could leave half a project and block the next try.
 - A full disk could destroy the backup copy of a project.
 - Exporting a sequence of pictures over an old one could lose the old one when the new one failed.
+- On Windows, a finished video could be thrown away because an antivirus was still reading it. LyriTTY now waits a moment and tries again.
 - A full or protected disk now gives a clear message when packing a project or saving a picture.
 
 Lyrics:
