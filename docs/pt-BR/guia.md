@@ -2,6 +2,8 @@
 
 O LyriTTY mostra letras no tempo da música: no terminal, num editor e em vídeos verticais. Tudo roda no seu computador.
 
+**Sem instalar nada:** a [página](https://soturine.github.io/LyriTTY/pt-BR/) faz um vídeo simples no Chrome, no Edge ou no Firefox do computador: abra a música, escreva a letra, marque o tempo, escolha o visual e salve um MP4. A música e a letra não são enviadas. Este guia é sobre o programa, que faz mais.
+
 ## Instalar
 
 Sem Python: baixe o zip portátil em [Releases](https://github.com/Soturine/LyriTTY/releases), descompacte e abra `LyriTTY Studio.exe`. Para exportar vídeo, rode uma vez `winget install Gyan.FFmpeg`.

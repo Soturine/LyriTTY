@@ -1,5 +1,7 @@
 # User guide
 
+**Nothing installed yet?** The [web page](https://soturine.github.io/LyriTTY/) makes a simple video in Chrome, Edge or Firefox on a computer: open a song, write the lyrics, tap along, choose a look and save an MP4. The song and the lyrics are not uploaded. This guide is about the program, which does more; the [README](../../README.md#start) says how to install it.
+
 ## Your first video
 
 1. Open the Studio and drop a song on it. If a lyrics file with the same name is next to the song, it opens too.

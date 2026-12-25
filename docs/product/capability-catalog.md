@@ -1,6 +1,6 @@
 # Capability catalog, scope and explicit decisions
 
-**Updated 2026-12-24.** IMPLEMENTED means the code exists and its linked tests pass on the development computer; nothing has been released. Priority/roadmap is a sequencing decision, **not a permanent reduction of ambition**.
+**Updated 2026-12-25.** IMPLEMENTED means the code exists and its linked tests pass on the development computer. Only release candidates have been published. Priority/roadmap is a sequencing decision, **not a permanent reduction of ambition**.
 
 | ID | Capability and user outcome | Target | Status | Notes/limitations |
 |---|---|---|---|---|
@@ -27,16 +27,16 @@
 | C-21 | Third-party player state or metadata integration | Future | DEFERRED (G-02) | No Spotify recording/lyrics/video sync violating policy |
 | C-22 | Localization: EN + PT-BR | 0.4+ | IMPLEMENTED | i18n-ready strings early; multilingual lyric rendering in 0.1 |
 | C-23 | No-Python installable Windows release | 0.4 | BUILT, not tested on a clean computer (G-03) | Nuitka/PyInstaller/Qt deployment benchmark |
-| C-24 | Linux/macOS support | Future | NOT_TESTED (G-12) | Windows-first packaging and TTY differences |
+| C-24 | Linux/macOS support | Future | PARTIAL: the tests pass on Linux in a container (G-12) | Windows-first packaging and TTY differences |
 | C-25 | CLI diagnostics, JSON errors and build trace reports | 0.1–0.3 | IMPLEMENTED | `doctor`, validate and deterministic exit codes |
 | C-26 | Developer automation API/presets in JSON; optional YAML | 0.2–0.5 | IMPLEMENTED | No embedded code/plugin execution |
 | C-27 | Repair sync with transparent manual correction and undo/redo | 0.2–0.4 | IMPLEMENTED | Human authority; accidental overwrite recovery |
 | C-28 | UX quality: empty states, keyboard focus, tooltips, microinteractions | All | IMPLEMENTED, no user study (G-04) | Measure with novice task study |
-| C-29 | Developer tutorial, original demo, GIF/video samples | Each release | PARTIAL: guide and example, no demo video | No protected music reused |
+| C-29 | Developer tutorial, original demo, GIF/video samples | Each release | IMPLEMENTED: guide, tutorial, example and recordings | No protected music reused |
 | C-30 | Assurance via Derivanta Framework/Engine and Assertiva | Each checkpoint | RUNNING | Not an application runtime dependency |
 | C-31 | Real-time web/Spotify lyrics source, ripping, downloader or DRM bypass | None | OUT_OF_SCOPE | Rights/platform boundaries |
 | C-32 | Web Studio: the short version of the program inside a browser, without a server | 0.6 | IMPLEMENTED, not tried in Safari or on phones (G-20) | Same reading of lyrics as the program; nothing leaves the browser |
-| C-32 | Cloud account, online user library, hosted AI API | None initially | OUT_OF_SCOPE | Preserve offline/local-first |
+| C-33 | Cloud account, online user library, hosted AI API | None initially | OUT_OF_SCOPE | Preserve offline/local-first |
 
 ## Definition of full product vs viable sequence
 C-01 to C-30 and C-32 are the full vision. Scope grows only with user value and evidence, not feature counts.
