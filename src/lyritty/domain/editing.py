@@ -85,9 +85,10 @@ def set_end(project: Project, cue_id: str, end_ms: int | None) -> Project:
     cue = project.lyrics.get(cue_id)
     if cue.start_ms is None:
         raise InputError("cue-untimed", "Give this line a start time first.")
-    if end_ms is not None and end_ms <= cue.start_ms:
+    end = None if end_ms is None else _clamp(end_ms)
+    if end is not None and end <= cue.start_ms:
         raise InputError("end-before-start", "A line must end after it starts.")
-    return _put(project, replace(cue, end_ms=None if end_ms is None else _clamp(end_ms)))
+    return _put(project, replace(cue, end_ms=end))
 
 
 def set_offset(project: Project, cue_id: str, offset_ms: int) -> Project:

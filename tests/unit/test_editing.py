@@ -9,7 +9,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from lyritty.domain import editing as ed
-from lyritty.domain.cues import Cue, Lyrics, Word
+from lyritty.domain.cues import MAX_TIME_MS, Cue, Lyrics, Word
 from lyritty.domain.project import Clip, Marker, Media, Project
 from lyritty.errors import InputError
 from lyritty.lyrics.lrc import parse_lrc
@@ -146,8 +146,18 @@ STEPS = st.tuples(
         ["nudge", "start", "end", "offset", "tap", "tap_word", "estimate", "split", "merge", "all", "word"]
     ),
     st.integers(0, 3),
-    st.integers(-90_000_000, 90_000_000) | st.integers(-3000, 9000),
+    st.integers(-90_000_000, 90_000_000)
+    | st.integers(-3000, 9000)
+    | st.integers(MAX_TIME_MS - 5000, MAX_TIME_MS + 5),  # the last moment a line can have
 )
+
+
+def test_a_line_at_the_last_possible_moment_cannot_end_later():
+    p = ed.set_start(project(Cue("a", "x")), "a", MAX_TIME_MS)
+    with refused("end-before-start"):
+        ed.set_end(p, "a", MAX_TIME_MS + 1)
+    p = ed.set_end(ed.set_start(p, "a", MAX_TIME_MS - 1), "a", MAX_TIME_MS + 1)
+    assert p.lyrics.cues[0].end_ms == MAX_TIME_MS
 
 
 @given(st.lists(STEPS, max_size=12))
