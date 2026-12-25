@@ -1,6 +1,6 @@
 # Release candidate 0.6.0rc2
 
-Prepared, not released. What changed for users is in the [changelog](../../CHANGELOG.md). This page is for whoever checks or publishes the version.
+Published as a pre-release on 2026-12-25, with the tag `v0.6.0-rc.2`. What changed for users is in the [changelog](../../CHANGELOG.md). This page is for whoever checks or publishes the version.
 
 ## Files
 `python scripts/verify.py release` writes them to `dist/`:

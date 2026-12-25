@@ -2,7 +2,7 @@
 
 What changed for the people who use LyriTTY. Versions follow [Semantic Versioning](https://semver.org); before 1.0, a minor version may change files or commands, and says so here.
 
-## 0.6.0rc2 (not released yet)
+## 0.6.0rc2 (2026-12-25)
 
 The second release candidate: it corrects what a complete check of the first one found. If you use rc1, this one is worth changing to, because some of the defects could lose work.
 
