@@ -101,6 +101,8 @@ def test_reduced_motion_removes_everything_that_moves():
         s = evaluate(line, wild, t, reduced_motion=True)
         assert (s.visible, s.opacity, s.slide, s.pulse, s.glitch, s.cursor) == (5, 1.0, 0.0, 0.0, 0.0, True)
         assert evaluate(line, calm(BUILTIN[7]).motion, t).glitch == 0
+    for theme in map(calm, BUILTIN):
+        assert (theme.visualizer.kind, theme.effects.scanlines, theme.motion.blink_ms) == ("none", 0.0, 0), theme.id
 
 
 motions = st.builds(

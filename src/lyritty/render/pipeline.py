@@ -327,7 +327,7 @@ def _feed(
     motion = calm(job.theme).motion if job.reduced_motion else job.theme.motion
     timeline = project.timeline()
     bands = job.theme.visualizer.bands
-    show_levels = job.analysis is not None and job.theme.visualizer.kind != "none"
+    show_levels = job.analysis is not None and painter.theme.visualizer.kind != "none"
     length = job.end_ms - job.start_ms
     last_key: object = None
     last: QImage | None = None

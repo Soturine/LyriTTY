@@ -149,10 +149,13 @@
     return r.width === 0;
   }
 
+  /** The look on screen. For somebody who asked for less motion, without the parts that never stand still. */
+  const worn = () => (still.matches ? { ...look, visualizer: { ...look.visualizer, kind: "none" }, effects: { ...look.effects, scanlines: 0 } } : look);
+
   /** On the site the page itself is the frame: no margin or border of its own, and the largest letters that fit. */
   function wide(w, h) {
     const size = Math.max(Math.min(w / 18.6, h / 3.6), w / 11 < 60 * (w / canvas.clientWidth) ? w / 9.5 : 0);
-    const bare = { ...look, layout: { ...look.layout, margin: 0, chrome: "none" }, effects: { ...look.effects, vignette: 0 } };
+    const base = worn(), bare = { ...base, layout: { ...base.layout, margin: 0, chrome: "none" }, effects: { ...base.effects, vignette: 0 } };
     return new Painter.FramePainter(bare, w, h, { unit: size / look.type.size, clear: true });
   }
 
@@ -160,7 +163,7 @@
     if (fit(canvas) || !painter) {
       const { width: w, height: h } = canvas;
       if (!w || !h) return;
-      painter = making ? new Painter.FramePainter(look, w, h, { title: mine.name }) : wide(w, h);
+      painter = making ? new Painter.FramePainter(worn(), w, h, { title: mine.name }) : wide(w, h);
     }
     const p = canvas.getContext("2d");
     if (film) { p.drawImage(film, 0, 0, canvas.width, canvas.height); return; }
@@ -301,10 +304,13 @@
     if (!player.buffer || film) return;
     if (on) {
       if (making && step === "video" && (player.at < mine.range[0] || player.at >= mine.range[1])) player.at = mine.range[0];
+      const loud = !player.muted;
       await player.play();
+      if (loud && player.muted) { showSound(); toast(say("no_sound")); } // no device, or the browser will not open it
     } else player.pause();
     shownPlaying();
   }
+  player.interrupted = shownPlaying; // a call, or a headset pulled out
   async function seek(t) {
     await player.seek(t);
     dirty = true;
@@ -312,8 +318,11 @@
   }
   async function sound(on) {
     await player.mute(!on);
-    $(".sound").setAttribute("aria-pressed", String(on));
-    put($("#sound-text"), say(on ? "sound_off" : "sound_on"));
+    showSound();
+  }
+  function showSound() {
+    $(".sound").setAttribute("aria-pressed", String(!player.muted));
+    put($("#sound-text"), say(player.muted ? "sound_on" : "sound_off"));
   }
 
   // -- 1. the song ------------------------------------------------------------------------------------------------
@@ -415,12 +424,14 @@
   words.addEventListener("input", () => { takeWords(words.value); });
   async function takeLyrics(file) {
     const suffix = (/\.[^.]+$/.exec(file.name) || [""])[0].toLowerCase();
-    if (file.size > 4 * 1024 * 1024) return toast(say("lyrics_bad"));
+    if (file.size > 4 * 1024 * 1024 || /^\.(ass|ssa)$/.test(suffix)) return toast(say("lyrics_bad"));
     const bytes = new Uint8Array(await file.arrayBuffer());
     const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
     let text;
     try { text = new TextDecoder(utf16 || "utf-8", { fatal: true }).decode(bytes); } catch { text = new TextDecoder("windows-1252").decode(bytes); }
-    if (text.includes("\0") || !Engine.read(text.slice(0, 20000), suffix).cues.some((c) => c.text)) return toast(say("lyrics_bad"));
+    let found;
+    try { found = Engine.read(text, suffix).cues.some((c) => c.text); } catch { return toast(say("lyrics_long")); }
+    if (text.includes("\0") || !found) return toast(say("lyrics_bad"));
     if (takeWords(text, suffix)) words.value = plainWords();
   }
 
@@ -620,25 +631,34 @@
     if (!timeline.items.length) return toast(say("no_timed"));
     player.pause();
     stopped = false;
-    const [w, h] = SHAPES[mine.shape], [from, to] = mine.range, worn = look, tl = timeline, heard = mine.sound;
-    film = make("canvas", { width: w, height: h });
-    const p = film.getContext("2d", { alpha: false }), hand = new Painter.FramePainter(worn, w, h, { title: mine.name });
+    const [from, to] = mine.range, chosenLook = look, tl = timeline, heard = mine.sound;
+    let [w, h] = SHAPES[mine.shape], awake = null;
+    film = make("canvas", { width: w, height: h }); // from here on the page knows that a video is being made
     $("#result").hidden = true;
     body.classList.add("recording");
     tool.querySelectorAll(".steps button, .bar .quiet, .shapes input, .excerpt input, .excerpt button, .transport button, .looks input").forEach((x) => { x.inert = true; });
     shownPlaying();
     put($("#record-text"), say("recording", { n: 0 })); // at once: a browser may take a second to get its encoder ready
     $(".record").style.setProperty("--done", "0%");
-    hand.paint(p, Engine.evaluate(tl, worn.motion, from), heard.at(from));
     try {
-      const blob = await Film.make({
+      const fits = await Film.fit(w, h);
+      if (!fits) throw new Error("unsupported");
+      const smaller = fits[0] !== w;
+      [w, h] = fits;
+      Object.assign(film, { width: w, height: h });
+      const p = film.getContext("2d", { alpha: false }), hand = new Painter.FramePainter(chosenLook, w, h, { title: mine.name });
+      const draw = (t) => hand.paint(p, Engine.evaluate(tl, chosenLook.motion, t), heard.at(t));
+      draw(from);
+      if (navigator.wakeLock) awake = await navigator.wakeLock.request("screen").catch(() => null); // a phone would stop halfway
+      const made = await Film.make({
         buffer: mine.buffer, canvas: film, from, to, stopped: () => stopped,
-        draw: (t) => { hand.paint(p, Engine.evaluate(tl, worn.motion, t), heard.at(t)); player.at = t; },
+        draw: (t) => { draw(t); player.at = t; },
         progress: (x) => { const n = Math.floor(x * 100); put($("#record-text"), say("recording", { n })); $(".record").style.setProperty("--done", `${x * 100}%`); },
       });
-      if (!blob) { toast(say("stopped")); return; }
+      if (!made) { toast(say("stopped")); return; }
       if (link) URL.revokeObjectURL(link);
-      link = URL.createObjectURL(blob);
+      link = URL.createObjectURL(made.blob);
+      put($("#film-note"), [made.sound === "opus" && say("opus"), smaller && say("smaller")].filter(Boolean).join(" "));
       $("#film").src = link;
       Object.assign($("#film-link"), { href: link, download: `${fileName()}.mp4` });
       $("#result").hidden = false;
@@ -649,6 +669,7 @@
       toast(say(e.message === "unsupported" ? "no_record" : "failed"));
       if (e.message !== "unsupported") console.error(e);
     } finally {
+      if (awake) awake.release().catch(() => {});
       film = null;
       player.at = from;
       body.classList.remove("recording");
@@ -657,6 +678,7 @@
       shownPlaying();
     }
   }
+  addEventListener("beforeunload", (e) => { if (film) e.preventDefault(); });
   const fileName = () => (mine.name || "lyritty").replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().slice(0, 80) || "lyritty";
   function saveLyrics() {
     if (!mine.cues.some((c) => c.start !== null)) return toast(say("no_timed"));
@@ -730,7 +752,7 @@
     earlier: () => shift(-50), later: () => shift(50), from: () => setRange(0, player.now()), to: () => setRange(1, player.now()),
     over: () => { commit(() => { mine.cues = mine.cues.filter((c) => c.text).map((c) => ({ ...c, start: null, end: null, words: [] })); mine.offset = 0; next = 0; }); seek(0); toast(say("cleared"), true); },
     example: async () => {
-      if (!example.sound) return;
+      if (!example.sound) return Sound.deaf && toast(say("deaf"));
       await useSong("Signal", example.buffer, example.sound);
       if (!mine.cues.length) { takeWords(example.cues.filter((c) => c.text).map((c) => c.text).join("\n")); words.value = plainWords(); }
       go("timing");
@@ -766,7 +788,7 @@
   // Files can be dropped anywhere: a song or lyrics, whichever they are
   $("#song-name").dataset.empty = $("#song-name").textContent;
   tool.dataset.drop = say("drop_anywhere");
-  const isWords = (f) => /\.(lrc|elrc|srt|vtt|txt)$/i.test(f.name);
+  const isWords = (f) => /\.(lrc|elrc|srt|vtt|txt|ass|ssa)$/i.test(f.name);
   const take = (files) => {
     const list = Array.from(files), song = list.find((f) => !isWords(f)), text = list.find(isWords);
     if (!song && !text) return;
@@ -789,7 +811,9 @@
   const seen = new Map(); // nothing is drawn while neither the stage nor the answer is in view
   const watch = new IntersectionObserver((list) => { list.forEach((x) => seen.set(x.target, x.isIntersecting)); visible = [...seen.values()].some(Boolean); dirty = true; });
   [$(".stage"), $("#answer")].forEach((x) => watch.observe(x));
-  still.addEventListener("change", () => { dirty = true; if (still.matches && !making) play(false); });
+  const calmNote = () => put($("#calm-note"), still.matches ? say("calm") : "");
+  calmNote();
+  still.addEventListener("change", () => { painter = null; dirty = true; calmNote(); if (still.matches && !making) play(false); });
   rebuild();
   player.duration = 20000;
   show(20000, 0);
@@ -798,7 +822,8 @@
   requestAnimationFrame(frame);
   if (location.hash === "#make") open("song", false);
 
-  (async () => {
+  if (Sound.deaf) put($("#song-note"), say("deaf"));
+  else (async () => {
     const starts = example.cues.flatMap((c) => (c.words.length ? c.words.map((w) => w.start) : c.text ? [c.start] : []));
     example.buffer = await Sound.example(20, starts);
     example.sound = await Sound.analyse(example.buffer);

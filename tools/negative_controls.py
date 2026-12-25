@@ -21,6 +21,7 @@ UNIT = "tests/unit/"
 TIMELINE, PLAYER, EDIT = UNIT + "test_timeline.py", UNIT + "test_player.py", UNIT + "test_editing.py"
 STORAGE, LRC, NET = UNIT + "test_storage.py", UNIT + "test_lrc.py", "tests/integration/test_network.py"
 VIDEO, VERIFY = "tests/system/test_render.py", "tests/integration/test_verify.py"
+WEB, MOTION = UNIT + "test_web.py", UNIT + "test_motion.py"
 TUI, STUDIO = "tests/integration/test_tui.py", "tests/integration/test_studio.py"
 
 #: what breaks, file, right line, wrong line, tests that must notice
@@ -59,29 +60,43 @@ RULES = (
     ("motion ignores the setting", "studio/anim.py", "return _wanted and _system_allows()", "return True", STUDIO),
     ("the lead-in is forgotten", "tui/app.py", "self._from = max(0, self._lyrics_from - self.shown.pre_roll_ms)", "self._from = self._lyrics_from", TUI),
     ("large letters are used for any script", "tui/letters.py", "all(_dots(g) is not None for g", "all(True for g", TUI),
+    ("a project that cannot be opened again is saved", "storage/projects.py", "        from_json(Project, body)\n", "        pass\n", STORAGE),
+    ("a package's project arrives in pieces", "storage/projects.py", '_place(ready / ("project" + SUFFIX), folder / ("project" + SUFFIX))', '(folder / ("project" + SUFFIX)).write_bytes((ready / ("project" + SUFFIX)).read_bytes())', STORAGE),
+    ("the last good backup is written over", "storage/projects.py", 'write_atomic(path.with_name(path.name + ".bak"), path.read_bytes())', 'path.with_name(path.name + ".bak").write_bytes(path.read_bytes())', STORAGE),
+    ("a failed image sequence loses the old one", "render/pipeline.py", "                old.rename(out)\n", "                pass\n", VIDEO),
+    ("an offset may be of any size", "lyrics/lrc.py", "MAX_OFFSET_MS = 600_000", "MAX_OFFSET_MS = 10**15", LRC),
+    ("marks have no limit", "domain/editing.py", "    _room(project.markers, MAX_MARKERS)\n", "", EDIT),
+    ("reduced motion keeps the moving bars", "domain/theme.py", '        visualizer=replace(theme.visualizer, kind="none"),\n', "", MOTION),
+    ("the page's video begins one frame late", "../../web/mp4.js", "x - first - i", "x - i", WEB),
+    ("the page puts picture pieces in the wrong place", "../../web/mp4.js", "base + c.start", "base + c.start + 1", WEB),
 )  # fmt: skip
+
+
+#: Nothing broken: these must pass in the copy, or a red result below would prove nothing.
+WHOLE = tuple(("the untouched copy", "__init__.py", "", "", tests) for tests in dict.fromkeys(r[4] for r in RULES))
 
 
 def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
     name, file, right, wrong, tests = rule
     with tempfile.TemporaryDirectory(prefix="lyritty-control-") as folder:
         copy = Path(folder)
-        for part in ("src", "tests", "scripts"):
+        for part in ("src", "tests", "scripts", "tools", "web", "docs"):
             shutil.copytree(ROOT / part, copy / part, ignore=shutil.ignore_patterns("__pycache__"))
-        for part in ("pyproject.toml", "docs/schemas"):
-            source, target = ROOT / part, copy / part
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(source, target) if source.is_dir() else shutil.copy2(source, target)
+        for part in ("pyproject.toml", "README.md", "README.pt-BR.md"):
+            shutil.copy2(ROOT / part, copy / part)
         code = copy / SRC / file
         text = code.read_text("utf-8")
-        if text.count(right) != 1:
+        if right and text.count(right) != 1:
             return False, f"{name}: the line to break was not found once; update this script"
         env = {**os.environ, "PYTHONPATH": str(copy / "src"), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         command = [sys.executable, "-m", "pytest", tests, "-x", "-q", "-p", "no:cacheprovider", "--tb=line"]
-        code.write_text(text.replace(right, wrong), "utf-8")
+        if right:
+            code.write_text(text.replace(right, wrong), "utf-8")
         done = subprocess.run(
             command, cwd=copy, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240
         )
+        if not right:
+            return done.returncode == 0, f"{name} passes {tests}"
         # 1 means tests failed. Anything else means they did not run, which proves nothing.
         failed = [line for line in done.stdout.splitlines() if line.startswith("FAILED tests/")]
         return done.returncode == 1 and bool(failed), f"{name}: " + (
@@ -94,11 +109,16 @@ def check(rule: tuple[str, str, str, str, str]) -> tuple[bool, str]:
 def main() -> int:
     wanted = " ".join(sys.argv[1:])  # part of a name runs only the matching rules
     with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(check, [r for r in RULES if wanted in r[0]]))
+        rules = [r for r in RULES if wanted in r[0]]
+        whole = list(pool.map(check, [r for r in WHOLE if r[4] in {x[4] for x in rules}]))
+        results = list(pool.map(check, rules))
+    for ok, note in whole:
+        if not ok:
+            print("FAIL", note)
     for ok, note in results:
         print("ok  " if ok else "FAIL", note)
     print(f"{sum(ok for ok, _ in results)} of {len(results)} broken rules were noticed")
-    return 0 if all(ok for ok, _ in results) else 1
+    return 0 if all(ok for ok, _ in whole + results) else 1
 
 
 if __name__ == "__main__":

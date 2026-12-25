@@ -378,6 +378,27 @@
       ]
     },
     {
+      "id": "FR-041",
+      "statement": "Web Studio: load a song, write or open the lyrics, mark the time and choose a look in the browser, without an account",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_web.py::test_the_page_reads_lyrics_as_the_program_does",
+        "tests/unit/test_web.py::test_any_mixture_of_lyrics_markup_is_read_the_same_way",
+        "tests/unit/test_web.py::test_at_every_moment_the_page_shows_what_the_program_shows",
+        "tests/unit/test_web.py::test_the_page_saves_a_file_the_program_reads_back",
+        "tests/unit/test_web.py::test_both_languages_say_the_same_things",
+        "tests/unit/test_web.py::test_the_page_can_be_read_in_every_look"
+      ]
+    },
+    {
+      "id": "FR-042",
+      "statement": "Web Studio: save the video as MP4 without a server",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_web.py::test_a_video_made_in_the_page_shows_every_frame_from_the_first_moment"
+      ]
+    },
+    {
       "id": "NFR-001",
       "statement": "Offline local use; optional lookups do not block normal workflow",
       "source": "docs/product/requirements.md",
@@ -535,6 +556,26 @@
       "statement": "Pictures in the documents come from the real program, with material that may be published",
       "source": "docs/product/requirements.md",
       "verified_by": []
+    },
+    {
+      "id": "NFR-020",
+      "statement": "What a visitor opens on the web page never leaves the browser; the page loads nothing from other sites",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_web.py::test_the_page_loads_only_its_own_files",
+        "tests/unit/test_web.py::test_no_script_of_the_page_talks_to_the_network"
+      ]
+    },
+    {
+      "id": "NFR-021",
+      "statement": "A project that LyriTTY writes can be opened again, and a failure while writing or unpacking leaves what was there before",
+      "source": "docs/product/requirements.md",
+      "verified_by": [
+        "tests/unit/test_storage.py::test_whatever_the_disk_refuses_nothing_is_left_and_trying_again_works",
+        "tests/unit/test_storage.py::test_being_killed_halfway_never_leaves_half_a_project",
+        "tests/unit/test_storage.py::test_what_could_not_be_opened_again_is_never_saved_over_good_work",
+        "tests/unit/test_editing.py::test_whatever_is_edited_the_project_can_be_saved_and_opened_again"
+      ]
     }
   ]
 }

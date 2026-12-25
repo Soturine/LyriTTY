@@ -101,6 +101,7 @@ def calm(theme: Theme) -> Theme:
         theme,
         motion=replace(theme.motion, reveal="cut", blink_ms=0, enter_ms=0, exit_ms=0, pulse=0.0, glitch=0.0),
         effects=replace(theme.effects, scanlines=0.0),
+        visualizer=replace(theme.visualizer, kind="none"),
     )
 
 

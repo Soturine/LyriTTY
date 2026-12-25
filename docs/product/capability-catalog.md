@@ -35,11 +35,12 @@
 | C-29 | Developer tutorial, original demo, GIF/video samples | Each release | PARTIAL: guide and example, no demo video | No protected music reused |
 | C-30 | Assurance via Derivanta Framework/Engine and Assertiva | Each checkpoint | RUNNING | Not an application runtime dependency |
 | C-31 | Real-time web/Spotify lyrics source, ripping, downloader or DRM bypass | None | OUT_OF_SCOPE | Rights/platform boundaries |
+| C-32 | Web Studio: the short version of the program inside a browser, without a server | 0.6 | IMPLEMENTED, not tried in Safari or on phones (G-20) | Same reading of lyrics as the program; nothing leaves the browser |
 | C-32 | Cloud account, online user library, hosted AI API | None initially | OUT_OF_SCOPE | Preserve offline/local-first |
 
 ## Definition of full product vs viable sequence
-C-01 to C-30 are the full vision. Scope grows only with user value and evidence, not feature counts.
+C-01 to C-30 and C-32 are the full vision. Scope grows only with user value and evidence, not feature counts.
 
 ## Functional mapping
-FR-001→C-01; FR-002/003/004→C-02/C-06; FR-005→C-01/C-05; FR-006/007→C-03/C-04; FR-008/009→C-05/C-28; FR-010→C-07; FR-011/012→C-08/C-09; FR-013/014/017→C-10/C-11/C-12; FR-015/016→C-18/C-25; FR-018→C-15/C-16/C-27; FR-019→C-17/C-19/C-26; FR-020→C-20; FR-021→C-21, with Spotify restriction. NFR-001–012 constrain all milestones. When a deferred capability becomes committed, create approved FR/NFR and tests.
+FR-001→C-01; FR-002/003/004→C-02/C-06; FR-005→C-01/C-05; FR-006/007→C-03/C-04; FR-008/009→C-05/C-28; FR-010→C-07; FR-011/012→C-08/C-09; FR-013/014/017→C-10/C-11/C-12; FR-015/016→C-18/C-25; FR-018→C-15/C-16/C-27; FR-019→C-17/C-19/C-26; FR-020→C-20; FR-021→C-21, with Spotify restriction; FR-041/042→C-32. NFR-001–012 constrain all milestones. When a deferred capability becomes committed, create approved FR/NFR and tests.
 

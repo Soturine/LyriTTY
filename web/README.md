@@ -15,7 +15,8 @@ Open `.local/site/index.html`, or give another folder as an argument. The Studio
 | `engine.js` | Reads lyrics and says what is on screen at a given millisecond, as the Python code does |
 | `painter.js` | Draws that on a canvas: the page, the preview and the video |
 | `sound.js` | Decodes the song, works out the wave and the bars, and follows what is being heard |
-| `film.js` | Encodes the video frame by frame and writes the MP4 |
+| `film.js` | Draws and encodes the video frame by frame |
+| `mp4.js` | Writes the MP4 file |
 | `page.js` | The player, the editor and everything that can be pressed |
 
 The looks and the example lyrics come from the program (`data.js`, written by the build). `tests/unit/test_web.py` compares the two engines and checks the languages, the contrast of every look, and that nothing is loaded from or sent to other sites.

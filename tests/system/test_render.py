@@ -227,6 +227,19 @@ def test_hostile_file_names_are_just_names(tmp_path, name):
     assert [p.name for p in tmp_path.iterdir()] == [name]
 
 
+def test_a_video_with_reduced_motion_holds_still_while_a_line_is_shown(tmp_path):
+    path = write_wav(tmp_path / "s.wav", tones(2, [(0.2, 0.5, 200), (1.0, 0.4, 3000)]))
+    work = Workspace(project(("one", 0, 2000)))
+    work.attach_audio(path)
+    change = {}
+    for still in (False, True):
+        made = render(job(tmp_path, work.project, 0, 1500, f"{still}.mp4", theme=builtin("classic-terminal"),
+                          audio=work.audio, analysis=work.analysis(), reduced_motion=still))  # fmt: skip
+        change[still] = int(np.abs(np.diff(frames(made.out).astype(int), axis=0)).max())
+    assert change[False] > 60, change
+    assert change[True] < 25, change
+
+
 def test_fades_touch_picture_and_sound(tmp_path):
     audio = decode(write_wav(tmp_path / "a.wav", tones(2.0, [(0, 2, 1000)])))
     theme = replace(PLAIN, palette=replace(PLAIN.palette, background="#FFFFFF", background_end="#FFFFFF"))

@@ -27,7 +27,7 @@ ADDRESS = "https://soturine.github.io/LyriTTY/"
 #: language -> (folder in the site, the other language)
 LANGUAGES = {"en": ("", "pt-BR"), "pt-BR": ("pt-BR/", "en")}
 FIRST_LOOK = "retro-dos"
-SCRIPTS = ("engine.js", "painter.js", "sound.js", "film.js", "page.js")
+SCRIPTS = ("engine.js", "painter.js", "sound.js", "mp4.js", "film.js", "page.js")
 RECORDINGS = ("studio", "vscode-terminal")
 
 

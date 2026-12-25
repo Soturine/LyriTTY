@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import struct
 from dataclasses import asdict, replace
 from pathlib import Path
 
@@ -155,6 +156,102 @@ def test_the_page_saves_a_file_the_program_reads_back(js):
 
 
 # -- the finished page -----------------------------------------------------------------------------------------------
+
+
+#: What a browser has and Qt's script engine has not.
+BROWSER = """
+Array.prototype.flat = function (deep) {
+  return this.reduce((out, x) => out.concat(Array.isArray(x) && deep > 0 ? x.flat(deep - 1) : [x]), []);
+};
+Array.prototype.flatMap = function (f) { return this.map(f).flat(1); };
+var Blob = function (parts) {
+  this.data = parts.flatMap((p) => (p instanceof Blob ? p.data : Array.from(p)));
+  this.size = this.data.length;
+};
+var TextEncoder = function () { this.encode = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0)); };
+undefined"""
+
+MOVIE = """
+function movie(pictures, sounds, seconds) {
+  const track = (kind, scale, step, times, first) => {
+    const t = new Mp4.Track(kind, scale, step);
+    times.forEach((at, i) => t.push({
+      byteLength: 3, type: i % 60 ? "delta" : "key", timestamp: at,
+      copyTo: (b) => b.set([first, i >> 8, i & 255]),
+    }));
+    t.close();
+    return Object.assign(t, { entry: new Uint8Array(8), skip: 1024 });
+  };
+  const v = track("video", 30000, 1000, pictures, 7), a = track("audio", 48000, 1024, sounds, 9);
+  v.order();
+  return JSON.stringify(Mp4.write([v, a], seconds).data);
+}
+undefined"""
+
+
+def boxes(data: bytes, at: int = 0, path: str = "") -> dict[str, bytes]:
+    """Every box of an MP4 by its path; the second track's boxes start with trak2."""
+    found: dict[str, bytes] = {}
+    while at < len(data):
+        size, name = struct.unpack_from(">I", data, at)[0], data[at + 4 : at + 8].decode()
+        assert 8 <= size <= len(data) - at, f"{path}/{name} does not fit"
+        if name == "trak" and "trak/tkhd" in found:
+            name = "trak2"
+        inside = data[at + 8 : at + size]
+        found[name] = inside
+        if name in ("moov", "trak", "trak2", "edts", "mdia", "minf", "stbl"):
+            found |= {(k if name == "moov" else f"{name}/{k}"): v for k, v in boxes(inside, 0, name).items()}
+        at += size
+    return found
+
+
+def shown_order(file: bytes, track: str, first: int) -> list[int]:
+    """The time of every sample as a player reads the tables, in steps from the first moment that is shown."""
+    b = {k.rsplit("/", 1)[-1]: v for k, v in boxes(file).items() if k.startswith(f"{track}/")}
+    numbers = {
+        k: struct.unpack(f">{len(v) // 4}I", v[: len(v) // 4 * 4]) for k, v in b.items() if k not in ("hdlr", "tkhd")
+    }
+    count, step = numbers["stts"][2:4]
+    shifts = (
+        [x for n, by in zip(numbers["ctts"][2::2], numbers["ctts"][3::2], strict=True) for x in [by] * n]
+        if "ctts" in numbers
+        else [0] * count
+    )
+    assert len(shifts) == count == numbers["stsz"][2]
+    # the samples are where the tables say
+    offsets, runs, k = numbers["stco"][2:], numbers["stsc"][2:], 0
+    for chunk, offset in enumerate(offsets, 1):
+        held = next(runs[i + 1] for i in range(len(runs) - 3, -1, -3) if runs[i] <= chunk)
+        for j in range(held):
+            assert file[offset + 3 * j : offset + 3 * j + 3] == bytes([first, k >> 8, k & 255])
+            k += 1
+    assert k == count
+    times = [i * step + shift - numbers["elst"][3] for i, shift in enumerate(shifts)]
+    assert all(t % step == 0 for t in times) or track == "trak2"
+    return [t // step for t in times]
+
+
+ORDERS = {
+    "in order": lambda n: list(range(n)),
+    "one late, as Firefox sends them": lambda n: [1, 3, 2, *range(4, n + 1)] if n > 3 else list(range(1, n + 1)),
+    "groups of four": lambda n: sorted(range(n), key=lambda i: (i + 3) // 4 * 8 + (i % 4 != 0) * (1 + i % 4)),
+}
+
+
+@pytest.mark.parametrize("order", ORDERS)
+@pytest.mark.parametrize("n", [1, 14, 15, 16, 200])
+def test_a_video_made_in_the_page_shows_every_frame_from_the_first_moment(js, order, n):
+    """Firefox numbers pictures from one: the file once began a frame late there, and players dropped the last one."""
+    for code in (BROWSER, (WEB / "mp4.js").read_text("utf-8") + "\nundefined", MOVIE):
+        js(code)
+    numbers = ORDERS[order](n)
+    assert len(set(numbers)) == n
+    pictures = [round(i * 1e6 / 30) for i in numbers]
+    sounds = [round(i * 1024 * 1e6 / 48000) for i in range(max(2, n * 2))]
+    file = bytes(js(f"movie({pictures}, {sounds}, {n / 30})"))
+    low = min(numbers)
+    assert shown_order(file, "trak", 7) == [i - low for i in numbers]
+    assert shown_order(file, "trak2", 9)[:2] == [-1, 0]
 
 
 @pytest.fixture(scope="module")
