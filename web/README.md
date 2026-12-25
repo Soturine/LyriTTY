@@ -44,7 +44,7 @@ By hand on 2026-12-24, in Chrome: tapping with Enter, undo, dragging a line, ten
 ## Publishing
 The page is at https://soturine.github.io/LyriTTY/, served by GitHub Pages from the root of the branch `gh-pages`. That branch holds only the built folder, so the project's internal documents are not part of the site.
 
-**It publishes itself.** When something the page is made of changes on `main`, [the workflow](../.github/workflows/site.yml) runs `verify.py quick`, builds the page, commits it to `gh-pages` with the name of the commit it came from, and compares every published file with the built one. If the checks or the build fail, nothing is published and the old page stays. It opens no browser: run `check_browsers.mjs` before merging.
+**It publishes itself.** When something the page is made of changes on `main`, [the workflow](../.github/workflows/site.yml) runs the tests the page depends on, builds it, commits it to `gh-pages` with the name of the commit it came from, and compares every published file with the built one. If the checks or the build fail, nothing is published and the old page stays. It opens no browser: run `check_browsers.mjs` before merging.
 
 - **To publish without a change:** `gh workflow run site.yml`
 - **To see what happened:** `gh run list --workflow site.yml`

@@ -36,7 +36,10 @@ jobs:
           persist-credentials: false
       - run: python -m pip install uv==0.14.0
       - run: python -m uv sync --frozen --extra studio
-      - run: python -m uv run --no-sync python scripts/verify.py quick
+      # What the page depends on. The other tests need FFmpeg, sound or a terminal: scripts/verify.py, before the merge.
+      - run: >-
+          python -m uv run --no-sync python -m pytest -q -n auto tests/unit/test_web.py tests/unit/test_lrc.py
+          tests/unit/test_motion.py tests/unit/test_timeline.py tests/unit/test_docs.py
       - run: python -m uv run --no-sync python tools/build_site.py site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -67,7 +70,9 @@ jobs:
           path: site
       - name: Commit the new files to gh-pages
         run: |
-          test -s site/index.html && test -s site/pt-BR/index.html
+          for page in index.html pt-BR/index.html; do
+            [ -s "site/$page" ] || { echo "$page is missing or empty"; exit 1; }
+          done
           find pages -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -a site/. pages/
           cd pages
