@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import platformdirs
@@ -28,6 +29,21 @@ def sha256_file(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def move(source: Path, target: Path, *, over: bool = False) -> None:
+    """Give finished work its final name. On Windows an antivirus may hold what was just written for a moment."""
+    for wait in (0.05, 0.1, 0.2, 0.4, 0.0):
+        try:
+            if over:
+                source.replace(target)
+            else:
+                source.rename(target)
+            return
+        except PermissionError:
+            if not wait:
+                raise
+            time.sleep(wait)
+
+
 def write_atomic(path: Path, data: bytes) -> None:
     """Write next to the target and rename, so a crash or full disk never leaves half a file."""
     tmp: Path | None = None
@@ -39,7 +55,7 @@ def write_atomic(path: Path, data: bytes) -> None:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        tmp.replace(path)
+        move(tmp, path, over=True)
         tmp = None
     except OSError as exc:
         raise OutputError(

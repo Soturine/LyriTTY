@@ -1,6 +1,6 @@
 # Product vision and positioning
 
-**Status:** approved direction, implemented in 0.6.0rc1, a release candidate. **Written:** 2026-11-03. What is still missing is in the [gap register](../engineering/gaps.md).
+**Status:** approved direction, implemented in 0.6.0rc2, a release candidate. **Written:** 2026-11-03. What is still missing is in the [gap register](../engineering/gaps.md).
 
 ## Problem and audiences
 Terminal lyrics TikTok demonstrations are visually attractive but often depend on hardcoded text/delays. Creative video tools can be difficult to install and may obscure timing control. LyriTTY targets (1) casual creators seeking a video quickly, (2) music listeners who enjoy terminal aesthetics, (3) developers seeking programmable visualizations, and (4) independent musicians showcasing their own authorized music.

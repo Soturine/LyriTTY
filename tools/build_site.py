@@ -16,18 +16,20 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
+import lyritty
 from lyritty import __version__
 from lyritty.domain.codec import to_json
 from lyritty.domain.theme import BUILTIN, Theme
 
 ROOT = Path(__file__).parents[1]
 WEB = ROOT / "web"
+EXAMPLE = Path(lyritty.__file__).parent / "assets" / "signal.elrc"
 REPOSITORY = "https://github.com/Soturine/LyriTTY"
 ADDRESS = "https://soturine.github.io/LyriTTY/"
 #: language -> (folder in the site, the other language)
 LANGUAGES = {"en": ("", "pt-BR"), "pt-BR": ("pt-BR/", "en")}
 FIRST_LOOK = "retro-dos"
-SCRIPTS = ("engine.js", "painter.js", "sound.js", "film.js", "page.js")
+SCRIPTS = ("engine.js", "painter.js", "sound.js", "mp4.js", "film.js", "page.js")
 RECORDINGS = ("studio", "vscode-terminal")
 
 
@@ -113,7 +115,7 @@ def build(out: Path) -> None:
     write(out / "style.css", style + (WEB / "style.css").read_text("utf-8"))
     for name in SCRIPTS:
         shutil.copyfile(WEB / name, out / name)
-    example = re.sub(r"^\[[a-z]+:.*\]\n", "", (ROOT / "src/lyritty/assets/signal.elrc").read_text("utf-8"), flags=re.M)
+    example = re.sub(r"^\[[a-z]+:.*\]\n", "", EXAMPLE.read_text("utf-8"), flags=re.M)
     data = {"looks": found, "first": FIRST_LOOK, "example": example}
     write(out / "data.js", '"use strict";\nvar Data = ' + json.dumps(data, ensure_ascii=False) + ";\n")
     write(out / ".nojekyll", "")
@@ -148,7 +150,7 @@ def pictures(out: Path) -> None:
             frame = following.copy()
         frame.save(str(out / "media" / f"{name}.png"))
     theme = next(t for t in BUILTIN if t.id == FIRST_LOOK)
-    lyrics = parse_lrc((ROOT / "src/lyritty/assets/signal.elrc").read_text("utf-8")).lyrics
+    lyrics = parse_lrc(EXAMPLE.read_text("utf-8")).lyrics
     state = evaluate(Timeline(lyrics.cues), theme.motion, 6100)
     FramePainter(theme, 1280, 640, title="LyriTTY").image(state).save(str(out / "media" / "share.png"))
     del app

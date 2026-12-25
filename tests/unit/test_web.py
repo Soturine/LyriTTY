@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import random
 import re
-from dataclasses import asdict
+import struct
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
 from tools import build_site
 
-from lyritty.domain.cues import Cue, Word
+from lyritty.domain.cues import Cue, Lyrics, Word
 from lyritty.domain.theme import BUILTIN
 from lyritty.domain.timeline import Timeline
 from lyritty.lyrics.files import parse_text
@@ -72,6 +73,40 @@ def test_the_page_reads_lyrics_as_the_program_does(js, name):
     assert set(there["problems"]) == errors
 
 
+PIECES = [
+    "[00:01.00]", "[00:02.5]", "[0:3]", "[99:59.999]", "[100:00.00]", "[00:61.00]", "[1:2:30]", "[-1:00]", "[00:04.00",
+    "[2x]", "<00:01.00>", "<00:02.00>", "<00:02.50>", "<00:61>", "<1:2:3>", "<-0:02>", "<0x:1>", "[offset:-250]",
+    "[offset:1_0]", "[offset:+7 ]", "[offset:9999999]", "[ti:x]", "[ar : y]", "[#:z]", "Night", "turns", "ação", " ",
+    "  ",
+    "\t", "\u00a0", "\u200b", "\ufeff", "\x1c", "\x85", "\u2028", "\r", "\r\n", "\n", "\n", "\n", "\x0b", "\x00",
+    "\x1b[2J",
+    "\u0663", "[\u0660\u0660:\u0660\u0661]", "<", "]", ":", "1", "-->", "00:00:01,000 --> 00:00:02,000",
+    "WEBVTT", "&amp;",
+    "00:01.000 --> 00:03.5", "1:00:00.000 --> 1:00:01.000", "&lt;b&gt;", "&#233;", "&#x41;", "<i>", "</i>", "\u3000",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("suffix", [".lrc", ".srt", ".vtt", ".txt"])
+def test_any_mixture_of_lyrics_markup_is_read_the_same_way(js, suffix):
+    rng = random.Random(suffix)
+    texts = ["".join(rng.choices(PIECES, k=rng.randint(1, 20))) for _ in range(500)]
+    got = js(f"""JSON.stringify({json.dumps(texts)}.map((text) => {{
+      const r = Engine.read(text, {json.dumps(suffix)});
+      return [r.cues, r.offset, Array.from(new Set(r.problems)).sort((a, b) => a - b), Engine.write(r.cues, 40)];
+    }}))""")
+    for text, there in zip(texts, got, strict=True):
+        here = parse_text(text, suffix)
+        errors = sorted({d.line for d in here.diagnostics if d.level == "error"})
+        saved = write_lrc(Lyrics(here.lyrics.cues), enhanced=True, offset_ms=40)[0]
+        assert there == [as_js(here.lyrics.cues), here.offset_ms, errors, saved], ascii(text)
+
+
+def test_lines_of_the_same_moment_are_saved_in_their_order(js):
+    text = "[00:01.00][00:01.00]\n[00:01.00][1:2:30]1"
+    saved = js(f"JSON.stringify(Engine.write(Engine.read({json.dumps(text)}, '.lrc').cues))")
+    assert saved == "[00:01.000]\n[00:01.000]\n[00:01.000]1\n[01:02.300]1\n"
+
+
 def random_cues(rng: random.Random) -> tuple[Cue, ...]:
     cues, at = [], 0
     for i in range(rng.randint(1, 12)):
@@ -93,6 +128,8 @@ def test_at_every_moment_the_page_shows_what_the_program_shows(js):
     for case in range(60):
         cues, theme = random_cues(rng), BUILTIN[case % len(BUILTIN)]
         duration, offset, calm = rng.choice((None, 30_000)), rng.choice((0, -900, 450)), case % 7 == 0
+        if case % 5 == 0:  # word times that begin before their own line
+            cues = tuple(replace(c, start_ms=c.start_ms + 400, end_ms=None) if c.words else c for c in cues)
         moments = [rng.randint(-500, 34_000) for _ in range(60)]
         moments += [m for c in cues if c.start_ms is not None for m in (c.start_ms + offset, c.start_ms + offset - 1)]
         timeline = Timeline(cues, duration, offset)
@@ -125,6 +162,102 @@ def test_the_page_saves_a_file_the_program_reads_back(js):
 
 
 # -- the finished page -----------------------------------------------------------------------------------------------
+
+
+#: What a browser has and Qt's script engine has not.
+BROWSER = """
+Array.prototype.flat = function (deep) {
+  return this.reduce((out, x) => out.concat(Array.isArray(x) && deep > 0 ? x.flat(deep - 1) : [x]), []);
+};
+Array.prototype.flatMap = function (f) { return this.map(f).flat(1); };
+var Blob = function (parts) {
+  this.data = parts.flatMap((p) => (p instanceof Blob ? p.data : Array.from(p)));
+  this.size = this.data.length;
+};
+var TextEncoder = function () { this.encode = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0)); };
+undefined"""
+
+MOVIE = """
+function movie(pictures, sounds, seconds) {
+  const track = (kind, scale, step, times, first) => {
+    const t = new Mp4.Track(kind, scale, step);
+    times.forEach((at, i) => t.push({
+      byteLength: 3, type: i % 60 ? "delta" : "key", timestamp: at,
+      copyTo: (b) => b.set([first, i >> 8, i & 255]),
+    }));
+    t.close();
+    return Object.assign(t, { entry: new Uint8Array(8), skip: 1024 });
+  };
+  const v = track("video", 30000, 1000, pictures, 7), a = track("audio", 48000, 1024, sounds, 9);
+  v.order();
+  return JSON.stringify(Mp4.write([v, a], seconds).data);
+}
+undefined"""
+
+
+def boxes(data: bytes, at: int = 0, path: str = "") -> dict[str, bytes]:
+    """Every box of an MP4 by its path; the second track's boxes start with trak2."""
+    found: dict[str, bytes] = {}
+    while at < len(data):
+        size, name = struct.unpack_from(">I", data, at)[0], data[at + 4 : at + 8].decode()
+        assert 8 <= size <= len(data) - at, f"{path}/{name} does not fit"
+        if name == "trak" and "trak/tkhd" in found:
+            name = "trak2"
+        inside = data[at + 8 : at + size]
+        found[name] = inside
+        if name in ("moov", "trak", "trak2", "edts", "mdia", "minf", "stbl"):
+            found |= {(k if name == "moov" else f"{name}/{k}"): v for k, v in boxes(inside, 0, name).items()}
+        at += size
+    return found
+
+
+def shown_order(file: bytes, track: str, first: int) -> list[int]:
+    """The time of every sample as a player reads the tables, in steps from the first moment that is shown."""
+    b = {k.rsplit("/", 1)[-1]: v for k, v in boxes(file).items() if k.startswith(f"{track}/")}
+    numbers = {
+        k: struct.unpack(f">{len(v) // 4}I", v[: len(v) // 4 * 4]) for k, v in b.items() if k not in ("hdlr", "tkhd")
+    }
+    count, step = numbers["stts"][2:4]
+    shifts = (
+        [x for n, by in zip(numbers["ctts"][2::2], numbers["ctts"][3::2], strict=True) for x in [by] * n]
+        if "ctts" in numbers
+        else [0] * count
+    )
+    assert len(shifts) == count == numbers["stsz"][2]
+    # the samples are where the tables say
+    offsets, runs, k = numbers["stco"][2:], numbers["stsc"][2:], 0
+    for chunk, offset in enumerate(offsets, 1):
+        held = next(runs[i + 1] for i in range(len(runs) - 3, -1, -3) if runs[i] <= chunk)
+        for j in range(held):
+            assert file[offset + 3 * j : offset + 3 * j + 3] == bytes([first, k >> 8, k & 255])
+            k += 1
+    assert k == count
+    times = [i * step + shift - numbers["elst"][3] for i, shift in enumerate(shifts)]
+    assert all(t % step == 0 for t in times) or track == "trak2"
+    return [t // step for t in times]
+
+
+ORDERS = {
+    "in order": lambda n: list(range(n)),
+    "one late, as Firefox sends them": lambda n: [1, 3, 2, *range(4, n + 1)] if n > 3 else list(range(1, n + 1)),
+    "groups of four": lambda n: sorted(range(n), key=lambda i: (i + 3) // 4 * 8 + (i % 4 != 0) * (1 + i % 4)),
+}
+
+
+@pytest.mark.parametrize("order", ORDERS)
+@pytest.mark.parametrize("n", [1, 14, 15, 16, 200])
+def test_a_video_made_in_the_page_shows_every_frame_from_the_first_moment(js, order, n):
+    """Firefox numbers pictures from one: the file once began a frame late there, and players dropped the last one."""
+    for code in (BROWSER, (WEB / "mp4.js").read_text("utf-8") + "\nundefined", MOVIE):
+        js(code)
+    numbers = ORDERS[order](n)
+    assert len(set(numbers)) == n
+    pictures = [round(i * 1e6 / 30) for i in numbers]
+    sounds = [round(i * 1024 * 1e6 / 48000) for i in range(max(2, n * 2))]
+    file = bytes(js(f"movie({pictures}, {sounds}, {n / 30})"))
+    low = min(numbers)
+    assert shown_order(file, "trak", 7) == [i - low for i in numbers]
+    assert shown_order(file, "trak2", 9)[:2] == [-1, 0]
 
 
 @pytest.fixture(scope="module")

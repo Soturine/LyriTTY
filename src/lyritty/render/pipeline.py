@@ -32,6 +32,7 @@ from lyritty.errors import Cancelled, InputError, LyrittyError, OutputError
 from lyritty.motion.evaluator import FrameState, evaluate
 from lyritty.render import ffmpeg
 from lyritty.render.spec import MAX_GIF_MS, SUFFIX, RenderSpec
+from lyritty.storage.files import move
 
 STALL_S = 120
 GIF_PASS_S = 600
@@ -327,7 +328,7 @@ def _feed(
     motion = calm(job.theme).motion if job.reduced_motion else job.theme.motion
     timeline = project.timeline()
     bands = job.theme.visualizer.bands
-    show_levels = job.analysis is not None and job.theme.visualizer.kind != "none"
+    show_levels = job.analysis is not None and painter.theme.visualizer.kind != "none"
     length = job.end_ms - job.start_ms
     last_key: object = None
     last: QImage | None = None
@@ -423,12 +424,19 @@ def _publish(made: Path, out: Path, overwrite: bool) -> str:
         if out.exists():
             if not overwrite or not _only_frames(out):
                 raise OutputError("output-exists", f"{out.name} exists and is not a LyriTTY image sequence.")
-            shutil.rmtree(out)
-        made.rename(out)
+            old = made.with_name("old")  # inside the temporary folder: gone at the end, and back again on failure
+            move(out, old)
+            try:
+                move(made, out)
+            except OSError:
+                move(old, out)
+                raise
+        else:
+            move(made, out)
         return digest.hexdigest()
     with made.open("rb") as f:
         value = hashlib.file_digest(f, "sha256").hexdigest()
-    made.replace(out)
+    move(made, out, over=True)
     return value
 
 
@@ -541,16 +549,17 @@ def contact_sheet(job: Job, columns: int = 4, rows: int = 2) -> Path:
 
 
 def _save_image(image: Any, out: Path) -> Path:
-    out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.stem}.tmp{out.suffix}")
     try:
+        out.parent.mkdir(parents=True, exist_ok=True)
         if not image.save(str(tmp)):
             raise OutputError("write-failed", "The image could not be written.")
-        tmp.replace(out)
+        move(tmp, out, over=True)
     except OSError as exc:
         raise OutputError("write-failed", f"The image could not be written: {exc.strerror or exc}") from exc
     finally:
-        tmp.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
     return out
 
 

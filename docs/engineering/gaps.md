@@ -13,15 +13,15 @@ What is missing, why, and what would close it. A gap leaves this list only with 
 | G-09 | Code signing | NEEDS_OWNER | Costs money and needs an identity | A certificate; until then Windows may warn on first run |
 | G-10 | Installer in the usual Windows format | DEFERRED | Compared on 2026-12-24. MSIX needs a signature to install at all. Inno Setup or NSIS would add a second unsigned program that asks to be trusted, and give little beyond the per-user script in the zip | Signing first (G-09), then Inno Setup |
 | G-11 | Continuous integration | NOT_CONFIGURED | The local command covers the same checks, and billing must not be touched | The owner allows Actions; the workflow then calls `scripts/verify.py` |
-| G-12 | Linux and macOS | NOT_TESTED | Windows first. The code avoids Windows-only calls outside marked branches | A run of `verify.py full` on each |
+| G-12 | Linux and macOS | PARTIAL | `verify.py full` passes on Debian in a container: no window, no sound device. macOS was never tried | A run on a real Linux desktop and on a Mac |
 | G-13 | Audio longer than 90 minutes | LIMIT | The whole song stays in memory, about 11 MB per minute | Decoding in parts, if someone needs it |
 | G-14 | Slower playback without changing pitch | LIMIT | Tapping does not need it, and a good time-stretcher is a new dependency | User demand |
 | G-15 | Word times from LRCLIB's own `lyricsfile` | DEFERRED | The API now offers them; reading YAML from the network needs a safe parser | A small strict reader with tests |
 | G-16 | Themes shared in a public gallery | OUT_OF_SCOPE | Needs a service and moderation | None planned |
 | G-17 | Filmed with a real phone | NOT_RUN | Needs a phone in front of the screen. Bands, focus and exposure depend on both | One take of the Studio and one of the VS Code terminal |
-| G-18 | Windows Terminal, WSL and other terminals | NOT_TESTED | The tests use the Windows console directly, and VS Code was driven by hand | `lyritty film --demo` in each |
+| G-18 | Windows Terminal, WSL and other terminals | NOT_TESTED | The tests use the Windows console and a Linux terminal directly, and VS Code was driven by hand | `lyritty film --demo` in each |
 | G-19 | Independent review | OPEN | The Engine asks for one at this risk level. The author cannot review their own work | A person who did not write it reads the [review packet](release-candidate-0.6.0.md#for-the-reviewer) |
-| G-20 | The web page in other browsers and on real phones | NOT_TESTED | Driven by a script in Chrome 1366 × 768 and at phone size on the development computer. `verify.py` checks its engine, texts, colours and privacy rules, but opens no browser | One song made into a video in Edge, Firefox, Safari and a phone; then the results in [web/README.md](../../web/README.md) |
+| G-20 | The web page in Safari and on real phones | NOT_TESTED | Chrome, Edge, Firefox and WebKit on Linux make correct videos ([measurements](measurements.md#web-page)). Safari and phones need the real thing. `verify.py` opens no browser; `tools/check_browsers.mjs` does, by hand | One song made into a video in Safari, on an iPhone and on an Android phone |
 
 ## Closed
 

@@ -230,7 +230,10 @@ def test_overlay_serves_only_its_page_and_state(overlay):
 
 def test_overlay_rejects_foreign_hosts_and_is_not_on_the_network(overlay):
     assert get(overlay, f"/{overlay.token}/state", host="evil.example")[0].status == 403
-    lan = socket.gethostbyname(socket.gethostname())
+    try:
+        lan = socket.gethostbyname(socket.gethostname())
+    except OSError:  # a computer without a network does not even know its own name
+        lan = "127.0.0.1"
     if lan.startswith("127."):
         pytest.skip("this machine has no LAN address")
     with socket.socket() as s:

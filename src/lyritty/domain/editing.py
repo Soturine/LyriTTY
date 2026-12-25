@@ -6,8 +6,8 @@ import itertools
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 
-from lyritty.domain.cues import MAX_TIME_MS, Cue, Word
-from lyritty.domain.project import Clip, Marker, Project, fresh_id
+from lyritty.domain.cues import MAX_TIME_MS, Cue, Word, check_length
+from lyritty.domain.project import MAX_CLIPS, MAX_MARKERS, Clip, Marker, Project, fresh_id
 from lyritty.errors import InputError
 from lyritty.motion import graphemes
 
@@ -19,6 +19,7 @@ def _clamp(ms: int) -> int:
 def _put(project: Project, cue: Cue) -> Project:
     i = project.lyrics.index(cue.id)
     cues = project.lyrics.cues
+    check_length(cue)
     return project.with_cues((*cues[:i], cue, *cues[i + 1 :]))
 
 
@@ -84,9 +85,10 @@ def set_end(project: Project, cue_id: str, end_ms: int | None) -> Project:
     cue = project.lyrics.get(cue_id)
     if cue.start_ms is None:
         raise InputError("cue-untimed", "Give this line a start time first.")
-    if end_ms is not None and end_ms <= cue.start_ms:
+    end = None if end_ms is None else _clamp(end_ms)
+    if end is not None and end <= cue.start_ms:
         raise InputError("end-before-start", "A line must end after it starts.")
-    return _put(project, replace(cue, end_ms=None if end_ms is None else _clamp(end_ms)))
+    return _put(project, replace(cue, end_ms=end))
 
 
 def set_offset(project: Project, cue_id: str, offset_ms: int) -> Project:
@@ -158,7 +160,8 @@ def estimate_words(project: Project, cue_id: str) -> Project:
     sizes = [max(1, graphemes.count(p)) for p in parts]
     total, at, words = sum(sizes), 0, []
     for p, n in zip(parts, sizes, strict=True):
-        words.append(Word(p, cue.start_ms + length * at // total, cue.start_ms + length * (at + n) // total))
+        begin, end = cue.start_ms + length * at // total, cue.start_ms + length * (at + n) // total
+        words.append(Word(p, _clamp(begin), _clamp(end)))
         at += n
     return _put(project, replace(cue, words=tuple(words), word_timing="estimated"))
 
@@ -252,13 +255,20 @@ def merge_cues(project: Project, cue_ids: Iterable[str]) -> Project:
         word_timing=("manual" if len(kinds) > 1 else kinds.pop()) if words else "none",
         translation=" ".join(c.translation for c in parts if c.translation),
     )
+    check_length(merged)
     out = [
         merged if c.id == parts[0].id else c for c in project.lyrics.cues if c.id == parts[0].id or c.id not in chosen
     ]
     return project.with_cues(_renumber(out))
 
 
+def _room(items: tuple[object, ...], limit: int) -> None:
+    if len(items) >= limit:
+        raise InputError("too-many-marks", f"A project can have up to {limit} of these.", "Remove one first.")
+
+
 def add_marker(project: Project, t_ms: int, name: str = "") -> Project:
+    _room(project.markers, MAX_MARKERS)
     new = fresh_id("m", {m.id for m in project.markers})
     marks = sorted((*project.markers, Marker(new, name[:80], _clamp(t_ms))), key=lambda m: m.t_ms)
     return replace(project, markers=tuple(marks))
@@ -272,6 +282,7 @@ def put_clip(project: Project, clip: Clip) -> Project:
     """Add a clip or replace the one with the same id."""
     if any(c.id == clip.id for c in project.clips):
         return replace(project, clips=tuple(clip if c.id == clip.id else c for c in project.clips))
+    _room(project.clips, MAX_CLIPS)
     return replace(project, clips=(*project.clips, clip))
 
 

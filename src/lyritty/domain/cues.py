@@ -6,8 +6,12 @@ from dataclasses import dataclass
 from typing import Literal
 
 from lyritty.domain.codec import spec
+from lyritty.errors import InputError
 
 MAX_TIME_MS = 24 * 3600 * 1000
+MAX_TEXT = 2000
+MAX_WORDS = 1000
+MAX_WORD_TEXT = 400
 
 WordTiming = Literal["none", "source", "manual", "estimated"]
 
@@ -16,7 +20,7 @@ WordTiming = Literal["none", "source", "manual", "estimated"]
 class Word:
     """A timed fragment. `text` keeps its own surrounding spaces so fragments join back into the line."""
 
-    text: str = spec(max_len=400)
+    text: str = spec(max_len=MAX_WORD_TEXT)
     start_ms: int = spec(lo=0, hi=MAX_TIME_MS)
     end_ms: int | None = spec(None, lo=0, hi=MAX_TIME_MS)
 
@@ -31,14 +35,14 @@ class Cue:
     """
 
     id: str = spec(max_len=64, pattern=r"[A-Za-z0-9_-]+")
-    text: str = spec(max_len=2000)
+    text: str = spec(max_len=MAX_TEXT)
     start_ms: int | None = spec(None, lo=0, hi=MAX_TIME_MS)
     end_ms: int | None = spec(None, lo=0, hi=MAX_TIME_MS)
     source_order: int = spec(0, lo=0, hi=1_000_000)
-    words: tuple[Word, ...] = spec((), max_len=1000)
+    words: tuple[Word, ...] = spec((), max_len=MAX_WORDS)
     word_timing: WordTiming = "none"
     offset_ms: int = spec(0, lo=-600_000, hi=600_000)
-    translation: str = spec("", max_len=2000)
+    translation: str = spec("", max_len=MAX_TEXT)
 
     def __post_init__(self) -> None:
         for value in (self.start_ms, self.end_ms):
@@ -63,6 +67,17 @@ class Cue:
     @property
     def is_timed(self) -> bool:
         return self.start_ms is not None
+
+
+def check_length(cue: Cue) -> Cue:
+    """Refuse a line that a project file could not hold, where it is made and not when it is saved."""
+    if (
+        max(len(cue.text), len(cue.translation)) > MAX_TEXT
+        or len(cue.words) > MAX_WORDS
+        or any(len(w.text) > MAX_WORD_TEXT for w in cue.words)
+    ):
+        raise InputError("line-too-long", f"Line {cue.source_order + 1} is too long.", "Split it into shorter lines.")
+    return cue
 
 
 @dataclass(frozen=True, slots=True)

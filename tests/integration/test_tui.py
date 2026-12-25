@@ -124,7 +124,10 @@ async def test_missing_device_continues_with_an_explicit_silent_label(monkeypatc
     monkeypatch.setattr(device, "start", refuse)
     async with app.run_test(size=(100, 24)) as pilot:
         await pilot.press("space")
-        await pilot.pause(0.4)
+        for _ in range(50):  # a busy computer may take longer to draw the label
+            await pilot.pause(0.1)
+            if "SILENT" in str(app.query_one("#top").render()):
+                break
         assert app.silent
         assert app.player.state == "playing"
         assert "SILENT" in str(app.query_one("#top").render())

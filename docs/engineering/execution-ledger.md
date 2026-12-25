@@ -1,15 +1,19 @@
 # Execution ledger
 
-The state of the work, for whoever continues it. Update it when a checkpoint closes. Last update: 2026-12-24.
+The state of the work, for whoever continues it. Update it when a checkpoint closes. Last update: 2026-12-25.
 
 ## Where things are
-- Version 0.6.0rc1 is on `main`, through PR #3 (`feat/premium-rc`). The owner decided to merge it without an independent review, which is still open (G-19).
+- Version 0.6.0rc2 went to `main` through PR #8 on 2026-12-25. The owner decided to merge it, publish it as a pre-release (tag `v0.6.0-rc.2`) and publish the web page again, without an independent review, which is still open (G-19).
+- Version 0.6.0rc1 went to `main` through PR #3 (`feat/premium-rc`), also without that review and by decision of the owner.
 - The owner asked for a tag and a release. The tag `v0.6.0-rc.1` marks `ecdf3d8`, a commit of that pull request, and the GitHub release is marked as a pre-release.
-- The web page (`web/`, [ADR-023](../architecture/decisions.md)) is published at https://soturine.github.io/LyriTTY/ since 2026-12-24, by decision of the owner. It was built from `4ea9b45`. A change on `main` does not reach it by itself: [web/README.md](../../web/README.md) says how to publish again.
+- The web page (`web/`, [ADR-023](../architecture/decisions.md)) is published at https://soturine.github.io/LyriTTY/ since 2026-12-24, by decision of the owner. The commit it was built from is in the last message of the branch `gh-pages`. A change on `main` does not reach it by itself: [web/README.md](../../web/README.md) says how to publish again.
 - PR #2 was merged on 2026-12-24 as `1bb1136` without an independent review, by decision of the owner.
 - What is missing or blocked: [gap register](gaps.md). What comes next: [roadmap](../product/roadmap.md).
 
-## Checks on this version
+## Checks on 0.6.0rc2
+The [audit](../audits/CONSOLIDATION_2026-12-25.md) says what was run and found. Results for the exact last commit are in the pull request, because writing them here would change that commit.
+
+## Checks on 0.6.0rc1
 The files of the release carry their own evidence: `BUILD.json` names the exact commit, and `SHA256SUMS` the content. They are not repeated here, because writing them down would change the commit.
 
 | Command | Result |
@@ -39,6 +43,12 @@ The files of the release carry their own evidence: `BUILD.json` names the exact 
 | `dcaa647` | RC3 to RC5 | Large letters, Apache-2.0, contact for searches, README, guides, pictures |
 | `897ccf1`, `433d927` | RC6 | Fixes from the [audit](../audits/RELEASE_CANDIDATE_2026-12-24.md) |
 
+| `4ea9b45`, `b6f2a98` | After rc1 | The web page, its publication and its links |
+| `76356e0` | rc2 | The whole check runs on Linux, with a real terminal |
+| `2d9e8b0` | rc2 | No half written project; lyrics formats keep times, order and second lines |
+| `8f48556` | rc2 | The web page in Firefox and Safari's engine, memory, reduced motion, clear explanations |
+| `7b836dd`, `3bdd2d3` | rc2 | Tests that mutation testing showed to be missing |
+
 ## Things worth knowing
 - `PIP_NO_BUILD_ISOLATION=0` in the environment breaks source builds. `verify.py` removes it for its own commands.
 - `uv sync` removes PyInstaller unless the `package` group is included: `uv sync --all-extras --group package`.
@@ -47,6 +57,6 @@ The files of the release carry their own evidence: `BUILD.json` names the exact 
 - Reports stay in `.assurance/` and `.local/`, which Git ignores.
 
 ## Waiting for the owner
-1. A person who did not write the code reviews PR #3, with the [review packet](release-candidate-0.6.0.md#for-the-reviewer). It was merged before that review.
+1. A person who did not write the code reviews 0.6.0rc2, with the [review packet](release-candidate-0.6.0.md#for-the-reviewer). It was merged and published before that review.
 2. Try the zip on another computer, and film one take with a phone (G-03, G-17).
-3. Code signing (G-09), CI (G-11), and whether the repository becomes public.
+3. Code signing (G-09) and CI (G-11).

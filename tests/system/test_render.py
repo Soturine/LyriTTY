@@ -7,6 +7,7 @@ import threading
 import time
 from dataclasses import replace
 from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -107,6 +108,53 @@ def test_png_sequence_and_transparency(tmp_path):
     assert 255 in alphas
 
 
+def test_replacing_an_image_sequence_gives_the_old_one_back_when_the_new_one_cannot_be_placed(tmp_path, monkeypatch):
+    def again(end):
+        one = replace(SMALL, format="png")
+        return render(job(tmp_path, project(("X", 0, 900)), 0, end, "seq", one, overwrite=True)).out
+
+    out = again(200)
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    real = Path.rename
+
+    def rename(self, target):
+        if self.name == "seq" and Path(target) == out:
+            raise PermissionError(13, "a picture is open in another program")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    with refused("write-failed"):
+        again(400)
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+    monkeypatch.undo()
+    assert len(list(again(400).iterdir())) == 2 * len(before)
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".lyritty")] == []
+
+
+@pytest.mark.parametrize(("name", "format"), [("seq", "png"), ("o.mp4", "mp4")])
+def test_a_finished_export_waits_for_an_antivirus_that_still_reads_it(tmp_path, monkeypatch, name, format):
+    """Windows refuses to move files while another program looks at them, usually for a few milliseconds."""
+    refusals = []
+
+    def busy(real):
+        def move(self, target):
+            if Path(target).name in (name, "old") and refusals.count(Path(target).name) < 2:
+                refusals.append(Path(target).name)
+                raise PermissionError(13, "Access is denied")
+            return real(self, target)
+
+        return move
+
+    spec = replace(SMALL, format=format)
+    first = render(job(tmp_path, project(("X", 0, 900)), 0, 200, name, spec)).sha256
+    monkeypatch.setattr(Path, "rename", busy(Path.rename))
+    monkeypatch.setattr(Path, "replace", busy(Path.replace))
+    result = render(job(tmp_path, project(("Y", 0, 900)), 0, 200, name, spec, overwrite=True))
+    assert result.sha256 != first
+    assert sorted(refusals) == (["old", "old"] if format == "png" else []) + [name, name]
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".lyritty")] == []
+
+
 def test_alpha_webm_keeps_transparency(tmp_path):
     spec = replace(SMALL, format="webm-alpha")
     out = render(job(tmp_path, project(("X", 0, 900)), 0, 300, "o.webm", spec)).out
@@ -201,6 +249,19 @@ def test_wrong_frame_count_is_never_published(tmp_path, monkeypatch):
 def test_hostile_file_names_are_just_names(tmp_path, name):
     render(job(tmp_path, project(("X", 0, 900)), 0, 200, name, manifest=False))
     assert [p.name for p in tmp_path.iterdir()] == [name]
+
+
+def test_a_video_with_reduced_motion_holds_still_while_a_line_is_shown(tmp_path):
+    path = write_wav(tmp_path / "s.wav", tones(2, [(0.2, 0.5, 200), (1.0, 0.4, 3000)]))
+    work = Workspace(project(("one", 0, 2000)))
+    work.attach_audio(path)
+    change = {}
+    for still in (False, True):
+        made = render(job(tmp_path, work.project, 0, 1500, f"{still}.mp4", theme=builtin("classic-terminal"),
+                          audio=work.audio, analysis=work.analysis(), reduced_motion=still))  # fmt: skip
+        change[still] = int(np.abs(np.diff(frames(made.out).astype(int), axis=0)).max())
+    assert change[False] > 60, change
+    assert change[True] < 25, change
 
 
 def test_fades_touch_picture_and_sound(tmp_path):

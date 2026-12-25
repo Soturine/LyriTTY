@@ -64,11 +64,13 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | FR-033 | English and Brazilian Portuguese interface | EXECUTED_PASS | `unit/test_i18n.py` |  |
 | FR-034 | Safe area guides in the preview; exports carry no watermark and come with a manifest | EXECUTED_PASS | `system/test_render.py` |  |
 | FR-035 | Slower playback for tapping and a manual sound delay setting | EXECUTED_PASS | `unit/test_player.py` |  |
-| FR-036 | Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass | EXECUTED_PASS | `integration/test_terminal.py` | Real Windows console, and VS Code by hand. Not in Windows Terminal, WSL or Linux |
+| FR-036 | Film Mode in one command, inside any terminal including VS Code, with excerpt, lead-in, countdown, repeat or one pass | EXECUTED_PASS | `integration/test_terminal.py` | Real Windows console, and VS Code by hand. A Linux terminal in a container. Not in Windows Terminal or WSL |
 | FR-037 | Large letters in the terminal for filming | EXECUTED_PASS | `integration/test_tui.py` | Other scripts use normal letters |
 | FR-038 | A tutorial in the Studio that follows the first video | EXECUTED_PASS | `integration/test_studio.py` | Not tried by new users (G-04) |
 | FR-039 | Theme gallery that shows each look with the words of the piece | EXECUTED_PASS | `integration/test_studio.py` |  |
 | FR-040 | Optional snapping on the tape | EXECUTED_PASS | `integration/test_studio.py` |  |
+| FR-041 | Web Studio: load a song, write or open the lyrics, mark the time and choose a look in the browser, without an account | EXECUTED_PASS | `unit/test_web.py` | Used in real browsers by `tools/check_browsers.mjs`, not by `verify.py` (G-20) |
+| FR-042 | Web Studio: save the video as MP4 without a server | EXECUTED_PASS | `unit/test_web.py` | The test reads the file's tables. Files from Chrome, Edge and Firefox were decoded with FFmpeg ([measurements](measurements.md)). Safari and phones not tried (G-20) |
 | NFR-001 | Offline local use; optional lookups do not block normal workflow | EXECUTED_PASS | `integration/test_network.py` |  |
 | NFR-002 | Deterministic timeline evaluator, independent from variable UI frame scheduling | EXECUTED_PASS | `unit/test_motion.py` |  |
 | NFR-003 | Robust clock resync after pause/seek/speed changes and audio device lag | EXECUTED_PASS | `unit/test_player.py` |  |
@@ -88,6 +90,8 @@ Each requirement and its individual tests are in [traceability.json](../../examp
 | NFR-017 | Interface motion explains a change, never delays the action, and disappears with reduced motion or the Windows setting | EXECUTED_PASS | `integration/test_studio.py` |  |
 | NFR-018 | Nothing is cut off in the smallest window, in both languages; high contrast on request | EXECUTED_PASS | `integration/test_studio.py` | Windows scaling above 150 % not checked |
 | NFR-019 | Pictures in the documents come from the real program, with material that may be published | INSPECTED | - | `tools/capture_media.py` and [how the recordings are made](../media/README.md) |
+| NFR-020 | What a visitor opens on the web page never leaves the browser; the page loads nothing from other sites | EXECUTED_PASS | `unit/test_web.py` | The browser check also lists every address the page asks for |
+| NFR-021 | A project that LyriTTY writes can be opened again, and a failure while writing or unpacking leaves what was there before | EXECUTED_PASS | `unit/test_editing.py`, `unit/test_storage.py` | Killed programs and refused writes. A real power cut was not tried |
 
 ## Status vocabulary
 - PLANNED — story and acceptance defined.

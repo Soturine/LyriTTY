@@ -126,8 +126,10 @@ def test_doctor_notices_a_library_that_is_installed_but_does_not_load(monkeypatc
         return real(name, *args)
 
     monkeypatch.setattr(importlib, "import_module", broken)
-    found = {c["id"]: c["status"] for c in doctor.run()["checks"]}
-    assert (found["sounddevice"], found["miniaudio"]) == ("missing", "ok")
+    found = {c["id"]: c for c in doctor.run()["checks"]}
+    assert (found["sounddevice"]["status"], found["miniaudio"]["status"]) == ("missing", "ok")
+    assert "libportaudio2" in found["sounddevice"]["hint"]
+    assert found["miniaudio"]["hint"] == ""
 
 
 def test_listings_doctor_and_cache(capsys):

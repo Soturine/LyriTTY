@@ -33,7 +33,9 @@ def run(*, open_device: bool = False) -> dict[str, Any]:
     checks: list[Check] = []
     for name in ("textual", "numpy", "miniaudio", "sounddevice"):
         found = _library(name)
-        checks.append(Check(name, "ok" if found else "missing", found or "", "play"))
+        # Windows and macOS packages carry PortAudio; on Linux it comes from the system
+        hint = "Linux: install PortAudio, for example: sudo apt install libportaudio2" if name == "sounddevice" else ""
+        checks.append(Check(name, "ok" if found else "missing", found or "", "play", "" if found else hint))
     qt = _library("PySide6") if _library("PySide6.QtGui") else None
     checks.append(
         Check(

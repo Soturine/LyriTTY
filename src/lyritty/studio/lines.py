@@ -118,7 +118,11 @@ class LinesModel(QAbstractTableModel):
             return False
         cue, text = self._cues[index.row()], str(value)
         if index.column() == 1:
-            self.doc.apply(editing.set_text(self.doc.project, cue.id, text), t("edit.text"))
+            try:
+                self.doc.apply(editing.set_text(self.doc.project, cue.id, text), t("edit.text"))
+            except InputError as exc:
+                self.doc.refused.emit(exc)
+                return False
             return True
         ms = parse_timecode(text) if text.strip() else None
         if text.strip() and ms is None:
@@ -357,5 +361,9 @@ class LineInspector(QWidget):
     def _merge(self) -> None:
         if len(self.doc.selection) > 1:
             keep = min(self.doc.selection, key=self.doc.project.lyrics.index)
-            self.doc.apply(editing.merge_cues(self.doc.project, self.doc.selection), t("edit.merge"))
+            try:
+                self.doc.apply(editing.merge_cues(self.doc.project, self.doc.selection), t("edit.merge"))
+            except InputError as exc:
+                self.words_note.setText(explain(exc))
+                return
             self.doc.select([keep])

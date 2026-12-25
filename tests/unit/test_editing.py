@@ -1,12 +1,19 @@
 """FR-012, C-27: edits are pure, reversible and keep word times honest."""
 
+import contextlib
+from dataclasses import replace
+from pathlib import Path
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from lyritty.domain import editing as ed
-from lyritty.domain.cues import Cue, Lyrics, Word
-from lyritty.domain.project import Clip, Media, Project
+from lyritty.domain.cues import MAX_TIME_MS, Cue, Lyrics, Word
+from lyritty.domain.project import Clip, Marker, Media, Project
+from lyritty.errors import InputError
+from lyritty.lyrics.lrc import parse_lrc
+from lyritty.storage import projects
 from tests.helpers.errors import refused
 
 
@@ -114,6 +121,67 @@ def test_markers_and_clips():
     assert [(c.name, c.start_ms) for c in p.clips] == [("Chorus", 2000)]
     with pytest.raises(ValueError, match="must end after"):
         ed.new_clip(p, 4000, 4000)
+
+
+def test_edits_stop_at_the_limits_of_a_project_file():
+    long = Project(lyrics=Lyrics((Cue("a", "x" * 1500, 0), Cue("b", "y" * 1500, 10, source_order=1))))
+    for change in (
+        lambda: ed.merge_cues(long, ["a", "b"]),
+        lambda: ed.set_text(long, "a", "x" * 2001),
+        lambda: ed.set_translation(long, "a", "x" * 2001),
+    ):
+        with refused("line-too-long"):
+            change()
+    full = replace(long, markers=tuple(Marker(f"m{i}") for i in range(500)))
+    with refused("too-many-marks"):
+        ed.add_marker(full, 5)
+    full = replace(long, clips=tuple(Clip(f"c{i}") for i in range(200)))
+    with refused("too-many-marks"):
+        ed.new_clip(full, 0, 500)
+    assert ed.put_clip(full, replace(full.clips[3], name="again")).clips[3].name == "again"
+
+
+STEPS = st.tuples(
+    st.sampled_from(
+        ["nudge", "start", "end", "offset", "tap", "tap_word", "estimate", "split", "merge", "all", "word"]
+    ),
+    st.integers(0, 3),
+    st.integers(-90_000_000, 90_000_000)
+    | st.integers(-3000, 9000)
+    | st.integers(MAX_TIME_MS - 5000, MAX_TIME_MS + 5),  # the last moment a line can have
+)
+
+
+def test_a_line_at_the_last_possible_moment_cannot_end_later():
+    p = ed.set_start(project(Cue("a", "x")), "a", MAX_TIME_MS)
+    with refused("end-before-start"):
+        ed.set_end(p, "a", MAX_TIME_MS + 1)
+    p = ed.set_end(ed.set_start(p, "a", MAX_TIME_MS - 1), "a", MAX_TIME_MS + 1)
+    assert p.lyrics.cues[0].end_ms == MAX_TIME_MS
+
+
+@given(st.lists(STEPS, max_size=12))
+def test_whatever_is_edited_the_project_can_be_saved_and_opened_again(steps):
+    lyrics = parse_lrc("[00:01.00]<00:01.00>one <00:01.50>two\n[00:03.00]três\n[00:04.00]a b c\nno time").lyrics
+    p = Project(lyrics=lyrics)
+    for name, i, n in steps:
+        ids = [c.id for c in p.lyrics.cues]
+        cue = ids[i % len(ids)]
+        with contextlib.suppress(InputError):
+            p = {
+                "nudge": lambda p=p, c=cue, n=n: ed.nudge(p, [c], n),
+                "start": lambda p=p, c=cue, n=n: ed.set_start(p, c, n),
+                "end": lambda p=p, c=cue, n=n: ed.set_end(p, c, n),
+                "offset": lambda p=p, c=cue, n=n: ed.set_offset(p, c, n),
+                "tap": lambda p=p, c=cue, n=n: ed.tap_line(p, c, n),
+                "tap_word": lambda p=p, c=cue, n=n: ed.tap_word(p, c, n),
+                "estimate": lambda p=p, c=cue: ed.estimate_words(p, c),
+                "split": lambda p=p, c=cue, n=n: ed.split_cue(p, c, 2, n)[0],
+                "merge": lambda p=p, ids=ids: ed.merge_cues(p, ids[:2]),
+                "all": lambda p=p, n=n: ed.set_global_offset(p, n),
+                "word": lambda p=p, c=cue, n=n: ed.nudge_word(p, c, 0, n),
+            }[name]()
+    assert projects.loads(projects.dumps(p), Path()).project == p
 
 
 def test_history_undo_redo_branching_merging_and_dirty():

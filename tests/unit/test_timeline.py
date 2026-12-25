@@ -82,6 +82,25 @@ def test_warnings_for_lines_outside_the_audio():
     assert {d.code for d in check_timeline(tl)} == {"cue-past-end", "cue-after-end", "cue-overlap", "cue-untimed"}
 
 
+@pytest.mark.parametrize(
+    ("line", "found"),
+    [
+        (cue("a", 0, end=1000), []),
+        (cue("a", 999, end=1001), ["cue-past-end"]),
+        (cue("a", 1000, end=1001), ["cue-after-end"]),
+        (cue("a", 1, end=1000, offset=-1), []),
+        (cue("a", 0, end=10, offset=-10), ["cue-before-start"]),
+        (cue("a", 0, end=10, offset=-9), ["cue-negative-start"]),
+        (Cue("a", "x y", 100, 200, 0, (Word("x ", 100), Word("y", 199)), "source"), []),
+        (Cue("a", "x y", 100, 200, 0, (Word("x ", 99), Word("y", 150)), "source"), ["words-outside-cue"]),
+        (Cue("a", "x y", 100, 200, 0, (Word("x ", 100), Word("y", 200)), "source"), ["words-outside-cue"]),
+    ],
+)
+def test_warnings_begin_exactly_at_the_limit(line, found):
+    diagnostics = check_timeline(Timeline([line], duration_ms=1000))
+    assert [(d.code, d.level, d.cue_id) for d in diagnostics] == [(code, "warning", "a") for code in found]
+
+
 cues_strategy = st.lists(
     st.tuples(st.integers(0, 3000), st.none() | st.integers(1, 2000), st.integers(-500, 500)), max_size=25
 ).map(

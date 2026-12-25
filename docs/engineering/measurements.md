@@ -34,7 +34,30 @@ Realtek speakers, through PortAudio.
 
 A test exports a line and a tone that start together, then reads both back from the file with FFmpeg. The line appears on the exact expected frame and the tone within 5 ms of its place (`tests/system/test_render.py`).
 
+## Web page
+
+`node tools/check_browsers.mjs` uses the page as a visitor would and decodes the finished videos with FFmpeg. The song has a beep at 1 s and at 3 s, and a line of lyrics at the same moments. Each video lasts 6 s.
+
+| Browser | Video | Frames | Line | Beep |
+|---|---|---|---|---|
+| Chrome 159, Edge 159 (Windows) | H.264 + AAC | 180 of 180 | 1.000 and 3.000 s | within 0.1 ms |
+| Firefox 162 (Windows, and Linux in a container) | H.264 + Opus | 180 of 180 | 1.000 and 3.000 s | within 0.1 ms |
+| WebKit 27.2 (Linux in a container) | H.264 + AAC | 180 of 180 | 1.000 and 3.000 s | within 0.1 ms |
+
+WebKit is the engine of Safari, but this is not Safari: codecs and sound come from the system. Playwright's WebKit for Windows has no sound at all, and the page says so.
+
+Memory and time in Chrome for a 1080×1920 video, all processes of the browser added up. The first version of the page made a message channel for every frame, which the browser did not take back.
+
+| Length | Time | Highest memory | Same, first version | File |
+|---|---|---|---|---|
+| 15 s | 9 s | 1.0 GB | 1.1 GB | 0.9 MB |
+| 100 s | 51 s | 1.0 GB | 2.0 GB | 12.5 MB |
+| 3 min | 85 s | 1.1 GB | 1.9 GB | 24.5 MB |
+| 5 min | 146 s | 1.1 GB | 3.1 GB | 42.8 MB |
+
+One run each. About half is what the browser already used before the export; most of the rest is its encoder.
+
 ## Not measured
 
 - **NOT_MEASURED:** delay between the speaker and the screen as a person perceives it. It needs a microphone and a light sensor, or a high-speed camera. The clock uses the delay that the sound driver reports, and Bluetooth devices often report it wrongly. The `latency_ms` setting corrects it by ear.
-- **NOT_MEASURED:** other computers, macOS, Linux, hardware encoders, and sessions of many hours.
+- **NOT_MEASURED:** other computers, macOS, Linux on a real computer, hardware encoders, and sessions of many hours.

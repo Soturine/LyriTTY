@@ -42,7 +42,7 @@
  "shape": "Format",
  "from": "From", "to": "To", "here_now": "Use this moment",
  "record": "Make the video",
- "record_note": "Every frame is drawn in its exact place, so it can take a while. You can use other tabs meanwhile.",
+ "record_note": "Every frame is drawn in its exact place, so it can take a while. You can use other tabs meanwhile, but keep this one open.",
  "save_video": "Save the video",
  "save_lrc": "Save the lyrics with their times (.lrc)",
  "rights_short": "Only post songs and lyrics you have permission to use.",
@@ -85,6 +85,7 @@
   "tap_listen": "Listen to the result",
   "count": "{n} lines, {t} with time", "count_one": "1 line, {t} with time", "count_none": "No lines yet",
   "reading": "Reading the song", "drawing": "Drawing the wave: {n}%", "song_ready": "{t}. Drop another file to change it",
+  "deaf": "This browser cannot open sound. Use a recent Chrome, Edge, Firefox or Safari.",
   "big": "That file is over 120 MB. Try an MP3.", "long": "That song is over 15 minutes. Cut the part you need first.", "unreadable": "This browser could not read that file as audio. Try MP3 or WAV.",
   "lyrics_bad": "That file does not have lyrics this page can read. Use LRC, SRT, WebVTT or plain text.", "lyrics_long": "Lyrics can have up to 2,000 lines.",
   "times_read": "Times read from the text", "times_partly": "Times read. Lines with a time that could not be understood: {n}",
@@ -95,6 +96,10 @@
   "stopped": "The video was not made", "failed": "The browser could not make the video. Try a shorter excerpt.",
   "no_record": "This browser cannot make videos. Use a recent Chrome or Edge, or the Windows program.", "no_song": "Choose a song first",
   "no_timed": "Mark the time of the lyrics first",
+  "no_sound": "This browser could not open a sound output, so it goes on without sound.",
+  "opus": "The sound of this video is in Opus. YouTube and browsers read it, some phones and editors do not. Chrome or Edge on Windows makes one that plays everywhere.",
+  "smaller": "This browser cannot make 1080 lines, so the video has 720.",
+  "calm": "Your system asks for less motion, so the preview holds still. The video has all of its movement.",
   "stage_song": "Your song goes here", "stage_words": "Now the lyrics", "restored": "Your last lyrics are here. Choose the song again to go on.",
   "film_play": "Play the recording", "film_stop": "Stop the recording", "drop_anywhere": "Drop the song or the lyrics"
  }

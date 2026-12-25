@@ -51,6 +51,8 @@
 | FR-038 | P2 | A tutorial in the Studio that follows the first video | Moves on when the step was really done |
 | FR-039 | P2 | Theme gallery that shows each look with the words of the piece | Choosing changes only the theme and can be undone |
 | FR-040 | P2 | Optional snapping on the tape | Lands exactly on the time it shows; off by default |
+| FR-041 | P2 | Web Studio: load a song, write or open the lyrics, mark the time and choose a look in the browser, without an account | Reads and shows lyrics exactly as the program does |
+| FR-042 | P2 | Web Studio: save the video as MP4 without a server | Every frame is in the file, with picture and sound at the marked times; a browser that cannot do it says so |
 
 ## Nonfunctional requirements
 | ID | Requirement |
@@ -74,6 +76,8 @@
 | NFR-017 | Interface motion explains a change, never delays the action, and disappears with reduced motion or the Windows setting |
 | NFR-018 | Nothing is cut off in the smallest window, in both languages; high contrast on request |
 | NFR-019 | Pictures in the documents come from the real program, with material that may be published |
+| NFR-020 | What a visitor opens on the web page never leaves the browser; the page loads nothing from other sites |
+| NFR-021 | A project that LyriTTY writes can be opened again, and a failure while writing or unpacking leaves what was there before |
 
 ## Acceptance gates
 G0: requirements linked to source fixtures and architecture. G1: parser, timeline, terminal test loop. G2: online lookup and word timing validated. G3: A/V output measured. G4: actual clean-device usability and packaging. See quality strategy and backlog.

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QMessageBox,
 
 from lyritty import i18n, settings
 from lyritty.audio.output import SilentOutput
+from lyritty.domain import editing
 from lyritty.domain.theme import BUILTIN
 from lyritty.errors import OutputError
 from lyritty.motion.evaluator import evaluate
@@ -407,6 +408,20 @@ def test_split_join_and_word_times(piece):
     ins.b_merge.click()
     assert texts(piece)[0] == "First light here"
     assert len(piece.doc.selection) == 1
+
+
+def test_an_edit_over_the_limits_is_refused_with_the_reason(piece):
+    lines = piece.doc.project.lyrics.cues
+    for cue in lines[:2]:
+        piece.doc.apply(editing.set_text(piece.doc.project, cue.id, "x" * 1500), "test")
+    before = piece.doc.project
+    piece.doc.select([c.id for c in lines[:2]])
+    piece.inspector.b_merge.click()
+    assert "too long" in piece.inspector.words_note.text()
+    model = piece.lines.model()
+    assert not model.setData(model.index(0, 1), "x" * 2001)
+    assert "too long" in piece.statusBar().currentMessage()
+    assert piece.doc.project is before
 
 
 def test_inspector_times(piece):
