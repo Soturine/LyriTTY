@@ -16,8 +16,8 @@ import time
 import pytest
 
 from lyritty.cli import DEMO
+from tests.helpers import terminals
 
-winpty = pytest.importorskip("winpty", reason="needs the Windows pseudo-terminal")
 pyte = pytest.importorskip("pyte")
 
 ESC = "\x1b"
@@ -27,8 +27,8 @@ RESTORED = ("\x1b[?1049l", "\x1b[?25h", "\x1b[?1000l")  # normal screen, cursor 
 class Terminal:
     def __init__(self, tmp_path, *argv, rows=20, columns=90, code=None, **env):
         run = ["-c", code] if code else ["-m", "lyritty", *map(str, argv)]
-        keep = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "LYRITTY_DEBUG")}
-        self.process = winpty.PtyProcess.spawn(
+        keep = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "LYRITTY_DEBUG", "COLUMNS", "LINES")}
+        self.process = terminals.spawn(
             [sys.executable, *run], dimensions=(rows, columns), cwd=str(tmp_path), env={**keep, **env}
         )
         self.view = pyte.Screen(columns, rows)

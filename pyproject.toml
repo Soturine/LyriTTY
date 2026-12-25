@@ -112,6 +112,7 @@ ignore = [
 "examples/**" = ["S"]
 
 [tool.mypy]
+platform = "win32"  # the same answer on every computer; the other branches are run by the tests on Linux
 python_version = "3.12"
 files = ["src"]
 strict = true
